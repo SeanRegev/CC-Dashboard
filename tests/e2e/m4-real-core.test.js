@@ -58,7 +58,7 @@ test('real core: a status line update moves the top-bar meter, the pane context 
 
   // the Usage view lists the agent, live: a second update changes its row
   await app.press('u', { ctrl: true, shift: true });
-  await app.waitFor(`window.__cc.snapshot().view === 'usage' && document.querySelector('.usage-block[data-block="agents"] tbody tr[data-key=${A}]')`, 15000);
+  await app.waitFor(`window.__cc.snapshot().view === 'dashboards' && document.querySelector('.usage-block[data-block="agents"] tbody tr[data-key=${A}]')`, 15000);
   const row = (/** @type {string} */ sel) => app.evaluate(`document.querySelector('.usage-block[data-block="agents"] tr[data-key=${A}] ${sel}').textContent`);
   assert.equal(await app.evaluate(`document.querySelector('.usage-block[data-block="agents"] tr[data-key=${A}] .name').textContent`), 'meter-agent');
   const before = await row('.cost');

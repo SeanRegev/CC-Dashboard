@@ -211,9 +211,9 @@ test('views: the switcher and Ctrl+Shift+<letter> change the main area; opening 
   for (const [key, view] of [['L', 'library'], ['G', 'grid'], ['B', 'board'], ['A', 'inbox'], ['D', 'dashboards']]) {
     await app.press(key, { ctrl: true, shift: true, code: `Key${key}` });
     await app.waitFor(`window.__cc.snapshot().view === '${view}' && !document.getElementById('view-host').hidden && document.getElementById('workspace').hidden`);
-    await app.waitFor(`!document.querySelector('.view-${view}').hidden && document.querySelector('.view-switch button.on').dataset.view === '${view}'`);
+    await app.waitFor(`!document.querySelector('.view-${view}').hidden && document.getElementById('view-btn').dataset.view === '${view}'`);
   }
-  await app.click('.view-switch button[data-view="library"]');
+  await app.view('library');
   await app.waitFor(`window.__cc.snapshot().view === 'library'`);
   await app.click('.agent-card[data-agent="docs-pass"]');
   await app.waitFor(`window.__cc.snapshot().view === 'terminals' && !document.getElementById('workspace').hidden`);

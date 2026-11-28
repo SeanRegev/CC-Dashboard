@@ -24,7 +24,7 @@ test.before(async () => {
   mock = await startMockCore({ home, static: true });
   app = await launchApp({ env: { CC_HOME: home, CC_TRASH_DIR: trash }, size: '1400x900' });
   await app.waitFor(`document.querySelectorAll('.agent-card').length > 0`);
-  await app.click('.view-switch button[data-view="library"]');
+  await app.view('library');
   await app.waitFor(`document.querySelectorAll('.plugin-card').length === 4`);
 });
 

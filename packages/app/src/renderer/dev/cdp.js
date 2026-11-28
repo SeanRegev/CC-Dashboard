@@ -108,6 +108,13 @@ async function launchApp(o = {}) {
     if (!ok) throw new Error(`no element ${selector}`);
   }
 
+  /** Switch view through the top bar's View menu. @param {string} name */
+  async function view(name) {
+    await click('#view-btn');
+    await waitFor(`!!document.querySelector('.view-menu .view-item[data-view="${name}"]')`, 5000);
+    await click(`.view-menu .view-item[data-view="${name}"]`);
+  }
+
   /** Type text into whatever has focus (like an IME commit). @param {string} text */
   const insertText = (text) => send('Input.insertText', { text });
 
@@ -151,7 +158,7 @@ async function launchApp(o = {}) {
     }
   }
 
-  return { proc, send, evaluate, waitFor, click, insertText, press, screenshot, close, log: () => log };
+  return { proc, send, evaluate, waitFor, click, view, insertText, press, screenshot, close, log: () => log };
 }
 
 module.exports = { launchApp, freePort, sleep, APP_DIR };

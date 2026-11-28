@@ -83,7 +83,7 @@ test('a burst of status changes renders per frame, not per event', async () => {
 });
 
 test('leaving the grid lets go of every terminal', async () => {
-  await app.click('.view-switch button[data-view="board"]');
+  await app.view('board');
   await app.waitFor(`window.__cc.snapshot().view === 'board'`);
   await until(async () => (await live()).length === 0);
   await until(() => heldAttaches().length === 0);
@@ -91,7 +91,7 @@ test('leaving the grid lets go of every terminal', async () => {
 });
 
 test('after a core reconnect the live grid tiles are attached again, once each', async () => {
-  await app.click('.view-switch button[data-view="grid"]');
+  await app.view('grid');
   await app.waitFor(`document.querySelectorAll('.tile[data-live="true"]').length >= 4`);
   const before = (await live()).sort();
   mock.calls.length = 0; // count from here: a dropped socket forgets its attachments (the mock does it per socket)

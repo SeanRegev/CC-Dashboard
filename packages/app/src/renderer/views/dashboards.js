@@ -6,6 +6,7 @@
  */
 import { h, icon } from '../dom.js';
 import { TerminalView } from '../terminal.js';
+import { createUsageSection } from './usage.js';
 
 const KIND_LABEL = /** @type {Record<string, string>} */ ({ terminal: 'Terminal', web: 'Web page', page: 'Plugin page', url: 'Web address', app: 'Program' });
 const EXTRA_ICONS = /** @type {Record<string, string>} */ ({
@@ -50,6 +51,7 @@ export function createDashboardsView(ctx) {
   let panel = null;
   const grid = h('div', { class: 'dash-grid', dataset: { testid: 'dash-grid' } });
   const head = h('div', { class: 'dash-head' });
+  const usage = createUsageSection(ctx);
   const root = h('div', { class: 'dash-main' });
   const el = h('section', { class: 'view view-dashboards', dataset: { view: 'dashboards' } }, root);
 
@@ -88,6 +90,7 @@ export function createDashboardsView(ctx) {
   function draw() {
     if (panel) return;
     root.replaceChildren(
+      usage.el,
       h('div', { class: 'dash-head' },
         h('div', null, h('div', { class: 'dash-title' }, 'Dashboards'), h('div', { class: 'dash-sub' }, 'Dashboards of your tools and plugins, opened from here.')),
         h('span', { class: 'grow' }),
@@ -304,8 +307,8 @@ export function createDashboardsView(ctx) {
   draw();
   return {
     el,
-    update() { if (!loaded && !loading) refresh(); },
-    show() { refresh(); if (panel) fitSoon(); },
+    update() { usage.update(); if (!loaded && !loading) refresh(); },
+    show() { usage.update(); refresh(); if (panel) fitSoon(); },
     hide() {},
   };
 }

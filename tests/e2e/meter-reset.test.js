@@ -21,7 +21,7 @@ test('the meter redraws as "reset" when the reset time passes, with no other eve
     assert.doesNotMatch(await app.evaluate(`document.getElementById('usage-meter').innerText`), /5h reset/);
     // nothing else happens: no event, no click. The timer alone must flip it.
     await app.waitFor(`/5h reset/.test(document.getElementById('usage-meter').innerText)`, 8000);
-    assert.match(await app.evaluate(`document.getElementById('usage-meter').innerText`), /wk 31%|week 31%/);
+    assert.match(await app.evaluate(`document.getElementById('usage-meter').innerText`), /wk 31%|week 31%/i);
   } finally {
     await app.close();
     await mock.close();

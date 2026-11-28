@@ -150,13 +150,14 @@ Filter it to the current project or show all projects.
 
 ### Usage
 
-The top bar shows your account's limits, as Claude Code reports them: `5h 62% · resets 16:20 / week 31%`
-(the 5-hour and the weekly limit). It turns amber at 75% and red at 90%. Hover over it to see when it was read and
+The top bar shows your account's limits, as Claude Code reports them, as two small gauges: `5h ▰▰▰▱▱ 62% · 16:20`
+and `Week ▰▱▱▱▱ 31%` (the 5-hour and the weekly limit, with the reset time of the first). Each gauge has its own
+colour: green under 33%, yellow to 66%, orange to 90%, red from 90%. Click it to open the Usage section of Dashboards. Hover over it to see when it was read and
 which agent reported it. After a reset time has passed, it says so instead of showing an old percentage. It stays
 empty until an agent reports its limits.
 
 - The New agent dialog warns you when the 5-hour limit is at 90% or more.
-- `Ctrl+Shift+U` opens the **Usage** view: cost and tokens per agent, per space and per day. A removed agent keeps
+- `Ctrl+Shift+U` opens **Dashboards** at its **Usage** section: cost and tokens per agent, per space and per day. A removed agent keeps
   its name in the list.
 - The context of each agent comes from Claude's own status line. A session with a 1M window shows its real share
   of that window. A number that is only estimated from the transcript is marked with `~`.
@@ -252,7 +253,7 @@ On macOS use `Cmd` where it says `Ctrl`.
 | `Ctrl+Shift+A` | Inbox |
 | `Ctrl+Shift+L` | Library |
 | `Ctrl+Shift+D` | Dashboards |
-| `Ctrl+Shift+U` | Usage: cost and tokens per agent, space and day |
+| `Ctrl+Shift+U` | Dashboards, at the Usage section: cost and tokens per agent, space and day |
 | `Ctrl+Shift+K` | Tasks |
 | `Ctrl+Shift+Y` | Activity drawer for the focused agent (`Cmd` on macOS) |
 | `Ctrl+,` | Settings |
