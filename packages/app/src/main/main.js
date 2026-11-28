@@ -19,6 +19,7 @@ const launcher = require('./core-launcher.js');
 const attention = require('./attention.js');
 const dashboardWindow = require('./dashboard-window.js');
 const settings = require('./settings.js');
+const updates = require('./updates.js'); // M5 D: update notice
 const trash = require('./trash.js');
 
 if (process.env.CC_DISABLE_GPU === '1') app.disableHardwareAcceleration();
@@ -130,6 +131,16 @@ attention.register({ ipcMain, Notification, getWindow, focusWindow });
 dashboardWindow.register({ ipcMain, shell, BrowserWindow, getWindow });
 settings.register({ ipcMain, app, getWindow, home: homeDir() });
 trash.register({ ipcMain, shell });
+updates.register({ ipcMain, app, shell, getWindow, home: homeDir() });
+
+// M5 D: an older core than this app keeps running after an update. Restart it: stop it (agents stop, records
+// stay, they can be resumed), then start the core that ships with this app. The renderer reconnects by itself.
+ipcMain.handle('cc:restartCore', async () => {
+  try { await settings.shutdownCore(homeDir()); } catch (e) { console.error('core.shutdown failed:', String(e && /** @type {any} */ (e).message)); }
+  corePromise = null;
+  await ensureCore();
+  return true;
+});
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
