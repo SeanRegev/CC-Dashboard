@@ -190,7 +190,10 @@ function looksLikeClaude(info) {
   if (info.argv && info.argv.length > 1) words = info.argv.slice(1);
   else if (info.argv && info.argv.length === 1 && info.argv[0] && command.startsWith(info.argv[0])) {
     // macOS: `ps comm=` gives the executable (its path may hold spaces); what follows it in `command=` is the arguments.
-    words = splitCommand(command.slice(info.argv[0].length));
+    const rest = command.slice(info.argv[0].length);
+    // the script path may hold spaces too (unquoted in `ps` output): look for the package up to the first option
+    if (/@anthropic-ai\/claude-code\//.test(rest.split(/\s-/)[0].replace(/\\/g, '/'))) return true;
+    words = splitCommand(rest);
   } else words = splitCommand(command).slice(1);
   const script = scriptOf(words);
   return script !== null && isClaudeScript(script);

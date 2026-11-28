@@ -253,3 +253,21 @@ test('childSpawn: a Windows command line keeps its program path quoted as argv0,
   const posix = childSpawn({ file: '/usr/bin/codeburn', args: ['web', '--port', '1'] });
   assert.deepEqual(posix, { file: '/usr/bin/codeburn', args: ['web', '--port', '1'], verbatim: false, argv0: undefined });
 });
+
+test('plugin dashboards are found when the claude program lives in a folder with spaces', async (t) => {
+  const home = tempHome();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cc plug spaces-'));
+  t.after(() => { rmrf(home); rmrf(root); });
+  const pg = fakePlugin(root, 'pager', { dashboard: 'd.html' }, { 'd.html': '<h1>hi</h1>' });
+  const listFile = path.join(root, 'plugins.json');
+  fs.writeFileSync(listFile, JSON.stringify([{ id: 'pager@m', installPath: pg, enabled: true }]));
+  // the executable itself sits under a path with spaces (like C:\Program Files\nodejs\node.exe)
+  const bin = path.join(root, 'my programs');
+  fs.mkdirSync(bin);
+  const exe = path.join(bin, path.basename(process.execPath));
+  fs.copyFileSync(process.execPath, exe);
+  const c = await core({ home, claude: `"${exe}" "${PLUGIN_CLAUDE}"`, env: { CC_FAKE_PLUGINS: listFile } });
+  t.after(() => c.dispose());
+  const list = await c.client.call('dashboards.list');
+  assert.deepEqual(list.filter((d) => d.source === 'plugin').map((d) => d.id), ['plugin:pager@m']);
+});
