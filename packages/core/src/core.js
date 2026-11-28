@@ -287,6 +287,7 @@ class Core extends EventEmitter {
     // One of Claude's hidden helpers ended (see Activity): it changes nothing the user sees.
     if (ctx.internal) return true;
     try { this.tasks.onHook(id, event, payload); } catch { /* v5 (track B): tasks never break status */ }
+    try { this.review.onHook(id, event, payload); } catch { /* v5 (track C): the review gate never breaks status */ }
     this.update(id, (s, r) => {
       const out = applyEvent(s, r, event, payload, Date.now(), ctx);
       out.rt.stuck = false;
