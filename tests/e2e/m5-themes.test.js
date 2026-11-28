@@ -53,6 +53,13 @@ const audit = (/** @type {string} */ scope) => `(() => {
  */
 async function check(app, name, scope, expect) {
   fs.mkdirSync(OUT, { recursive: true });
+  // A modal fades in (opacity 0 → 1): measured mid-fade on a slow CI runner every colour looks washed out.
+  // Wait for the finite ones only: spinners and pulsing dots run forever. Capped at 2 s either way.
+  await app.evaluate(`Promise.race([
+    Promise.all(document.getAnimations().filter((a) => { const t = a.effect && a.effect.getComputedTiming(); return t && t.iterations !== Infinity; })
+      .map((a) => a.finished.catch(() => {}))),
+    new Promise((r) => setTimeout(r, 2000)),
+  ]).then(() => true)`);
   await app.screenshot(path.join(OUT, `m5-${name}-${SIZE}.png`));
   /** @type {{text: string, cls: string, fg: string, bg: string, disabled: boolean, ratio: number}[]} */
   const rows = await app.evaluate(audit(scope));
