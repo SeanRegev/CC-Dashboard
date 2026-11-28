@@ -74,7 +74,12 @@ function makeProjects() {
  * @param {{space:string, roleAgent:string}} o space: the weather-cli space id; roleAgent: the agent F2 renames
  */
 async function captureViews(d, shot, o) {
-  const open = (/** @type {string} */ name) => d.click(`.view-switch button[data-view="${name}"]`);
+  // M5: views are picked from the top bar's View menu (the button row is gone).
+  const open = async (/** @type {string} */ name) => {
+    await d.click('#view-btn');
+    await d.waitFor(`!!document.querySelector('.view-menu .view-item[data-view="${name}"]')`);
+    await d.click(`.view-menu .view-item[data-view="${name}"]`);
+  };
   // A view that is not ready (say, plugins still listing) is shot as it is, with a warning.
   const ready = (/** @type {string} */ expr) => d.waitFor(expr).catch(() => console.warn(`not ready yet: ${expr}`));
 
