@@ -35,7 +35,7 @@ async function session(version, update) {
   const mock = await startMockCore({ home, static: true, version });
   const app = await launchApp({ env: { CC_HOME: home, CC_UPDATE_URL: update.url, CC_UPDATE_STARTUP_MS: '0' }, size: '1280x800' });
   await app.waitFor(`document.querySelectorAll('.agent-card').length >= 3`);
-  return { home, mock, app, async end() { await app.close(); await mock.close(); fs.rmSync(home, { recursive: true, force: true }); } };
+  return { home, mock, app, async end() { await app.close(); await mock.close(); try { fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* Windows may still hold a file */ } } };
 }
 
 const banner = (/** @type {any} */ app) => app.evaluate(`(() => { const b = document.querySelector('.update-banner'); return b ? { text: b.textContent, kind: b.className, restart: !!b.querySelector('[data-act="restart-core"]'), dismiss: !!b.querySelector('[data-act="dismiss-update-banner"]') } : null; })()`);
