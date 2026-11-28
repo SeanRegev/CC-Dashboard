@@ -102,11 +102,18 @@ test('web dashboard: resolves with the printed URL, stop ends the process', asyn
   await waitFor(() => exits.length, { what: 'web exit' });
 });
 
-test('web dashboard: times out without a URL, and reports an early exit', async (t) => {
+// The URL timeout and a child's start-up race each other: starting node under load can take longer than a short
+// timeout, so the early exit is checked on a core with the default (long) timeout; only "silent" uses a short one.
+test('web dashboard: times out without a URL', async (t) => {
   const c = await core({ env: { CC_DASHBOARD_URL_TIMEOUT_MS: '400' } });
   t.after(() => c.dispose());
   const silent = await c.client.call('dashboards.add', { name: 'Silent', kind: 'web', command: cmd('silent') });
   await assert.rejects(c.client.call('dashboards.start', { id: silent.id }), /did not print a local address/);
+});
+
+test('web dashboard: reports an early exit with its last output, and a missing program', async (t) => {
+  const c = await core();
+  t.after(() => c.dispose());
   const crash = await c.client.call('dashboards.add', { name: 'Crash', kind: 'web', command: cmd('crash') });
   await assert.rejects(c.client.call('dashboards.start', { id: crash.id }), /boom/);
   const missing = await c.client.call('dashboards.add', { name: 'Missing', kind: 'terminal', command: 'definitely-not-a-program-xyz' });
