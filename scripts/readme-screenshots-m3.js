@@ -61,15 +61,25 @@ async function main() {
       }
     };
     // triage: one subagent done, the other asking to run npm test ("asked by"); explain: idle.
-    await h.waitUntil(async () => {
+    // Haiku does not always start a subagent that needs a permission: wait for it at most ASK_WAIT_MS, then go on
+    // (the shot just shows whatever state the agents are in) once explain is idle.
+    const ASK_WAIT_MS = Number(process.env.CC_SHOT_ASK_WAIT_MS) || 90000;
+    const dump = async () => JSON.stringify((await rpc.call('agents.list', {})).map((e) => [e.agent.name, e.status.state, e.status.askedBy || '', e.status.message || '']));
+    const state = async () => {
       await acceptTrust();
       const rows = await rpc.call('agents.list', {});
-      const t = rows.find((e) => e.agent.id === triage.id);
-      const x = rows.find((e) => e.agent.id === explain.id);
-      return t && x && t.status.state === 'needs_you' && t.status.permission && t.status.askedBy && x.status.state === 'idle';
-    }, 'triage asking for permission from a subagent, explain idle', 180000,
-    async () => JSON.stringify((await rpc.call('agents.list', {})).map((e) => [e.agent.name, e.status.state, e.status.askedBy || '', e.status.message || ''])));
-    console.log('triage: a subagent asks for permission');
+      return { t: rows.find((e) => e.agent.id === triage.id), x: rows.find((e) => e.agent.id === explain.id) };
+    };
+    try {
+      await h.waitUntil(async () => {
+        const { t, x } = await state();
+        return t && x && t.status.state === 'needs_you' && t.status.permission && t.status.askedBy && x.status.state === 'idle';
+      }, 'triage asking for permission from a subagent, explain idle', ASK_WAIT_MS, dump);
+      console.log('triage: a subagent asks for permission');
+    } catch {
+      console.warn(`triage did not ask for permission within ${Math.round(ASK_WAIT_MS / 1000)} s: going on without the "asked by" state (${await dump()})`);
+      await h.waitUntil(async () => { const { x } = await state(); return x && x.status.state === 'idle'; }, 'explain idle', 120000, dump);
+    }
 
     // An outside session: real Claude in a terminal the app did not start.
     const pty = require(path.join(h.REPO, 'node_modules', 'node-pty'));
