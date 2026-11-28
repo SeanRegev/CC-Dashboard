@@ -80,7 +80,31 @@ export function openAgentMenu(ctx, id, x, y) {
       h('div', { class: 'ctx-note' }, 'Its session record is deleted and its terminal closes. This cannot be undone.'),
       h('div', { class: 'ctx-row' },
         item('cancel', 'Cancel', showMain),
-        item('confirm-remove', 'Remove', () => { close(); ctx.rpc('agents.remove', { id }); }, { danger: true })));
+        item('confirm-remove', 'Remove', removeAgent, { danger: true })));
+    const cancel = /** @type {HTMLElement|null} */ (menu.querySelector('[data-action="cancel"]'));
+    if (cancel) cancel.focus();
+  };
+  /** Remove; a worktree with unmerged work asks again and then discards it (agents.remove { discard: true }). */
+  async function removeAgent() {
+    try {
+      await ctx.client.call('agents.remove', { id });
+      close();
+    } catch (e) {
+      if (/** @type {any} */ (e).code === 'unmerged') showDiscardConfirm(/** @type {any} */ (e).message);
+      else { close(); ctx.toast(`agents.remove failed: ${/** @type {any} */ (e).message}`, 'error'); }
+    }
+  }
+  /** @param {string} why */
+  const showDiscardConfirm = (why) => {
+    menu.replaceChildren(
+      h('div', { class: 'ctx-title' }, `Discard ${entry.agent.name}'s work?`),
+      h('div', { class: 'ctx-note' }, `${why}. Removing it now deletes that branch and its changes for good.`),
+      h('div', { class: 'ctx-row' },
+        item('cancel', 'Keep it', showMain),
+        item('confirm-discard', 'Discard and remove', async () => {
+          close();
+          await ctx.rpc('agents.remove', { id, discard: true });
+        }, { danger: true })));
     const cancel = /** @type {HTMLElement|null} */ (menu.querySelector('[data-action="cancel"]'));
     if (cancel) cancel.focus();
   };
