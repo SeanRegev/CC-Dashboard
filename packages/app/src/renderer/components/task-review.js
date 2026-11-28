@@ -7,16 +7,9 @@ import { h, icon } from '../dom.js';
 import { openModal } from '../dialogs.js';
 import { renderDiff } from './diff.js';
 import { diamond } from './task-badges.js';
-import { lastLines, taskStateText } from './task-logic.js';
+import { lastLines, taskStateText, mergeErrorText, reviewPanelStale, hasReviewPanel } from './task-logic.js';
 
-/** Plain text for an error from the core, with a hint for the ones the user can fix. @param {any} e */
-export function mergeErrorText(e) {
-  const msg = (e && e.message) || 'The merge failed';
-  if (e && e.code === 'conflict') return `Merge conflict: nothing was changed. ${msg}. Use Retry so the agent can resolve it, or merge by hand.`;
-  if (e && e.code === 'dirty') return `The space folder has uncommitted changes. Commit or stash them, then merge again. ${msg}`;
-  if (e && e.code === 'not_ready') return `This task is not ready to merge. ${msg}`;
-  return msg;
-}
+export { mergeErrorText };
 
 /** @param {any} review @param {string} [error] */
 function verdictBlock(review, error) {
@@ -50,6 +43,9 @@ export function openReviewPanel(ctx, taskId) {
       return b;
     }));
   const notes = /** @type {HTMLTextAreaElement} */ (h('textarea', { class: 'input tr-retry-notes', rows: '2', placeholder: 'Notes for the agent (optional; default: the review notes)', hidden: true }));
+  // The panel is a snapshot of the task. When the verdict or state changes under it, say so and stop offering the old
+  // buttons; Reload opens the panel again on the new data.
+  const stale = h('div', { class: 'tr-stale', role: 'status', hidden: true });
   const ready = task.state === 'ready';
   const canRetry = task.state === 'failed' || ready;
 
@@ -57,7 +53,7 @@ export function openReviewPanel(ctx, taskId) {
   const run = async (fn, btns) => {
     err.textContent = '';
     btns.forEach((b) => { b.disabled = true; });
-    try { await fn(); close(); } catch (e) { err.textContent = mergeErrorText(e); btns.forEach((b) => { b.disabled = false; }); const first = btns.find((x) => !x.disabled && x.id === 'tr-merge') || btns.find((x) => !x.disabled); if (first) first.focus(); }
+    try { await fn(); close(); } catch (e) { err.textContent = mergeErrorText(e); btns.forEach((b) => { b.disabled = stale.dataset.stale === '1' && b !== discardBtn; }); const first = btns.find((x) => !x.disabled && x.id === 'tr-merge') || btns.find((x) => !x.disabled); if (first) first.focus(); }
   };
   const mergeBtn = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn primary', id: 'tr-merge', disabled: !ready, title: ready ? 'Merge the branch into the space\'s branch' : 'Only a ready task can be merged' }, 'Merge'));
   const retryBtn = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn', id: 'tr-retry', disabled: !canRetry }, 'Retry'));
@@ -82,13 +78,28 @@ export function openReviewPanel(ctx, taskId) {
       h('div', null, h('div', { class: 'modal-title' }, diamond(task.difficulty), ' ', task.title), h('div', { class: 'modal-sub' }, `${taskStateText(task)}${task.attempts > 1 ? ` · attempt ${task.attempts}` : ''}`)),
       h('button', { type: 'button', class: 'icon-btn modal-x', title: 'Close (Esc)', onclick: () => close() }, icon('close'))),
     h('div', { class: 'modal-body review-body' },
+      stale,
       task.summary ? h('div', { class: 'tr-summary' }, task.summary) : null,
       verdictBlock(task.review, task.error),
       task.error && task.review ? h('div', { class: 'form-error' }, task.error) : null,
       diffHost, err),
     h('div', { class: 'modal-foot tr-foot' },
       ready ? strat : null, h('span', { class: 'grow' }), notes, discardBtn, retryBtn, mergeBtn));
-  const close = openModal('task-review', card);
+  const off = ctx.client.on('task.changed', (/** @type {any} */ d) => {
+    const next = d && d.task;
+    if (!next || next.id !== task.id || !reviewPanelStale(task, next)) return;
+    stale.hidden = false;
+    stale.dataset.stale = '1';
+    stale.replaceChildren(h('span', null, `This task changed (now: ${taskStateText(next)}). `),
+      h('button', { type: 'button', class: 'btn small', id: 'tr-reload', onclick: () => {
+        close();
+        const cur = ctx.tasks().find((t) => t.id === task.id);
+        if (cur && hasReviewPanel(cur)) openReviewPanel(ctx, task.id);
+      } }, 'Reload'));
+    mergeBtn.disabled = true;
+    retryBtn.disabled = true;
+  });
+  const close = openModal('task-review', card, { onClose: off });
   if (task.agentId) {
     ctx.client.call('worktree.diff', { agentId: task.agentId }).then(
       (/** @type {any} */ d) => { diffHost.replaceChildren(renderDiff(d || {})); },

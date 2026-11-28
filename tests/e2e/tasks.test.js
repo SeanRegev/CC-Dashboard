@@ -121,11 +121,32 @@ test('a merge conflict is shown in the panel and the task stays Ready', async ()
   await app.click('#tr-merge');
   await app.waitFor(`document.querySelector('.tr-error').textContent.length > 0`);
   const msg = await app.evaluate(`document.querySelector('.tr-error').textContent`);
-  assert.match(msg, /Merge conflict: nothing was changed/);
+  assert.match(msg, /^Merge conflict in src\/middleware\/auth\.js, src\/routes\/login\.js\. Nothing was merged\. Use Retry/);
   assert.match(msg, /src\/middleware\/auth\.js/);
   assert.equal(await app.evaluate(`document.querySelector('#tr-merge').disabled`), false, 'the buttons come back');
   await closeModal();
   assert.equal(await app.evaluate(`document.querySelector('.task-card[data-task="t3"]').dataset.state`), 'ready');
+  mock.tasks.setState('t3', 'review');
+  await app.waitFor(`document.querySelector('.tasks-col[data-col="review"] .task-card[data-task="t3"]')`);
+});
+
+test('an open review panel notices that its task changed: banner, buttons off, Reload shows the new state', async () => {
+  await app.evaluate(`document.querySelector('.task-card[data-task="t3"] [data-act="review"]').click()`);
+  await app.waitFor(`document.querySelector('[data-modal="task-review"]')`);
+  assert.equal(await app.evaluate(`document.querySelector('.review-modal').dataset.state`), 'review');
+  assert.equal(await app.evaluate(`document.querySelector('.tr-stale').hidden`), true);
+  mock.tasks.setState('t3', 'ready');
+  await app.waitFor(`!document.querySelector('.tr-stale').hidden`);
+  assert.match(await app.evaluate(`document.querySelector('.tr-stale').textContent`), /changed \(now: ready to merge\)/);
+  assert.equal(await app.evaluate(`document.querySelector('#tr-merge').disabled && document.querySelector('#tr-retry').disabled`), true);
+  await app.click('#tr-reload');
+  await app.waitFor(`document.querySelector('[data-modal="task-review"]') && document.querySelector('.review-modal').dataset.state === 'ready' && document.querySelector('.tr-stale').hidden`);
+  assert.equal(await app.evaluate(`document.querySelector('#tr-merge').disabled`), false);
+  // a change that leaves the panel valid (an update stamp only) does not trigger the banner
+  mock.tasks.setState('t3', 'ready');
+  await sleep(300);
+  assert.equal(await app.evaluate(`document.querySelector('.tr-stale').hidden`), true);
+  await closeModal();
   mock.tasks.setState('t3', 'review');
   await app.waitFor(`document.querySelector('.tasks-col[data-col="review"] .task-card[data-task="t3"]')`);
 });

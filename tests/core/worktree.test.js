@@ -146,10 +146,11 @@ test('merge: dirty space folder is refused; conflict aborts and lists the files'
   fs.writeFileSync(path.join(agent.worktree, 'a.txt'), 'agent version\n');
   sh(agent.worktree, 'commit', '-q', '-am', 'agent edit');
   fs.writeFileSync(path.join(repo, 'a.txt'), 'local edit\n');
-  await assert.rejects(core.client.call('worktree.merge', { agentId: agent.id }), (e) => e.code === 'dirty');
+  await assert.rejects(core.client.call('worktree.merge', { agentId: agent.id }), (e) => e.code === 'dirty' && e.message === 'The space folder has uncommitted changes (1 file). Commit or stash them first.');
   sh(repo, 'commit', '-q', '-am', 'main edit'); // now main and the branch both changed a.txt
   const before = sh(repo, 'rev-parse', 'HEAD');
-  await assert.rejects(core.client.call('worktree.merge', { agentId: agent.id }), (e) => e.code === 'conflict' && /a\.txt/.test(e.message));
+  // short, readable text for the review panel: what, where, and that nothing changed
+  await assert.rejects(core.client.call('worktree.merge', { agentId: agent.id }), (e) => e.code === 'conflict' && e.message === 'Merge conflict in a.txt. Nothing was merged.');
   assert.equal(sh(repo, 'rev-parse', 'HEAD'), before);
   assert.equal(sh(repo, 'status', '--porcelain'), '', 'merge was aborted cleanly');
   await assert.rejects(core.client.call('worktree.merge', { agentId: agent.id, strategy: 'squash' }), (e) => e.code === 'conflict');
@@ -161,7 +162,7 @@ test('remove: unmerged work needs discard; discard removes worktree and branch',
   const { repo, core, space } = await setup(t);
   const a = await mk(core, space, 'r1');
   fs.writeFileSync(path.join(a.worktree, 'wip.txt'), 'x\n');
-  await assert.rejects(core.client.call('agents.remove', { id: a.id }), (e) => e.code === 'unmerged');
+  await assert.rejects(core.client.call('agents.remove', { id: a.id }), (e) => e.code === 'unmerged' && e.message === `${a.name} has 1 uncommitted file not merged yet`);
   assert.ok(fs.existsSync(a.worktree));
   assert.equal(await core.client.call('agents.remove', { id: a.id, discard: true }), true);
   await waitFor(() => !fs.existsSync(a.worktree), { what: 'worktree gone', timeout: 25000 });

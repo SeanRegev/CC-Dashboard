@@ -100,7 +100,7 @@ function taskMethods(ctx) {
   };
   /** @param {any} e */
   const mergeAgent = (e) => {
-    if (e.agent.id === 'refactor-auth') throw ctx.fail(ctx.ERRORS.CONFLICT, 'merge conflict in src/middleware/auth.js, src/routes/login.js');
+    if (e.agent.id === 'refactor-auth') throw ctx.fail(ctx.ERRORS.CONFLICT, 'Merge conflict in src/middleware/auth.js, src/routes/login.js. Nothing was merged.');
     delete git[e.agent.id];
     delete e.status.git;
     ctx.setStatus(e.agent.id, { git: undefined });

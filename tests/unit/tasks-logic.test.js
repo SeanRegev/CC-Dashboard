@@ -72,3 +72,28 @@ test('settingsPatch validates max agents and builds 5 rows', async () => {
   rows[2].model = '';
   assert.match(r.settingsPatch({ testCommand: '', maxAgents: '3', rows }).error, /◆3/);
 });
+
+test('parsePatch: a removed "-- x" or added "++ x" line inside a hunk is a change, not a file header', async () => {
+  const r = await load();
+  const patch = ['diff --git a/q.sql b/q.sql', 'index 1..2 100644', '--- a/q.sql', '+++ b/q.sql', '@@ -1,2 +1,2 @@', '--- old comment', '+++ new comment', ' keep', ''].join('\n');
+  const f = r.parsePatch(patch).files[0];
+  assert.deepEqual([f.added, f.removed], [1, 1]);
+  assert.deepEqual(f.lines.filter((/** @type {any} */ l) => l.kind !== 'hunk').map((/** @type {any} */ l) => `${l.kind}:${l.text}`), ['del:-- old comment', 'add:++ new comment', 'ctx: keep']);
+});
+
+test('mergeErrorText: the core message as a sentence, plus what to do for a conflict', async () => {
+  const r = await load();
+  assert.equal(r.mergeErrorText({ code: 'conflict', message: 'Merge conflict in a.txt. Nothing was merged.' }), 'Merge conflict in a.txt. Nothing was merged. Use Retry so the agent can resolve it, or merge by hand.');
+  assert.equal(r.mergeErrorText({ code: 'dirty', message: 'The space folder has uncommitted changes (2 files). Commit or stash them first.' }), 'The space folder has uncommitted changes (2 files). Commit or stash them first.');
+  assert.equal(r.mergeErrorText({ code: 'not_ready', message: 'task is queued, not ready' }), 'Not ready to merge. Task is queued, not ready.');
+  assert.equal(r.mergeErrorText({}), 'The merge failed.');
+});
+
+test('reviewPanelStale: state, attempt or review changes make the panel stale; a timestamp or waiting text does not', async () => {
+  const r = await load();
+  const t = { state: 'ready', attempts: 1, review: { verdict: 'pass', notes: 'ok' }, updatedAt: 1 };
+  assert.equal(r.reviewPanelStale(t, { ...t, updatedAt: 2, waitingFor: 'x', error: 'merge conflict' }), false);
+  assert.equal(r.reviewPanelStale(t, { ...t, state: 'failed' }), true);
+  assert.equal(r.reviewPanelStale(t, { ...t, attempts: 2 }), true);
+  assert.equal(r.reviewPanelStale(t, { ...t, review: { verdict: 'fail', notes: 'no' } }), true);
+});
