@@ -1033,6 +1033,17 @@ class Activity {
   }
 
   /**
+   * v6 subagents.transcript: the subagent's conversation from its transcript file (M6 track A fills this in).
+   * @param {{agentId: string, subagentId?: string, before?: number, limit?: number}} p
+   * @returns {{lines: any[], more: boolean}}
+   */
+  subagentTranscript(p) {
+    const sub = this.load(p.agentId).list().find((s) => s.id === p.subagentId);
+    if (!sub) throw new (require('./errors').RpcError)(require('../../shared/protocol').ERRORS.NOT_FOUND, `no subagent ${p.subagentId}`);
+    return { lines: [], more: false };
+  }
+
+  /**
    * @param {{agentId: string, subagentId?: string, before?: number, limit?: number}} p
    * @returns {{entries: ActivityEntry[], more: boolean}}
    */

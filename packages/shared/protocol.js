@@ -17,7 +17,7 @@
  *   GET  /health                 -> { ok: true, version }
  */
 
-const PROTOCOL_VERSION = 5;
+const PROTOCOL_VERSION = 6;
 
 /** Agent states, in the order the sidebar sorts them. */
 const STATES = Object.freeze(['needs_you', 'working', 'starting', 'idle', 'stopped', 'exited']);
@@ -264,6 +264,23 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * @property {number} startedAt
  * @property {number} [endedAt]
  * @property {number} updatedAt
+ * @property {{total: number, context: number, model: string}} [usage]  (v6) from its own transcript: tokens it used
+ *                                  (input + output + cache writes) and the prompt size of its latest reply
+ * @property {string} [lastText]    (v6) the start of its latest reply (max 300 characters), for its card
+ */
+
+/**
+ * @typedef {Object} TranscriptLine (v6) One line of a subagent's conversation, read from its transcript file
+ *                                  (<projects>/<dir>/<sessionId>/subagents/agent-<id>.jsonl). No model call, no tokens.
+ * @property {number} seq           increases by 1 per line within one subagent; never reused
+ * @property {number} at            ms epoch
+ * @property {'prompt'|'text'|'tool'|'tool_result'|'tool_error'} kind
+ *                                  prompt: the task it was given (or a later user message); text: its reply text;
+ *                                  tool: a tool call; tool_result / tool_error: what came back (short)
+ * @property {string} [tool]        tool / tool_result / tool_error
+ * @property {string} [detail]      the command, file, pattern... (max 300 characters)
+ * @property {string} [text]        prompt / text: the words (max 4000 characters); tool_result / tool_error: the start
+ *                                  of the output (max 1000 characters)
  */
 
 /**
@@ -424,6 +441,8 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * dashboards.resize  { id, cols, rows }                              → true
  *
  * subagents.list   { agentId }                                      → Subagent[]  oldest first (agentId: an Agent id or "ext:<sessionId>")
+ * subagents.transcript  { agentId, subagentId, before?, limit? }    → { lines: TranscriptLine[], more: boolean }   (v6)
+ *                                                                     newest last; before = seq (older page); limit default 300, max 1000
  * activity.list    { agentId, subagentId?, before?, limit? }        → { entries: ActivityEntry[], more: boolean }
  *                                                                     newest last; before = seq (older page); limit default 200, max 1000;
  *                                                                     subagentId filters ('' = only the session's own lines)
@@ -463,6 +482,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * dashboard.exit   { id, code }                   (v2)
  * dashboards.changed  { dashboards }               (v2)
  * subagent.updated  { agentId, subagent }          (v3: started, tool changed, ended)
+ * subagent.output  { agentId, subagentId, lines }  (v6: new TranscriptLines of a subagent, in seq order; batched)
  * activity         { agentId, entries }           (v3: new log lines, in seq order; agentId may be "ext:<sessionId>")
  * external.changed  { sessions }                   (v3: the list of outside sessions changed)
  * usage.changed    { usage }                      (v4: Usage changed; at most about once a second)
@@ -482,6 +502,7 @@ const METHODS = Object.freeze([
   'usage.get',
   'spaces.update', 'worktree.diff', 'worktree.merge', 'worktree.discard',
   'tasks.list', 'tasks.create', 'tasks.update', 'tasks.cancel', 'tasks.retry', 'tasks.merge',
+  'subagents.transcript',
 ]);
 
 const EVENTS = Object.freeze([
@@ -490,6 +511,7 @@ const EVENTS = Object.freeze([
   'subagent.updated', 'activity', 'external.changed',
   'usage.changed',
   'task.changed',
+  'subagent.output',
 ]);
 
 const ERRORS = Object.freeze({

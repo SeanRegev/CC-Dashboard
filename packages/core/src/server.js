@@ -85,6 +85,8 @@ const HANDLERS = {
   'tasks.cancel': (core, p) => core.tasks.cancel(p),
   'tasks.retry': (core, p) => core.tasks.retry(p),
   'tasks.merge': (core, p) => core.tasks.merge(p),
+  // v6 (M6): a subagent's conversation; outside sessions ("ext:") come from external.js, own agents from activity.js
+  'subagents.transcript': (core, p) => (isExternalId(p.agentId) ? core.external.subagentTranscript(p) : core.activity.subagentTranscript(needAgent(core, p))),
 };
 
 /** @param {any} id */

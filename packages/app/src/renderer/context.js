@@ -28,6 +28,10 @@
  * @property {(fn: (agentId: string, entries: any[]) => void) => () => void} onActivity  (v3) new activity lines; returns unsubscribe
  * @property {() => any} usage                      (v4) the latest Usage (protocol.js), null until loaded; kept live by usage.changed
  * @property {(spaceId?: string) => any[]} tasks    (v5) Task[] (of one space, or all), oldest first; kept live by task.changed
+ * @property {(fn: (agentId: string, subagentId: string, lines: any[]) => void) => () => void} onSubagentOutput  (v6) new
+ *                                          TranscriptLines of a subagent (subagent.output); returns unsubscribe. Older lines: subagents.transcript
+ * @property {(agentId: string, subagentId: string) => void} openSubagent  (v6) open a subagent like an agent: its read-only
+ *                                          conversation in a tab / pane (track B)
  *
  * @typedef {'terminals'|'grid'|'board'|'inbox'|'library'|'dashboards'|'tasks'} ViewName
  *

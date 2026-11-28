@@ -57,7 +57,7 @@ test('mock core implements every protocol method', async (t) => {
   t.after(() => c.ws.close());
   assert.deepEqual(await c.call('hello', { clientName: 't' }), { version: 'mock-0.1.0', protocol: PROTOCOL_VERSION });
   for (const m of METHODS) {
-    try { await c.call(m, { id: 'docs-pass', path: os.tmpdir(), spaceId: 'cc-dashboard', name: 'x', title: 'x', data: '', text: '', cols: 80, rows: 24 }); }
+    try { await c.call(m, { id: 'docs-pass', path: os.tmpdir(), spaceId: 'cc-dashboard', name: 'x', title: 'x', subagentId: 'x', data: '', text: '', cols: 80, rows: 24 }); }
     catch (e) { assert.notEqual(/** @type {any} */ (e).code, 'bad_request', `${m} unknown to the mock`); }
   }
 });
@@ -163,4 +163,25 @@ test('mock core v5: tasks, git status, worktree diff/merge, spaces.update', asyn
   await assert.rejects(c.call('tasks.merge', { id: made.id }), (/** @type {any} */ e) => e.code === 'not_ready');
   const sp = await c.call('spaces.update', { id: 'cc-dashboard', settings: { maxAgents: 2, testCommand: null } });
   assert.deepEqual(sp.settings, { maxAgents: 2 });
+});
+
+test('mock core v6: subagent usage, lastText, transcript pages and live output', async (t) => {
+  const mock = await startMockCore({ home: tmpHome(), static: true });
+  t.after(() => mock.close());
+  const c = rpc(mock.port, mock.token);
+  await c.open;
+  t.after(() => c.ws.close());
+  const subs = await c.call('subagents.list', { agentId: 'fix-flaky-tests' });
+  assert.ok(subs.every((/** @type {any} */ s) => s.usage && s.usage.total > 0 && typeof s.lastText === 'string'));
+  const first = await c.call('subagents.transcript', { agentId: 'fix-flaky-tests', subagentId: subs[0].id });
+  assert.equal(first.lines[0].kind, 'prompt');
+  assert.ok(first.lines.some((/** @type {any} */ l) => l.kind === 'tool') && first.lines.some((/** @type {any} */ l) => l.kind === 'tool_result'));
+  const page = await c.call('subagents.transcript', { agentId: 'fix-flaky-tests', subagentId: subs[0].id, before: 3, limit: 1 });
+  assert.deepEqual(page.lines.map((/** @type {any} */ l) => l.seq), [2]);
+  assert.equal(page.more, true);
+  await assert.rejects(c.call('subagents.transcript', { agentId: 'fix-flaky-tests', subagentId: 'nope' }), (/** @type {any} */ e) => e.code === 'not_found');
+  const ext = await c.call('external.list');
+  const vs = ext.find((/** @type {any} */ x) => x.subagents.total);
+  const es = await c.call('subagents.list', { agentId: vs.id });
+  assert.ok((await c.call('subagents.transcript', { agentId: vs.id, subagentId: es[0].id })).lines.length > 0, 'outside sessions too');
 });

@@ -743,6 +743,16 @@ class External {
     return [...rec.subs.values()].map((x) => ({ ...x.sub, counts: { ...x.sub.counts } })).sort((a, b) => a.startedAt - b.startedAt);
   }
 
+  /**
+   * v6 subagents.transcript for an outside session (M6 track A fills this in from the transcript it already tails).
+   * @param {{agentId: string, subagentId?: string, before?: number, limit?: number}} p
+   */
+  subagentTranscript(p) {
+    const rec = this.need(p);
+    if (!rec.subs.has(p.subagentId)) throw new (require('./errors').RpcError)(require('../../shared/protocol').ERRORS.NOT_FOUND, `no subagent ${p.subagentId}`);
+    return { lines: [], more: false };
+  }
+
   /** @param {{agentId: string, subagentId?: string, before?: number, limit?: number}} p */
   activityList(p) {
     const rec = this.need(p);

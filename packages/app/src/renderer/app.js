@@ -77,6 +77,8 @@ const S = {
 };
 /** @type {Set<(agentId: string, entries: any[]) => void>} v3: listeners for new activity lines */
 const activityListeners = new Set();
+/** @type {Set<(agentId: string, subagentId: string, lines: any[]) => void>} v6: listeners for new subagent transcript lines */
+const subOutputListeners = new Set();
 
 const client = new CoreClient({ getConnection: () => bridge.getConnection(), clientName: 'cc-dashboard-app' });
 
@@ -216,6 +218,11 @@ client.on('external.changed', (/** @type {any} */ d) => {
   }
   for (const id of now) if (!before.has(id)) loadSubagents(id).then(scheduleRender);
   scheduleRender();
+});
+// ---- v6: subagent transcripts ----
+client.on('subagent.output', (/** @type {any} */ d) => {
+  if (!d || !d.agentId || !d.subagentId || !Array.isArray(d.lines)) return;
+  for (const fn of subOutputListeners) { try { fn(d.agentId, d.subagentId, d.lines); } catch (e) { console.error(e); } }
 });
 // ---- v5: tasks ----
 client.on('task.changed', (/** @type {any} */ d) => {
@@ -593,6 +600,9 @@ const ctx = {
   onActivity: (fn) => { activityListeners.add(fn); return () => { activityListeners.delete(fn); }; },
   usage: () => S.usage,
   tasks: (spaceId) => [...S.tasks.values()].filter((t) => !spaceId || t.spaceId === spaceId),
+  onSubagentOutput: (fn) => { subOutputListeners.add(fn); return () => { subOutputListeners.delete(fn); }; },
+  // v6: open a subagent like an agent (track B replaces this with a read-only tab / pane; until then: the drawer)
+  openSubagent: (agentId, subagentId) => { S.activityFor = { agentId, subagentId }; scheduleRender(); },
 };
 
 // M5 D: core-version banner + update notice state
