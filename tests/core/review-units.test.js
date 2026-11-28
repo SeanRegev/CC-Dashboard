@@ -32,7 +32,10 @@ test('reviewPrompt: task, stat and patch, the verdict ask; a long patch is cut a
   assert.match(reviewPrompt(task, { ...d, truncated: true }), /The patch was truncated/);
 });
 
-test('a gate that cannot start is tried once more before it fails (M5 real-Claude check)', async () => {
+test('a gate that cannot start is tried once more before it fails (M5 real-Claude check)', async (t) => {
+  // The retry timer is unref'd (right for the core); here nothing else keeps Node alive while it waits.
+  const keepAlive = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(keepAlive));
   const { Review } = require('../../packages/core/src/orchestrate/review');
   const { EventEmitter } = require('events');
   /** @param {number} failures */
