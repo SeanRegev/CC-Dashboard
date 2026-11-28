@@ -101,3 +101,11 @@ test('taskPrompt / retryPrompt: title, body, notes and the DONE instruction', ()
   const r = router.retryPrompt({ title: 'Fix login' }, 'add a test');
   assert.match(r, /"Fix login" needs another pass\.\n\nadd a test\n\nWhen you are done, reply with a line starting DONE:/);
 });
+
+test('taskPrompt: a 20000-character body and notes stay under the Windows command-line cap', () => {
+  const p = router.taskPrompt({ title: 'x'.repeat(120), body: 'b'.repeat(20000) }, 'n'.repeat(20000));
+  assert.ok(p.length < 24000, String(p.length));
+  assert.match(p, /\[…cut: the text was too long for a prompt\]/);
+  assert.match(p, /When you are done, reply with a line starting DONE:/);
+  assert.doesNotMatch(router.taskPrompt({ title: 'T', body: 'short' }, 'short'), /cut/);
+});

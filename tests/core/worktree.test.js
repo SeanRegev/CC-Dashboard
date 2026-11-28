@@ -193,3 +193,12 @@ test('worktree.* on an agent without a worktree', async (t) => {
     await assert.rejects(core.client.call(m, { agentId: plain.id }), (e) => e.code === 'bad_request', m);
   }
 });
+
+test('an agent named like a Windows device (NUL) gets a worktree under a safe name', async (t) => {
+  const { repo, core, space } = await setup(t);
+  const a = await mk(core, space, 'NUL');
+  assert.equal(a.id, 'nul-agent');
+  assert.equal(a.branch, 'cc/nul-agent');
+  assert.ok(fs.existsSync(path.join(repo, '.cc-dashboard', 'worktrees', 'nul-agent')));
+  assert.ok(sh(repo, 'branch', '--list', 'cc/nul-agent').includes('cc/nul-agent'));
+});
