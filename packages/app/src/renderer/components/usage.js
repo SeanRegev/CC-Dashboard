@@ -11,7 +11,10 @@
  */
 import { h } from '../dom.js';
 import { gaugeLevel } from '../logic.js';
-import { contextInfo, meterModel, limitWarningText } from './usage-logic.js';
+import { contextInfo, meterModel, limitWarningText, nextResetDelay } from './usage-logic.js';
+
+/** The one timer that redraws the meter when a window's reset time passes (M5 D: not only on the next render). */
+let resetTimer = 0;
 
 /** @param {import('../context.js').ViewContext} ctx @returns {(id:string)=>string|undefined} */
 function nameLookup(ctx) {
@@ -23,6 +26,17 @@ function nameLookup(ctx) {
 
 /** @param {import('../context.js').ViewContext} ctx @returns {HTMLElement|null} */
 export function usageMeter(ctx) {
+  clearTimeout(resetTimer);
+  const delay = nextResetDelay(ctx.usage(), Date.now());
+  if (delay !== null) {
+    resetTimer = setTimeout(() => {
+      // swap the element in place (the bar may have been rebuilt meanwhile, which redrew it anyway)
+      const old = document.getElementById('usage-meter');
+      const next = usageMeter(ctx);
+      if (old && next) old.replaceWith(next);
+      else if (old) old.remove();
+    }, delay);
+  }
   const m = meterModel(ctx.usage(), Date.now(), nameLookup(ctx));
   if (!m) return null;
   return h('span', { class: `usage-meter lvl-${m.level}`, id: 'usage-meter', title: m.title, 'aria-label': `${m.title}: ${m.text}` },

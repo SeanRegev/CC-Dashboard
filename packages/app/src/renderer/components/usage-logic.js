@@ -59,6 +59,23 @@ export function windowView(win, now) {
 }
 
 /**
+ * Milliseconds until the meter's next window passes its reset time (so it can redraw as "reset" on its own);
+ * null when no window has a reset time ahead of `now`. Capped at 24 h (timers don't take more).
+ * @param {any} usage Usage @param {number} now
+ * @returns {number|null}
+ */
+export function nextResetDelay(usage, now) {
+  const lim = usage && usage.limits;
+  if (!lim || !lim.updatedAt) return null;
+  let best = Infinity;
+  for (const win of [lim.fiveHour, lim.sevenDay]) {
+    if (!win || typeof win.usedPct !== 'number' || typeof win.resetsAt !== 'number' || !(win.resetsAt > now)) continue;
+    best = Math.min(best, win.resetsAt - now);
+  }
+  return Number.isFinite(best) ? Math.min(best + 250, 24 * 3600e3) : null;
+}
+
+/**
  * The top-bar meter. null when no limits are known.
  * @param {any} usage Usage
  * @param {number} now

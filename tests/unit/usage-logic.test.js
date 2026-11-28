@@ -111,3 +111,14 @@ test('totalsRows: biggest cost first; days newest first; names via label', async
   assert.equal(dayLabel('2026-11-28'), 'Sat 28 Nov');
   assert.equal(dayLabel('junk'), 'junk');
 });
+
+test('nextResetDelay: time to the next window reset, so the meter redraws on its own', async () => {
+  const { nextResetDelay } = await load();
+  const usage = (five, week) => ({ limits: { updatedAt: 1, fiveHour: five && { usedPct: 40, resetsAt: five }, sevenDay: week && { usedPct: 10, resetsAt: week } } });
+  assert.equal(nextResetDelay(null, NOW), null);
+  assert.equal(nextResetDelay({ limits: { updatedAt: 0 } }, NOW), null);
+  assert.equal(nextResetDelay(usage(NOW + 60000, NOW + 3600000), NOW), 60250, 'the earlier window, plus a margin');
+  assert.equal(nextResetDelay(usage(NOW - 1000, NOW + 3600000), NOW), 3600250, 'an already-reset window is skipped');
+  assert.equal(nextResetDelay(usage(NOW - 1000, null), NOW), null, 'nothing ahead');
+  assert.equal(nextResetDelay(usage(0, NOW + 7 * 86400e3), NOW), 24 * 3600e3, 'capped at a day');
+});
