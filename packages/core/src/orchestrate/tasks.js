@@ -327,7 +327,8 @@ class Tasks {
     if (!task.agentId) throw new RpcError(ERRORS.NOT_FOUND, 'the task has no agent');
     const strategy = p && p.strategy !== undefined && p.strategy !== null ? p.strategy : undefined;
     try {
-      await this.core.worktrees.merge({ agentId: task.agentId, ...(strategy !== undefined ? { strategy } : {}) });
+      // message: the task's title names the merge commit (worktree.merge's optional param, track A)
+      await this.core.worktrees.merge({ agentId: task.agentId, message: task.title, ...(strategy !== undefined ? { strategy } : {}) });
     } catch (e) {
       if (task.state === 'ready') {
         task.error = /** @type {Error} */ (e).message || String(e);
