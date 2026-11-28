@@ -180,11 +180,12 @@ test('totals from deltas: first update is the baseline, a drop (new process / re
   sl.handle('a1', withTotals(SAMPLE(), { cost: 0.75, input: 1500, output: 150 })); // same again: nothing
   const want = { costUsd: 0.75, inputTokens: 1500, outputTokens: 150 };
   assert.deepEqual(sl.usageGet().byAgent.a1, { ...want, name: 'Alpha', spaceId: 's1' });
-  // Restarted (a new process starts at 0, or --resume restores less): new baseline, nothing counted twice.
+  // Restarted: a new process counts from 0, so the first value it reports is all new (even when the throttle
+  // merged away its startup update), and nothing before it counts twice.
   sl.handle('a1', withTotals(SAMPLE(), { cost: 0.1, input: 100, output: 10 }));
-  assert.deepEqual(sl.usageGet().byAgent.a1, { ...want, name: 'Alpha', spaceId: 's1' });
+  assert.deepEqual(sl.usageGet().byAgent.a1, { costUsd: 0.85, inputTokens: 1600, outputTokens: 160, name: 'Alpha', spaceId: 's1' });
   sl.handle('a1', withTotals(SAMPLE(), { cost: 0.3, input: 300, output: 30 }));
-  const after = { costUsd: 0.95, inputTokens: 1700, outputTokens: 170 };
+  const after = { costUsd: 1.05, inputTokens: 1800, outputTokens: 180 };
   assert.deepEqual(sl.usageGet().byAgent.a1, { ...after, name: 'Alpha', spaceId: 's1' });
   // A different session id: new baseline too.
   sl.handle('a1', withTotals(SAMPLE(), { cost: 5, input: 5000, output: 500, session: 'new-session' }));
@@ -192,8 +193,8 @@ test('totals from deltas: first update is the baseline, a drop (new process / re
   // Another agent in the same space adds to the space and the day.
   sl.handle('a2', withTotals(SAMPLE(), { cost: 1, input: 10, output: 1, session: 's2' }));
   sl.handle('a2', withTotals(SAMPLE(), { cost: 1.05, input: 20, output: 2, session: 's2' }));
-  assert.deepEqual(sl.usageGet().bySpace.s1, { costUsd: 1, inputTokens: 1710, outputTokens: 171 });
-  assert.deepEqual(sl.usageGet().byDay[day], { costUsd: 1, inputTokens: 1710, outputTokens: 171 });
+  assert.deepEqual(sl.usageGet().bySpace.s1, { costUsd: 1.1, inputTokens: 1810, outputTokens: 181 });
+  assert.deepEqual(sl.usageGet().byDay[day], { costUsd: 1.1, inputTokens: 1810, outputTokens: 181 });
 });
 
 test('usage.json: saved atomically, survives a restart (baselines too), old days pruned', (t) => {

@@ -334,16 +334,17 @@ class StatusLine {
       if (snap.model) this.windows[snap.model] = snap.window;
     }
 
-    // Totals from deltas. The first update of an agent, a new session, or a value that went down (a new
-    // process, --resume) starts a new baseline: what it reports then is not counted, so nothing counts twice.
+    // Totals from deltas. The first update of an agent or a new session starts a baseline (not counted). A value
+    // that went down means a new process (restart, --resume) whose counters started again at 0: all of what it
+    // reports is new. Counting it whole matters when its first updates were merged by the throttle.
     const cur = { costUsd: snap.cost, inputTokens: snap.inputTokens, outputTokens: snap.outputTokens };
     const keys = /** @type {const} */ (['costUsd', 'inputTokens', 'outputTokens']);
     const fresh = !prev || Boolean(snap.sessionId && prev.sessionId !== snap.sessionId);
     const wentDown = keys.some((k) => { const v = cur[k]; return v !== null && v < base[k]; });
     /** @type {UsageTotals} */
     const delta = zeroTotals();
-    if (!fresh && !wentDown) {
-      for (const k of keys) { const v = cur[k]; if (v !== null) delta[k] = v - base[k]; }
+    if (!fresh) {
+      for (const k of keys) { const v = cur[k]; if (v !== null) delta[k] = wentDown ? v : v - base[k]; }
     }
     for (const k of keys) { const v = cur[k]; if (v !== null) base[k] = v; }
     if (snap.sessionId) base.sessionId = snap.sessionId;
