@@ -5,8 +5,9 @@
  * Contract for views: context.js (View, ViewContext).
  */
 import { h, mount, icon } from '../dom.js';
+import { CODEGRAPH_VERSION, hasCodegraph, codegraphPatch } from '../components/loadout-logic.js';
 
-const TABS = /** @type {Array<[string, string]>} */ ([['plugins', 'Plugins'], ['browse', 'Browse'], ['skills', 'Skills'], ['marketplaces', 'Marketplaces']]);
+const TABS = /** @type {Array<[string, string]>} */ ([['plugins', 'Plugins'], ['browse', 'Browse'], ['skills', 'Skills'], ['marketplaces', 'Marketplaces'], ['loadout', 'Code index']]);
 
 /** @param {string} p absolute file path → file:// URL */
 function fileUrl(p) {
@@ -299,7 +300,7 @@ export function createLibraryView(ctx) {
       class: `lib-tab${tab === id ? ' on' : ''}`, role: 'tab', 'aria-selected': String(tab === id), dataset: { tab: id },
       onclick: () => { if (tab === id) return; tab = id; search = ''; searchEl.value = ''; editing = null; if (id === 'browse' && !available) loadAvailable(); render(); },
     }, label, id === 'plugins' && lib ? h('span', { class: 'lib-count' }, String(lib.plugins.length)) : null, id === 'skills' && lib ? h('span', { class: 'lib-count' }, String(lib.skills.length)) : null)));
-    searchEl.hidden = tab === 'marketplaces';
+    searchEl.hidden = tab === 'marketplaces' || tab === 'loadout';
     searchEl.placeholder = { plugins: 'Search plugins…', browse: 'Search the marketplaces…', skills: 'Search skills…', marketplaces: '' }[tab] || 'Search…';
     const refreshBtn = h('button', { class: 'btn small ghost', dataset: { act: 'refresh' }, title: 'Rescan plugins and skills', onclick: async () => { await load(true); if (tab === 'browse') loadAvailable(); } }, 'Refresh');
     mount(actionsEl, tab === 'skills' ? h('button', { class: 'btn small primary', dataset: { act: 'new-skill' }, onclick: askNewSkill }, icon('plus'), 'New skill') : null, refreshBtn);
@@ -323,7 +324,34 @@ export function createLibraryView(ctx) {
   /** @param {string} text @param {string} [cls] */
   const badge = (text, cls = '') => h('span', { class: `lib-badge ${cls}`.trim() }, text);
 
+  /**
+   * M5 D: "Code index (codegraph)" per space. Adds or removes the server in the space's settings (spaces.update);
+   * the core hands it to agents started afterwards with --mcp-config. Nothing touches ~/.claude.json.
+   * @param {any} space @param {boolean} on
+   */
+  async function toggleCodegraph(space, on) {
+    busy.add(`cg:${space.id}`); renderMain();
+    try { await ctx.rpc('spaces.update', { id: space.id, settings: codegraphPatch(space, on) }); } finally { busy.delete(`cg:${space.id}`); }
+    renderMain();
+  }
+
+  function renderLoadout() {
+    const spaces = /** @type {any[]} */ (ctx.state().spaces);
+    mount(mainEl,
+      h('div', { class: 'loadout', dataset: { testid: 'loadout' } },
+        h('h3', { class: 'loadout-title' }, 'Code index (codegraph)'),
+        h('p', { class: 'hint' }, `Faster answers to code questions: agents look things up in an index instead of reading many files. It does not lower the cost. Runs codegraph ${CODEGRAPH_VERSION} with telemetry off; the first start builds a .codegraph/ folder (about 16 MB) in the space. Needs Node's npx. Applies to agents started after you turn it on; restart running ones to use it. Nothing is written to your ~/.claude.json.`),
+        spaces.length ? h('div', { class: 'market-list' }, spaces.map((sp) => {
+          const on = hasCodegraph(sp);
+          return h('div', { class: 'market-row', dataset: { space: sp.id } },
+            h('div', { class: 'grow' }, h('div', { class: 'market-name' }, sp.name), h('div', { class: 'hint' }, sp.path)),
+            h('span', { class: `lib-badge${on ? ' on' : ''}` }, on ? 'On' : 'Off'),
+            h('button', { class: `btn small${on ? '' : ' primary'}`, dataset: { act: on ? 'codegraph-off' : 'codegraph-on' }, disabled: busy.has(`cg:${sp.id}`), onclick: () => toggleCodegraph(sp, !on) }, on ? 'Turn off' : 'Turn on'));
+        })) : h('div', { class: 'lib-empty' }, 'Add a space first.')));
+  }
+
   function renderMain() {
+    if (tab === 'loadout') return renderLoadout();
     if (!lib) { mount(mainEl, h('div', { class: 'lib-empty' }, loading ? 'Loading your plugins and skills…' : 'Could not load the library.')); return; }
     if (tab === 'plugins') return renderPlugins();
     if (tab === 'browse') return renderBrowse();
@@ -468,7 +496,7 @@ export function createLibraryView(ctx) {
   render();
   return {
     el,
-    update() { renderBar(); },
+    update() { renderBar(); if (tab === 'loadout') renderMain(); },
     show() { load(true); if (tab === 'browse') loadAvailable(); },
   };
 }
