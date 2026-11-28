@@ -17,6 +17,7 @@ const path = require('path');
 const { ERRORS, SUBAGENT_TYPES } = require('../../shared/protocol');
 const { RpcError } = require('./errors');
 const { newParseState, parseLine, findTranscript, parseMeta, TranscriptTail, parseJsonLines, MAX_TEXT } = require('./transcript');
+const { SubagentFeed } = require('./subagent-transcript');
 
 /** Entries kept in memory per outside session (the transcript is the record). */
 const MAX_LOG = 2000;
@@ -39,7 +40,8 @@ const SCAN_TRANSCRIPT_MS = 10_000;
  *   taskkill: (pid: number) => Promise<void>,
  * }} Sys
  * @typedef {{sub: Subagent, tail: TranscriptTail|null, st: import('./transcript').ParseState, metaFile: string,
- *            metaMtime: number, metaKey: string, sig: string, meta: ReturnType<typeof parseMeta>, announced: boolean}} SubRec
+ *            metaMtime: number, metaKey: string, sig: string, meta: ReturnType<typeof parseMeta>, announced: boolean,
+ *            feed?: SubagentFeed}} SubRec
  * @typedef {{id: string, file: string, reg: Registry, transcript: string, lastFind: number, tail: TranscriptTail|null,
  *            st: import('./transcript').ParseState, log: ActivityEntry[], seq: number, subs: Map<string, SubRec>,
  *            notesSeen: number}} Rec
@@ -601,6 +603,13 @@ class External {
       try { meta = parseMeta(JSON.parse(fs.readFileSync(metaFile, 'utf8'))); } catch { meta = null; }
       if (meta) { sr.meta = meta; changed = true; }
     }
+    // (v6) the subagent's own conversation, usage and latest reply: its own incremental read of the same file
+    if (!sr.feed) sr.feed = new SubagentFeed(jsonl);
+    const fed = sr.feed.poll(now);
+    if (fed.lines.length) this.core.broadcast('subagent.output', { agentId: rec.id, subagentId: sid, lines: fed.lines });
+    else if (sub.state !== 'running') sr.feed.dropMemory();
+    if (fed.usageChanged && sr.feed.usage) { sub.usage = { ...sr.feed.usage }; changed = true; }
+    if (fed.lastTextChanged) { sub.lastText = sr.feed.lastText; changed = true; }
     const { lines, reset } = /** @type {TranscriptTail} */ (sr.tail).read();
     if (reset) sr.st = newParseState();
     /** @type {RawEntry[]} */
@@ -749,8 +758,12 @@ class External {
    */
   subagentTranscript(p) {
     const rec = this.need(p);
-    if (!rec.subs.has(p.subagentId)) throw new (require('./errors').RpcError)(require('../../shared/protocol').ERRORS.NOT_FOUND, `no subagent ${p.subagentId}`);
-    return { lines: [], more: false };
+    const sr = rec.subs.get(/** @type {string} */ (p.subagentId));
+    if (!sr) throw new RpcError(ERRORS.NOT_FOUND, `no subagent ${p.subagentId}`);
+    if (p.before !== undefined && p.before !== null && (typeof p.before !== 'number' || !Number.isFinite(p.before))) throw new RpcError(ERRORS.BAD_REQUEST, 'before must be a number');
+    if (p.limit !== undefined && p.limit !== null && (!Number.isInteger(p.limit) || p.limit < 1)) throw new RpcError(ERRORS.BAD_REQUEST, 'limit must be a whole number above 0');
+    if (!sr.feed) return { lines: [], more: false };
+    return sr.feed.page({ before: typeof p.before === 'number' ? p.before : undefined, limit: p.limit || undefined });
   }
 
   /** @param {{agentId: string, subagentId?: string, before?: number, limit?: number}} p */
