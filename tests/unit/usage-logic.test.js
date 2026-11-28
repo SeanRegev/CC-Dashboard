@@ -15,6 +15,21 @@ test('limitLevel: amber from 75, red from 90', async () => {
   assert.deepEqual([0, 74, 75, 89, 90, 100].map(limitLevel), ['low', 'low', 'mid', 'mid', 'high', 'high']);
 });
 
+test('meterLevel: green < 33, yellow 33-66, orange 66-90, red >= 90', async () => {
+  const { meterLevel } = await load();
+  assert.deepEqual([0, 32, 33, 65, 66, 89, 90, 100].map(meterLevel), ['green', 'green', 'yellow', 'yellow', 'orange', 'orange', 'red', 'red']);
+});
+
+test('meterModel: one gauge per window, each with its own level; only the 5h one has a reset time', async () => {
+  const { meterModel } = await load();
+  const m = meterModel({ limits: { fiveHour: { usedPct: 62, resetsAt: at(16, 20) }, sevenDay: { usedPct: 31, resetsAt: NOW + 86400e3 }, updatedAt: NOW } }, NOW);
+  assert.deepEqual(m.gauges.map((g) => [g.key, g.label, g.pct, g.level, g.resetText, g.text]),
+    [['five', '5h', 62, 'yellow', '16:20', '62%'], ['week', 'Week', 31, 'green', '', '31%']]);
+  // a passed reset: an empty green gauge saying "reset"
+  const r = meterModel({ limits: { fiveHour: { usedPct: 95, resetsAt: NOW - 1 }, updatedAt: NOW } }, NOW);
+  assert.deepEqual(r.gauges.map((g) => [g.pct, g.level, g.text, g.resetText]), [[0, 'green', 'reset', '']]);
+});
+
 test('formatCost', async () => {
   const { formatCost } = await load();
   assert.equal(formatCost(1.84), '$1.84');
@@ -110,4 +125,15 @@ test('totalsRows: biggest cost first; days newest first; names via label', async
   assert.equal(totalsRows(undefined).length, 0);
   assert.equal(dayLabel('2026-11-28'), 'Sat 28 Nov');
   assert.equal(dayLabel('junk'), 'junk');
+});
+
+test('nextResetDelay: time to the next window reset, so the meter redraws on its own', async () => {
+  const { nextResetDelay } = await load();
+  const usage = (five, week) => ({ limits: { updatedAt: 1, fiveHour: five && { usedPct: 40, resetsAt: five }, sevenDay: week && { usedPct: 10, resetsAt: week } } });
+  assert.equal(nextResetDelay(null, NOW), null);
+  assert.equal(nextResetDelay({ limits: { updatedAt: 0 } }, NOW), null);
+  assert.equal(nextResetDelay(usage(NOW + 60000, NOW + 3600000), NOW), 60250, 'the earlier window, plus a margin');
+  assert.equal(nextResetDelay(usage(NOW - 1000, NOW + 3600000), NOW), 3600250, 'an already-reset window is skipped');
+  assert.equal(nextResetDelay(usage(NOW - 1000, null), NOW), null, 'nothing ahead');
+  assert.equal(nextResetDelay(usage(0, NOW + 7 * 86400e3), NOW), 24 * 3600e3, 'capped at a day');
 });

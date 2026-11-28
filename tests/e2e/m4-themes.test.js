@@ -16,7 +16,7 @@ const { launchApp, sleep } = require('../../packages/app/src/renderer/dev/cdp.js
 
 const OUT = process.env.CC_SHOT_DIR || path.join(__dirname, '..', '..', 'test-results');
 const SIZE = '1024x768';
-const SCOPE = '.usage-view, .usage-meter, .limit-warning, .gauge, .tile-ctx, .bc-ctx, .foot-total, .sub-card, .sub-group, .sub-pill, .sub-done-toggle, .pane-sub';
+const SCOPE = '.usage-section, .usage-meter, .limit-warning, .gauge, .tile-ctx, .bc-ctx, .foot-total, .sub-card, .sub-group, .sub-pill, .sub-done-toggle, .pane-sub';
 
 /** Runs in the page: contrast of every visible text node in the M4 pieces. */
 const AUDIT = `(() => {
@@ -93,8 +93,8 @@ test(`M4 contrast: meter, Usage view, gauges, limit warning and subagent cards, 
 
     // Usage view
     await app.press('u', { ctrl: true, shift: true });
-    await app.waitFor(`window.__cc.snapshot().view === 'usage' && document.querySelector('.usage-table')`, 10000);
-    await audit(app, `${theme}-usage-view`, '.usage-view .usage-table');
+    await app.waitFor(`window.__cc.snapshot().view === 'dashboards' && document.querySelector('.usage-table')`, 10000);
+    await audit(app, `${theme}-usage-view`, '.usage-section .usage-table');
 
     // meter levels: amber, red, then the warning in the New agent dialog
     mock.usage.setLimits(limits(80, 10));

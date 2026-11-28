@@ -95,3 +95,8 @@
 .lib-command { margin: 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all; user-select: text; }
 
 @media (max-width: 1000px) { .lib-detail { width: 320px; } .lib-search { width: 180px; } }
+
+/* Code index tab (M5 D) */
+.loadout { max-width: 760px; display: flex; flex-direction: column; gap: 10px; }
+.loadout-title { margin: 0; font-size: 15px; }
+.loadout .hint { margin: 0; line-height: 1.5; }

@@ -21,7 +21,7 @@ const until = async (/** @type {() => any} */ fn, ms = 8000) => { const end = Da
 const calls = (/** @type {string} */ m) => mock.calls.filter((c) => c.method === m);
 const q = (/** @type {string} */ s) => JSON.stringify(s);
 const view = () => app.evaluate('window.__cc.snapshot().view');
-const goView = async (/** @type {string} */ v) => { await app.click(`.view-switch button[data-view="${v}"]`); await app.waitFor(`window.__cc.snapshot().view === ${q(v)}`); };
+const goView = async (/** @type {string} */ v) => { await app.view(v); await app.waitFor(`window.__cc.snapshot().view === ${q(v)}`); };
 const slots = (/** @type {string} */ id) => app.evaluate(`document.querySelectorAll('.term-slot[data-agent=${q(id)}]').length`);
 const contextMenu = (/** @type {string} */ sel) => app.evaluate(`(() => { const el = document.querySelector(${q(sel)}); const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + 20 })); })()`);
 const tileIds = () => app.evaluate(`[...document.querySelectorAll('.tile[data-agent]')].map((t) => t.dataset.agent)`);

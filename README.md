@@ -32,8 +32,10 @@ demo projects, captured by [`scripts/readme-screenshots.js`](scripts/readme-scre
 - **Board, Library and Dashboards (0.2).** A board of your agents by state, your plugins and skills in one place, and the dashboards your tools ship.
 - **Subagents and an activity log (0.3).** See each helper agent a session starts, with its title and what it is doing. A full log of what each session does, built without spending tokens.
 - **Sessions started outside the app (0.3).** Claude Code sessions from your terminal or editor show up as view-only tiles. **Take over** moves one into the app and keeps its conversation.
-- **Usage meter and Usage view (0.4).** Your 5-hour and weekly limits in the top bar, and cost and tokens per agent, space and day.
+- **Usage meter and Usage tables (0.4).** Your 5-hour and weekly limits in the top bar, in colours that get warmer as you near them, and cost and tokens per agent, space and day.
 - **Exact context use (0.4).** Each agent shows its context as `98k / 1M (10%)`, with the window size Claude really uses, and which model it runs.
+- **Tasks, worktrees and a review gate (0.5).** Write down work as tasks with a difficulty from ◆1 to ◆5. Each task gets an agent in its own git worktree, a fresh reviewer checks the change, and you press Merge.
+- **A cleaner top bar (0.5).** One **View ▾** menu holds all the views, and the usage gauges are easy to read at a glance.
 - **Nothing re-implemented.** It's Claude Code as you know it, with your settings, skills and `CLAUDE.md`. CC-Dashboard only adds its own hooks (to learn each agent's status) when it starts `claude`; your settings files are never edited.
 
 | Two agents side by side (`Ctrl+\`) | Jump to any agent in any project (`Ctrl+K`) |
@@ -65,10 +67,18 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt` if you want to verify t
 2. **Start an agent.** Click **New agent** or press `Ctrl+T`. Give it a name and a first prompt, then choose:
    - **Model:** Default (whatever your Claude Code uses), Haiku, Sonnet or Opus.
    - **Permissions:** *Ask* (approve each tool, Claude Code's default), *Accept edits* (file edits go through) or *Plan* (read-only planning).
+   - **Own git worktree** (in a git project): the agent works on its own branch, see [Worktrees](#worktrees).
 3. **Work with it.** The terminal on the right *is* Claude Code: type, answer its questions, approve tools with `1` / `2` / `Esc`, exactly as in a normal terminal.
 4. **Run more.** Start agents in other spaces; the sidebar shows each one's state, and the ones that need you rise to the top.
 
 The first time Claude Code opens a folder it asks whether you trust it. The agent shows **needs you** until you answer that in its terminal.
+
+### The View menu
+
+The top bar has one **View ▾** button in place of a row of view buttons. It shows the view you are in, for example
+"Grid ▾". Open it to pick another view. Each entry shows its shortcut, the current view is ticked, and the Inbox shows
+how many prompts need you. Use the arrow keys and `Enter` to choose, or `Esc` to close it. The view shortcuts
+(`Ctrl+Shift+…`) work as before.
 
 ### What the colours mean
 
@@ -124,6 +134,79 @@ Filter it to the current project or show all projects.
 
 ![The board with four columns: Needs you, Working, Done and Stopped, with agent cards in each](docs/images/board.png)
 
+### Tasks and the review gate
+
+`Ctrl+Shift+K` opens **Tasks**. Write a task with a title, the details, and a difficulty from ◆1 to ◆5. The
+difficulty decides who does the work:
+
+- **◆1** is trivial (a typo, a rename). **◆5** is the hardest (architecture, a tricky bug).
+- The space's difficulty table (see [Space settings](#space-settings-and-the-difficulty-table)) gives the model and
+  effort. An idle agent in the space that is strong enough takes the task. Otherwise the app starts a new Worker.
+- Tasks queue per space, oldest first. A space runs at most three task agents at once (you can change that per space).
+  No new task starts while the 5-hour limit is at 90% or more; those tasks wait with "waiting for the usage limit".
+- A task is **done** when its agent replies with a line that starts with `DONE:` and a one-line summary.
+
+The columns are **Queued**, **Running**, **Review**, **Ready** and **Done**. Failed tasks sit in Review.
+
+When a task is done, the **review gate** runs before anything changes your branch:
+
+1. A fresh **Reviewer** agent reads the task and the diff in read-only plan mode. It ends with `VERDICT: PASS` or
+   `VERDICT: FAIL` and its notes. ◆1 has no reviewer: only the tests run.
+2. The space's **test command** (for example `npm test`) runs in the agent's worktree. With no test command, the gate
+   is review only, and the panel says so.
+
+The task is **ready** when both pass. The review panel shows the verdict, the notes, the test result and the diff
+summary, with a simple per-file diff.
+
+- **Retry** sends the notes back to the same agent, and the gate runs again.
+- **Merge** puts the work into your branch (a merge commit or a squash). **You always press Merge.** Nothing merges by itself.
+- **Discard** throws the work away.
+
+### Worktrees
+
+An agent with its own **worktree** works in its own copy of the project, on its own branch `cc/<agent>`, made from the
+space's current branch. Parallel agents never edit the same files. Task agents always get one (◆2 and up, by default).
+For any other agent in a git project, tick **Own git worktree** in the New agent dialog. In a folder that is not a git
+repository the box is off, and it says why.
+
+- The worktree is in `<project>/.cc-dashboard/worktrees/<agent>`. Git ignores that folder.
+- Cards, grid tiles and the sidebar show the branch and how many files differ from it.
+- **Merge** refuses while the project's main checkout has uncommitted changes. On a conflict it stops, lists the files,
+  and leaves your branch as it was.
+- Removing an agent that has work not yet merged asks first, and **Discard** removes the work.
+
+### Space settings and the difficulty table
+
+Open **Space settings** from the Tasks view (for the current space). It holds:
+
+- **Test command:** run after each task, in the task's worktree. Empty means review only.
+- **Max agents:** how many task agents the space runs at once (default 3).
+- **Difficulty table:** the model, effort, worktree and reviewer for each ◆ level, editable.
+- **Loadout:** the Code index on or off for this space (see below).
+
+The default table:
+
+| ◆ | Meaning | Model | Effort | Own worktree | Reviewer |
+|---|---|---|---|---|---|
+| ◆1 | trivial: a typo, a rename, one small edit | Haiku | low | no | none (tests only) |
+| ◆2 | small: one file, a clear change | Haiku | medium | yes | Haiku |
+| ◆3 | normal: a few files, some judgement | Sonnet | medium | yes | Sonnet |
+| ◆4 | hard: cross-cutting, design decisions | Opus | high | yes | Sonnet |
+| ◆5 | hardest: architecture, tricky bugs | Opus | max | yes | Opus |
+
+An existing idle agent may take a task only if its model is at least the row's model (Haiku, then Sonnet, then Opus;
+an agent on Default counts as Sonnet). A stronger idle agent takes an easier task only when no new agent can start.
+
+### Loadout and the Code index
+
+**Library → Code index** lists your spaces, with a Turn on / Turn off button for each one. Turning it on adds **codegraph**, a local
+index of your code, as an MCP server for that space. The server is pinned to a version and runs without telemetry.
+CC-Dashboard writes it to the space's own `mcp.json` and starts the space's agents with `--mcp-config`, so your
+`~/.claude.json` is never touched. When the last agent of a space ends, the indexer process that codegraph left behind
+is stopped.
+
+It is off by default. The trial behind it is in [docs/INDEXER.md](docs/INDEXER.md).
+
 ### Library
 
 `Ctrl+Shift+L` is your plugins and skills in one place.
@@ -131,6 +214,7 @@ Filter it to the current project or show all projects.
 - **Plugins:** turn them on or off, update them (a badge shows when a newer version exists), configure them and uninstall them.
 - **Browse:** install plugins from marketplaces. Add a marketplace in the Marketplaces tab.
 - **Skills:** read and edit a skill, create one, delete one (it goes to the Recycle Bin) and **Try it** to run it in a new agent.
+- **Code index:** the optional codegraph index for each space (see above).
 - Plugins your organization manages, and the ones built into Claude Code, can be turned on and off, but not updated or removed here.
 - After a change, **Restart** the agents that use the old plugins. The bar at the top says which ones.
 
@@ -145,24 +229,35 @@ Filter it to the current project or show all projects.
 - **Add your own** takes a command (it runs in a terminal or starts a program) or a web address.
 - A plugin's command runs only after you approve it, the first time, with the command shown in full.
 - Web dashboards open in a locked-down window. Links to other sites open in your browser.
+- The **Usage** tables are the first section, at the top (see [Usage](#usage)).
 
 ![The Dashboards view with CodeBurn, plugin dashboards and your own, each with an Open button](docs/images/dashboards.png)
 
 ### Usage
 
-The top bar shows your account's limits, as Claude Code reports them: `5h 62% · resets 16:20 / week 31%`
-(the 5-hour and the weekly limit). It turns amber at 75% and red at 90%. Hover over it to see when it was read and
-which agent reported it. After a reset time has passed, it says so instead of showing an old percentage. It stays
-empty until an agent reports its limits.
+The top bar shows your account's limits, as Claude Code reports them, as two small gauges: `5h ▰▰▰▱▱ 62% · 16:20`
+and `Week ▰▱▱▱▱ 31%`, one for the 5-hour limit and one for the weekly limit. The first also shows its reset time. Each gauge has its own colour:
+
+| Used | Colour |
+|---|---|
+| under 33% | green |
+| 33% to 66% | yellow |
+| 66% to 90% | orange |
+| 90% and up | red |
+
+Click a gauge to open the **Usage** section of Dashboards. Hover over it to see when it was read and which agent
+reported it. After a reset time has passed, it says so instead of showing an old percentage. It stays empty until an
+agent reports its limits.
 
 - The New agent dialog warns you when the 5-hour limit is at 90% or more.
-- `Ctrl+Shift+U` opens the **Usage** view: cost and tokens per agent, per space and per day. A removed agent keeps
+- The **Usage** tables sit at the top of **Dashboards** (`Ctrl+Shift+D`), above the dashboard entries. `Ctrl+Shift+U`
+  opens Dashboards at that section: cost and tokens per agent, per space and per day. A removed agent keeps
   its name in the list.
 - The context of each agent comes from Claude's own status line. A session with a 1M window shows its real share
   of that window. A number that is only estimated from the transcript is marked with `~`.
 
 **The cost is an API-equivalent estimate, not a bill.** It is what the same tokens would cost at API prices. If you
-use Claude Code on a subscription, you pay your plan, not these amounts. The Usage view says so too.
+use Claude Code on a subscription, you pay your plan, not these amounts. The Usage section says so too.
 
 ![The Usage view: cost, input and output tokens per agent, per space and per day, labelled API-equivalent estimate, with the 5-hour and weekly meter in the top bar](docs/images/usage.png)
 
@@ -228,9 +323,23 @@ Press `Ctrl+,` (or use the ⋯ menu) for Settings. Changes apply at once.
 
 - **Appearance:** Dark, Light or System, and the terminal font and size.
 - **Notifications:** all of them, only when an agent needs you, or off. Turn the sound on or off too.
+- **Updates:** the daily update check (on or off) and **Check for updates** (see [Updates](#updates)).
 - **Quit and stop all agents** ends the background service and every agent. Closing the window does not.
 
 ![Settings in the light theme: appearance, terminal font, notifications and the Quit and stop all agents button](docs/images/settings-light.png)
+
+### Updates
+
+- **Update notice.** Once a day, CC-Dashboard checks the latest release on GitHub. A newer version appears as a small
+  notice in the ⋯ menu and in Settings, with a button to the release page. Click **Check for updates** in Settings to
+  check now. Turn the daily check off in Settings. If you are offline, the check fails quietly.
+- **Version banner.** If you install an update while the background service is running, the service is still the old
+  one. The app then shows a banner: *"The background service is from version X. Restart it to finish the update. Your
+  agents will stop and can be resumed."* **Restart now** does that.
+- **How to update:** in Settings (or the ⋯ menu) choose **Quit and stop all agents**, then run the new installer, or the
+  new portable exe, over the old one. Open CC-Dashboard again. Your spaces and agents stay where they are.
+
+The app does not download or install updates by itself yet. Each release is a file you run yourself.
 
 ### Keyboard shortcuts
 
@@ -252,14 +361,15 @@ On macOS use `Cmd` where it says `Ctrl`.
 | `Ctrl+Shift+A` | Inbox |
 | `Ctrl+Shift+L` | Library |
 | `Ctrl+Shift+D` | Dashboards |
-| `Ctrl+Shift+U` | Usage: cost and tokens per agent, space and day |
+| `Ctrl+Shift+U` | Dashboards, at the Usage section: cost and tokens per agent, space and day |
+| `Ctrl+Shift+K` | Tasks |
 | `Ctrl+Shift+Y` | Activity drawer for the focused agent (`Cmd` on macOS) |
 | `Ctrl+,` | Settings |
 | `F2` | Rename the focused agent, or change its role |
 | `Esc` | Close a dialog |
 
 Plain `Ctrl+B`, `Ctrl+L` and `Ctrl+I` belong to the terminal and Claude Code, so the views use `Ctrl+Shift`.
-In the Inbox, `J` `K` `A` `S` `D` and `Enter` answer prompts (see above).
+In the Inbox, `J` `K` `A` `S` `D` and `Enter` answer prompts (see above). The View ▾ menu lists the views with these keys.
 
 All other keys go straight to Claude Code.
 
@@ -278,6 +388,8 @@ All other keys go straight to Claude Code.
 |---|---|
 | New agents end at **Exited** right away, with "claude not found" | Claude Code isn't installed on Windows, or isn't on `PATH`. Check `claude --version` in a new PowerShell window. |
 | An agent stays on **needs you** with *"Claude is showing a screen that needs you"* | Open it: Claude is on a setup screen (trust this folder, sign in, update). Answer it in the terminal. |
+| Tasks say **waiting for the usage limit** | The 5-hour limit is at 90% or more. They start again when the limit drops or resets. |
+| A banner says the background service is from another version | Click **Restart now**. Your agents stop and can be resumed. |
 | "Core offline" at the bottom of the sidebar | The app restarts the core by itself. If it stays offline, look at `%USERPROFILE%\.cc-dashboard\core.log`. |
 | SmartScreen blocks the installer | Click **More info → Run anyway** (the build is not signed yet). |
 
@@ -288,10 +400,15 @@ All other keys go straight to Claude Code.
 No. The log is built from Claude Code's hook events, and for outside sessions from Claude's own transcript files.
 CC-Dashboard never calls a model to write or read it.
 
-### Is the cost in the Usage view what I pay?
+### Is the cost in the Usage tables what I pay?
 
 No. It is an API-equivalent estimate: Claude Code's own figure for what the same tokens would cost at API prices.
 On a subscription you pay your plan. The figure is still useful for comparing agents, spaces and days.
+
+### Does the review gate merge my work?
+
+No. The review gate only says whether a task's work passes. You press **Merge** yourself, after you have read the
+review.
 
 ## How it works
 
@@ -303,7 +420,7 @@ On a subscription you pay your plan. The figure is still useful for comparing ag
 ┌──────────────┴──────────── core (background service) ──────────┐
 │  one real `claude` per agent in a pseudo terminal (ConPTY)     │
 │  status from Claude Code hooks → needs you / working / done    │
-│  spaces, agents, last status saved in ~/.cc-dashboard          │
+│  spaces, agents, tasks, last status saved in ~/.cc-dashboard   │
 └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -316,6 +433,8 @@ On a subscription you pay your plan. The figure is still useful for comparing ag
   hooks on every event (prompt sent, tool used, permission asked, turn done) and they report to the core. Your own settings aren't touched.
 - **Agents are resumable.** Each one has a fixed session id, so a stopped agent comes back with `claude --resume`.
 - **The terminals are real.** The core keeps each agent's scrollback, and the window replays it when you open the agent.
+- **Tasks and worktrees are plain git.** A task agent works in a worktree on a `cc/<agent>` branch. The review gate and
+  the merge are git and your test command; nothing is hidden in a database.
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (layers, decisions) and [packages/shared/protocol.js](packages/shared/protocol.js) (the core ↔ app contract).
 
@@ -365,10 +484,10 @@ Every push also runs [CI](.github/workflows/ci.yml) on Windows and Linux, and ke
 
 ## Roadmap
 
-- **Done (0.4):** exact context use from the status line, the usage meter and Usage view, subagent cards.
+- **Done (0.5):** tasks with ◆1–◆5 routing, git worktrees per agent with merge and discard, the review gate (a fresh reviewer and your test command), space settings, the Code index in Loadout, the View ▾ menu, coloured usage gauges, and the update notice.
+- **Done (0.4):** exact context use from the status line, the usage meter and Usage tables, subagent cards.
 - **Done (0.3):** subagents and the activity log, sessions started outside the app, Take over.
 - **Done (0.2):** session roles, the project grid, Allow / Always / Deny and the Inbox, the board, the library, dashboards, settings with light and dark themes.
-- **Next:** task routing across agents, git worktrees per agent, a review step before changes land.
-- **Later:** macOS and Linux builds.
+- **Next:** macOS and Linux builds.
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).

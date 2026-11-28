@@ -57,7 +57,7 @@ test('mock core implements every protocol method', async (t) => {
   t.after(() => c.ws.close());
   assert.deepEqual(await c.call('hello', { clientName: 't' }), { version: 'mock-0.1.0', protocol: PROTOCOL_VERSION });
   for (const m of METHODS) {
-    try { await c.call(m, { id: 'docs-pass', path: os.tmpdir(), spaceId: 'cc-dashboard', name: 'x', data: '', text: '', cols: 80, rows: 24 }); }
+    try { await c.call(m, { id: 'docs-pass', path: os.tmpdir(), spaceId: 'cc-dashboard', name: 'x', title: 'x', data: '', text: '', cols: 80, rows: 24 }); }
     catch (e) { assert.notEqual(/** @type {any} */ (e).code, 'bad_request', `${m} unknown to the mock`); }
   }
 });
@@ -136,4 +136,31 @@ test('mock core v4: usage.get seeds, usage fields on statuses, subagent models',
   mock.usage.setLimits({ fiveHour: { usedPct: 91, resetsAt: Date.now() + 60e3 }, updatedAt: Date.now() });
   const ev = await until(() => c.events.find((e) => e.event === 'usage.changed'));
   assert.equal(ev.data.usage.limits.fiveHour.usedPct, 91);
+});
+
+test('mock core v5: tasks, git status, worktree diff/merge, spaces.update', async (t) => {
+  const mock = await startMockCore({ home: tmpHome(), static: true });
+  t.after(() => mock.close());
+  const c = rpc(mock.port, mock.token);
+  await c.open;
+  t.after(() => c.ws.close());
+  const tasks = await c.call('tasks.list', { spaceId: 'cc-dashboard' });
+  assert.deepEqual([...new Set(tasks.map((/** @type {any} */ x) => x.state))].sort(), ['failed', 'merged', 'queued', 'ready', 'review', 'running']);
+  assert.ok(tasks.every((/** @type {any} */ x) => [1, 2, 3, 4, 5].includes(x.difficulty)));
+  const list = await c.call('agents.list');
+  const fix = list.find((/** @type {any} */ e) => e.agent.id === 'fix-flaky-tests');
+  assert.equal(fix.status.git.branch, 'cc/fix-flaky-tests');
+  assert.ok(fix.status.taskId);
+  const d = await c.call('worktree.diff', { agentId: 'fix-flaky-tests' });
+  assert.ok(d.patch.includes('diff --git') && d.stat.length === 2);
+  await assert.rejects(c.call('worktree.merge', { agentId: 'refactor-auth' }), (/** @type {any} */ e) => e.code === 'conflict');
+  const made = await c.call('tasks.create', { spaceId: 'cc-dashboard', title: 'New one', difficulty: 2 });
+  assert.equal(made.state, 'queued');
+  await until(() => c.events.find((e) => e.event === 'task.changed' && e.data.task.id === made.id));
+  await assert.rejects(c.call('tasks.create', { spaceId: 'cc-dashboard', title: 'x', difficulty: 9 }), (/** @type {any} */ e) => e.code === 'bad_request');
+  const ready = tasks.find((/** @type {any} */ x) => x.state === 'ready');
+  assert.equal((await c.call('tasks.merge', { id: ready.id })).state, 'merged');
+  await assert.rejects(c.call('tasks.merge', { id: made.id }), (/** @type {any} */ e) => e.code === 'not_ready');
+  const sp = await c.call('spaces.update', { id: 'cc-dashboard', settings: { maxAgents: 2, testCommand: null } });
+  assert.deepEqual(sp.settings, { maxAgents: 2 });
 });

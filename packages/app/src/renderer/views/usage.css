@@ -1,8 +1,8 @@
-/* Usage view (M4 track B). */
-.usage-view { padding: 16px 20px; overflow: auto; }
+/* Usage section of the Dashboards view (M4 track B, moved by M5 F). */
+.usage-section { flex: none; padding: 8px 4px 18px; border-bottom: 1px solid var(--line-soft); }
 .usage-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .usage-head h2 { margin: 0; font-size: 18px; }
-.usage-note { font-size: 12px; color: var(--text); padding: 2px 8px; border-radius: 6px; background: var(--tint-3); }
+.usage-note { font-size: 12px; color: var(--muted); }
 .usage-total { margin: 10px 0 4px; color: var(--muted); }
 .usage-total strong { color: var(--text); }
 .usage-empty { margin-top: 16px; }

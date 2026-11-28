@@ -102,11 +102,18 @@ test('web dashboard: resolves with the printed URL, stop ends the process', asyn
   await waitFor(() => exits.length, { what: 'web exit' });
 });
 
-test('web dashboard: times out without a URL, and reports an early exit', async (t) => {
+// The URL timeout and a child's start-up race each other: starting node under load can take longer than a short
+// timeout, so the early exit is checked on a core with the default (long) timeout; only "silent" uses a short one.
+test('web dashboard: times out without a URL', async (t) => {
   const c = await core({ env: { CC_DASHBOARD_URL_TIMEOUT_MS: '400' } });
   t.after(() => c.dispose());
   const silent = await c.client.call('dashboards.add', { name: 'Silent', kind: 'web', command: cmd('silent') });
   await assert.rejects(c.client.call('dashboards.start', { id: silent.id }), /did not print a local address/);
+});
+
+test('web dashboard: reports an early exit with its last output, and a missing program', async (t) => {
+  const c = await core();
+  t.after(() => c.dispose());
   const crash = await c.client.call('dashboards.add', { name: 'Crash', kind: 'web', command: cmd('crash') });
   await assert.rejects(c.client.call('dashboards.start', { id: crash.id }), /boom/);
   const missing = await c.client.call('dashboards.add', { name: 'Missing', kind: 'terminal', command: 'definitely-not-a-program-xyz' });
@@ -252,4 +259,22 @@ test('childSpawn: a Windows command line keeps its program path quoted as argv0,
   assert.deepEqual(win, { file: 'C:\\Program Files\\nodejs\\node.exe', args: ['"C:\\Users\\Ann Lee\\codeburn.js" web'], verbatim: true, argv0: '"C:\\Program Files\\nodejs\\node.exe"' });
   const posix = childSpawn({ file: '/usr/bin/codeburn', args: ['web', '--port', '1'] });
   assert.deepEqual(posix, { file: '/usr/bin/codeburn', args: ['web', '--port', '1'], verbatim: false, argv0: undefined });
+});
+
+test('plugin dashboards are found when the claude program lives in a folder with spaces', async (t) => {
+  const home = tempHome();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cc plug spaces-'));
+  t.after(() => { rmrf(home); rmrf(root); });
+  const pg = fakePlugin(root, 'pager', { dashboard: 'd.html' }, { 'd.html': '<h1>hi</h1>' });
+  const listFile = path.join(root, 'plugins.json');
+  fs.writeFileSync(listFile, JSON.stringify([{ id: 'pager@m', installPath: pg, enabled: true }]));
+  // the executable itself sits under a path with spaces (like C:\Program Files\nodejs\node.exe)
+  const bin = path.join(root, 'my programs');
+  fs.mkdirSync(bin);
+  const exe = path.join(bin, path.basename(process.execPath));
+  fs.copyFileSync(process.execPath, exe);
+  const c = await core({ home, claude: `"${exe}" "${PLUGIN_CLAUDE}"`, env: { CC_FAKE_PLUGINS: listFile } });
+  t.after(() => c.dispose());
+  const list = await c.client.call('dashboards.list');
+  assert.deepEqual(list.filter((d) => d.source === 'plugin').map((d) => d.id), ['plugin:pager@m']);
 });

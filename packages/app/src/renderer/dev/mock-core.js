@@ -31,6 +31,7 @@ const { libraryMethods } = require('./mock-library.js');
 const { dashboardMethods } = require('./mock-dashboards.js');
 const { activityMethods } = require('./mock-activity.js');
 const { usageMethods } = require('./mock-usage.js');
+const { taskMethods } = require('./mock-tasks.js');
 
 const roleOf = (/** @type {string} */ id) => ({ ...(ROLES.find((r) => r.id === id) || ROLES[1]) });
 /** Seeded roles: the oldest agent of each space is Main. */
@@ -201,12 +202,13 @@ function seed(opts) {
 
 /**
  * Start the mock core.
- * @param {{static?:boolean, empty?:boolean, many?:number, port?:number, home?:string, writeCoreJson?:boolean, tickMs?:number, usage?:'normal'|'high'|'none'}} [opts]
+ * @param {{static?:boolean, empty?:boolean, many?:number, port?:number, home?:string, writeCoreJson?:boolean, tickMs?:number, usage?:'normal'|'high'|'none', version?:string}} [opts]
  *   usage (v4): which account limits to seed (mock-usage.js)
  */
 async function startMockCore(opts = {}) {
   const home = opts.home || homeDir();
   const token = crypto.randomBytes(16).toString('hex');
+  const coreVersion = opts.version || VERSION; // M5 D: tests report an older or newer core
   const state = seed(opts);
   /** @type {string[]} */
   const inputs = [];
@@ -227,7 +229,7 @@ async function startMockCore(opts = {}) {
   const server = http.createServer((req, res) => {
     const u = new URL(req.url || '/', 'http://127.0.0.1');
     if (!authed(req)) { res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: ERRORS.UNAUTHORIZED })); return; }
-    if (req.method === 'GET' && u.pathname === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, version: VERSION })); return; }
+    if (req.method === 'GET' && u.pathname === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, version: coreVersion })); return; }
     if (req.method === 'GET' && u.pathname === '/mock/log') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ inputs, calls, presses })); return; }
     res.writeHead(404); res.end();
   });
@@ -283,7 +285,7 @@ async function startMockCore(opts = {}) {
 
   /** @type {Record<string, (p:any, ws:import('ws').WebSocket) => any>} */
   const methods = {
-    hello: () => ({ version: VERSION, protocol: PROTOCOL_VERSION }),
+    hello: () => ({ version: coreVersion, protocol: PROTOCOL_VERSION }),
     'spaces.list': () => state.spaces,
     'spaces.add': (p) => {
       if (!p || !p.path) throw fail(ERRORS.BAD_REQUEST, 'path required');
@@ -454,6 +456,9 @@ async function startMockCore(opts = {}) {
   // v4: account limits and cost totals (mock-usage.js)
   const usage = usageMethods({ broadcast, state, usage: opts.usage });
   Object.assign(methods, usage.methods);
+  // v5: tasks, worktrees, space settings (mock-tasks.js)
+  const tasks = taskMethods({ broadcast, fail, ERRORS, state, setStatus });
+  Object.assign(methods, tasks.methods);
 
   /**
    * Like the real core: a permission prompt must be waiting, and with promptId it must be the one
@@ -556,6 +561,7 @@ async function startMockCore(opts = {}) {
       }
       activity.step();
       usage.step();
+      tasks.step();
     }, opts.tickMs || 4000));
   }
 
@@ -565,11 +571,11 @@ async function startMockCore(opts = {}) {
   const coreJson = path.join(home, 'core.json');
   if (opts.writeCoreJson !== false) {
     fs.mkdirSync(home, { recursive: true });
-    fs.writeFileSync(coreJson, JSON.stringify({ port, token, pid: process.pid, version: VERSION }, null, 2), { mode: 0o600 });
+    fs.writeFileSync(coreJson, JSON.stringify({ port, token, pid: process.pid, version: coreVersion }, null, 2), { mode: 0o600 });
   }
 
   return {
-    port, token, home, inputs, calls, presses, state, activity, usage,
+    port, token, home, inputs, calls, presses, state, activity, usage, tasks,
     setStatus, output, broadcast,
     /** Close every client socket (simulates a core restart for reconnect tests). */
     dropClients() { for (const ws of sockets) ws.terminate(); },
@@ -596,6 +602,7 @@ if (require.main === module) {
     many: Number(process.env.MOCK_MANY) || 0,
     port: process.env.MOCK_PORT ? Number(process.env.MOCK_PORT) : 0,
     usage: /** @type {any} */ (process.env.MOCK_USAGE || undefined),
+    version: process.env.MOCK_VERSION || undefined,
   }).then((mock) => {
     console.log(`mock core on 127.0.0.1:${mock.port} (core.json in ${mock.home})`);
     const quit = () => mock.close().then(() => process.exit(0));

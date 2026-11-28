@@ -73,6 +73,56 @@ function fire(event, payload = {}) {
   }
 }
 
+// Tasks (M5): a prompt or typed line with the task prompt's instruction ("reply with a line starting DONE:") ends
+// its turn with Stop { last_assistant_message: "Worked on it.\n**DONE:** finished attempt <n>" } (n counts such turns
+// in this process). Markers in the task text (the prompt, or any earlier typed line: a multi-line send arrives here
+// as separate lines): "task:nodone" (the reply has no DONE line), "task:hang" (no Stop: the turn never ends),
+// "task:exit" (exits with code 3 instead of answering). A marker applies to the next DONE turn only.
+var taskMode = '';
+var taskTurns = 0;
+/** @returns {object|null} the Stop payload, or null for no Stop */
+function taskStop(text) {
+  const m = /task:(nodone|hang|exit)/.exec(text);
+  if (m) taskMode = m[1];
+  if (!/reply with a line starting DONE:/.test(text)) return {};
+  const mode = taskMode;
+  taskMode = '';
+  if (mode === 'exit') { process.stdout.write('TASK EXIT\r\n'); process.exit(3); }
+  if (mode === 'hang') return null;
+  taskTurns += 1;
+  return { last_assistant_message: mode === 'nodone' ? 'Worked on it. Any questions?' : `Worked on it.\n**DONE:** finished attempt ${taskTurns}` };
+}
+
+// Review gate (M5 track C): a prompt or typed line with "write:<file>" (not a reviewer's prompt) writes <file> in
+// the current folder (the agent's worktree), so the gate sees a change. A launch prompt with the reviewer's
+// instruction ("VERDICT: PASS" or "VERDICT: FAIL") ends its turn with Stop { last_assistant_message: "...VERDICT: PASS" }.
+// Markers in that prompt (it carries the task text): "review:fail" (VERDICT: FAIL), "review:failonce" (FAIL the
+// first time in this CC_HOME, PASS after), "review:noverdict" (no VERDICT line), "review:hang" (no Stop),
+// "review:exit" (exits with code 4).
+const REVIEW_ASK = /"VERDICT: PASS" or "VERDICT: FAIL"/;
+function reviewWrite(text) {
+  if (REVIEW_ASK.test(text)) return;
+  const re = /write:([\w.-]+)/g;
+  let m;
+  while ((m = re.exec(text))) fs.writeFileSync(path.join(process.cwd(), m[1]), `fake change: ${m[1]}\n`);
+}
+/** @returns {object|null|undefined} the Stop payload, null for no Stop, undefined when this is no reviewer prompt */
+function reviewStop(text) {
+  if (!REVIEW_ASK.test(text)) return undefined;
+  const m = /review:(failonce|fail|noverdict|hang|exit)/.exec(text);
+  let mode = m ? m[1] : 'pass';
+  if (mode === 'failonce') {
+    const mark = path.join(home, 'review-failonce');
+    if (fs.existsSync(mark)) mode = 'pass'; else { fs.writeFileSync(mark, '1'); mode = 'fail'; }
+  }
+  if (mode === 'exit') { process.stdout.write('REVIEW EXIT\r\n'); process.exit(4); }
+  if (mode === 'hang') return null;
+  if (mode === 'noverdict') return { last_assistant_message: 'I looked at it. Hard to say.' };
+  return { last_assistant_message: mode === 'fail'
+    ? 'The change misses the edge case.\n**VERDICT: FAIL** handle the empty input'
+    : 'Looks right to me.\nVERDICT: PASS small and correct' };
+}
+
 fs.appendFileSync(transcript, JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), message: {
   id: 'm-' + sessionId, model: 'fake-model', usage: { input_tokens: 10, output_tokens: 500, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 } } }) + '\n');
 
@@ -80,7 +130,7 @@ process.stdout.write('FAKE CLAUDE READY\r\n');
 fire('SessionStart', { source: get('--resume') ? 'resume' : 'startup' });
 setImmediate(() => runStatusLine(null)); // after the constants below are set
 if (prompt && /statusline:\d/.test(prompt)) {
-  setImmediate(() => runStatusLine(Number(/statusline:(\d+)/.exec(prompt)[1])));
+  setImmediate(() => runStatusLine(Number(/statusline:(\d+)/.exec(prompt)[1]), prompt));
 } else if (prompt && /subagents:\d/.test(prompt) && !/layout:/.test(prompt)) {
   setImmediate(() => runSubagents(prompt)); // after the constants below are set
 } else if (prompt && !/layout:/.test(prompt)) {
@@ -94,7 +144,10 @@ if (prompt && /statusline:\d/.test(prompt)) {
       fire('Notification', { message: 'Claude needs your permission to use Bash' });
     }, 200);
   } else {
-    fire('Stop');
+    reviewWrite(prompt);
+    const rv = reviewStop(prompt);
+    const stop = rv === undefined ? taskStop(prompt) : rv;
+    if (stop) fire('Stop', stop);
   }
 }
 
@@ -102,10 +155,12 @@ function onLine(line) {
   const text = line.trim();
   if (text === '/exit') { fire('SessionEnd', { reason: 'exit' }); process.exit(0); }
   process.stdout.write(`GOT: ${text}\r\n`);
-  if (/statusline:\d/.test(text)) { runStatusLine(Number(/statusline:(\d+)/.exec(text)[1])); return; }
+  if (/statusline:\d/.test(text)) { runStatusLine(Number(/statusline:(\d+)/.exec(text)[1]), text); return; }
   if (/subagents:\d/.test(text)) { runSubagents(text); return; }
   fire('UserPromptSubmit', { prompt: text });
-  fire('Stop');
+  reviewWrite(text);
+  const stop = taskStop(text);
+  if (stop) fire('Stop', stop);
 }
 
 const SUB_TITLES = ['Count files here', 'Find token call sites', 'Plan the retry fix'];
@@ -197,6 +252,9 @@ async function runSubagents(text) {
 // ---- status line (M4) ----------------------------------------------------------------------
 const STATUSLINE_FIXTURES = path.join(__dirname, 'fixtures', 'statusline');
 let statusRuns = 0;
+/** M5 QA: "limit:<pct>" in a prompt or line sets the 5-hour used_percentage of this and later status lines. */
+let limitFive = null;
+
 /** One after another, like Claude (which aborts an older run; here they simply queue). */
 let statusQueue = Promise.resolve();
 
@@ -220,6 +278,7 @@ function statusSnapshot(pct) {
     if (p.rate_limits) {
       const nowS = Math.floor(Date.now() / 1000);
       if (p.rate_limits.five_hour) p.rate_limits.five_hour.resets_at = nowS + 5 * 3600;
+      if (p.rate_limits.five_hour && limitFive !== null) p.rate_limits.five_hour.used_percentage = limitFive;
       if (p.rate_limits.seven_day) p.rate_limits.seven_day.resets_at = nowS + 7 * 86400;
     }
   }
@@ -227,7 +286,9 @@ function statusSnapshot(pct) {
 }
 
 /** Run the registered statusLine command the way Claude does (stdin JSON, stdout is the line). @param {number|null} pct */
-function runStatusLine(pct) {
+function runStatusLine(pct, text = '') {
+  const lm = /limit:(\d+)/.exec(text);
+  if (lm) limitFive = Number(lm[1]);
   const sl = settings.statusLine;
   if (!sl || sl.type !== 'command' || typeof sl.command !== 'string') return;
   const input = JSON.stringify(statusSnapshot(pct));

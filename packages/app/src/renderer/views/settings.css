@@ -54,3 +54,9 @@
 .menu-sep { height: 1px; margin: 4px 6px; background: var(--line-soft); }
 .settings-modal .seg { white-space: nowrap; padding: 0 8px; }
 .settings-modal [data-name="notifications"] .seg[data-value="needs_you"] { flex: 2.4; }
+
+/* Updates (M5 D) */
+.update-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 4px; }
+.icon-btn.has-update { position: relative; }
+.icon-btn.has-update::after { content: ''; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.menu-new { font-size: 11px; color: var(--accent-text); }

@@ -21,10 +21,13 @@ import { createBoardView } from './views/board.js';
 import { createInboxView } from './views/inbox.js';
 import { createLibraryView } from './views/library.js';
 import { createDashboardsView } from './views/dashboards.js';
-import { createUsageView } from './views/usage.js';
+import { openUsageSection } from './views/usage.js';
+import { viewMenuButton } from './components/view-menu.js';
+import { createTasksView } from './views/tasks.js';
 import { usageMeter, contextGauge, limitWarning } from './components/usage.js';
 import { formatCost } from './components/usage-logic.js';
 import { paneSubagentBar } from './components/subagent-cards.js';
+import { createUpdateBanner, initUpdates } from './components/update-banner.js'; // M5 D
 import { openSettingsDialog, openAgentEditDialog, applySettings, prepareNotification, appMenuButton } from './views/settings.js';
 
 /** @type {{platform:string, getConnection:() => Promise<{port:number, token:string}|null>, notify:(t:string, b:string, id?:string) => Promise<any>, pickFolder:() => Promise<string|null>, onSelectAgent:(fn:(id:string)=>void) => any}} */
@@ -69,6 +72,8 @@ const S = {
   activityFor: null,
   /** @type {any} v4: Usage (account limits, cost totals), null until usage.get answers */
   usage: null,
+  /** @type {Map<string, any>} v5: Task id → Task (every space) */
+  tasks: new Map(),
 };
 /** @type {Set<(agentId: string, entries: any[]) => void>} v3: listeners for new activity lines */
 const activityListeners = new Set();
@@ -105,6 +110,8 @@ async function loadAll() {
     client.call('external.list').catch(() => [])]);
   // v4: usage loads in the background like subagents (an older core has no usage.get: stays null).
   client.call('usage.get').then((u) => { S.usage = u || null; scheduleRender(); }, () => {});
+  // v5: tasks load in the background too (an older core has no tasks.list: stays empty).
+  client.call('tasks.list', {}).then((list) => { S.tasks = new Map((Array.isArray(list) ? list : []).map((t) => [t.id, t])); scheduleRender(); }, () => {});
   S.spaces = spaces || [];
   S.entries = new Map((list || []).map((/** @type {any} */ e) => [e.agent.id, e]));
   S.external = Array.isArray(external) ? external : [];
@@ -208,6 +215,12 @@ client.on('external.changed', (/** @type {any} */ d) => {
     if (S.activityFor && S.activityFor.agentId === id) S.activityFor = null;
   }
   for (const id of now) if (!before.has(id)) loadSubagents(id).then(scheduleRender);
+  scheduleRender();
+});
+// ---- v5: tasks ----
+client.on('task.changed', (/** @type {any} */ d) => {
+  if (!d || !d.task || !d.task.id) return;
+  S.tasks.set(d.task.id, d.task);
   scheduleRender();
 });
 // ---- v4: usage ----
@@ -481,8 +494,9 @@ function renderChrome() {
   const split = S.layout.panes.length > 1;
   const needs = entries.filter((e) => e.status && e.status.state === 'needs_you').length;
   mount(els.actions,
+    h('span', { class: 'top-sep', 'aria-hidden': 'true' }),
     usageMeter(ctx), // M4 track B
-    viewSwitch(needs),
+    viewMenuButton({ names: VIEW_NAMES, labels: VIEW_LABELS, current: S.view, needs, mod: MOD, pick: (name) => setView(/** @type {any} */ (name)) }),
     needs ? h('button', { class: 'needs-pill', title: 'Open the agent that has waited longest', onclick: openNextNeedy }, `◆ ${needs} need${needs === 1 ? 's' : ''} you`) : null,
     h('button', { class: `icon-btn${split ? ' on' : ''}`, id: 'btn-split', title: `${split ? 'Unsplit' : 'Split'} (${MOD}+\\)`, onclick: doToggleSplit }, icon(split ? 'unsplit' : 'split')),
     appMenuButton(ctx));
@@ -501,19 +515,20 @@ function renderChrome() {
 
   S.layout.panes.forEach((id, i) => renderPaneChrome(i, id));
   renderBanner();
+  updateBanner.update(); // M5 D
   const cur = S.view !== 'terminals' ? viewInstance(S.view) : null;
   if (cur) cur.update();
 }
 
-// ---------- views (Grid, Board, Inbox, Library, Dashboards) ----------
+// ---------- views (Grid, Board, Tasks, Inbox, Library, Dashboards); the View menu lists VIEW_NAMES ----------
 /** @type {import('./context.js').ViewName[]} */
-const VIEW_NAMES = ['terminals', 'grid', 'board', 'inbox', 'library', 'dashboards', 'usage'];
+const VIEW_NAMES = ['terminals', 'grid', 'board', 'tasks', 'inbox', 'library', 'dashboards'];
 const VIEW_FACTORIES = /** @type {Record<string, (ctx: any) => import('./context.js').View>} */ ({
   grid: createGridView, board: createBoardView, inbox: createInboxView, library: createLibraryView, dashboards: createDashboardsView,
-  usage: createUsageView,
+  tasks: createTasksView,
 });
 const VIEW_LABELS = /** @type {Record<string, [string, string]>} */ ({
-  terminals: ['Terminals', 'T'], grid: ['Grid', 'G'], board: ['Board', 'B'], inbox: ['Inbox', 'A'], library: ['Library', 'L'], dashboards: ['Dashboards', 'D'], usage: ['Usage', 'U'],
+  terminals: ['Terminals', 'T'], grid: ['Grid', 'G'], board: ['Board', 'B'], inbox: ['Inbox', 'A'], library: ['Library', 'L'], dashboards: ['Dashboards', 'D'], tasks: ['Tasks', 'K'],
 });
 /** @type {Map<string, import('./context.js').View>} */
 const viewInstances = new Map();
@@ -553,16 +568,6 @@ function setView(name, opts = {}) {
   renderChrome();
 }
 
-/** @param {number} needs */
-function viewSwitch(needs) {
-  return h('div', { class: 'view-switch', role: 'tablist', 'aria-label': 'Views' },
-    VIEW_NAMES.map((name) => h('button', {
-      class: S.view === name ? 'on' : '', role: 'tab', 'aria-selected': String(S.view === name),
-      title: `${VIEW_LABELS[name][0]} (${MOD}+Shift+${VIEW_LABELS[name][1]})`, dataset: { view: name },
-      onclick: () => setView(name),
-    }, VIEW_LABELS[name][0], name === 'inbox' && needs ? h('span', { class: 'count' }, String(needs)) : null)));
-}
-
 /** @type {import('./context.js').ViewContext} */
 const ctx = {
   state: () => S,
@@ -587,7 +592,12 @@ const ctx = {
   closeActivity: () => { S.activityFor = null; scheduleRender(); },
   onActivity: (fn) => { activityListeners.add(fn); return () => { activityListeners.delete(fn); }; },
   usage: () => S.usage,
+  tasks: (spaceId) => [...S.tasks.values()].filter((t) => !spaceId || t.spaceId === spaceId),
 };
+
+// M5 D: core-version banner + update notice state
+const updateBanner = createUpdateBanner(ctx, document.body);
+initUpdates(bridge, scheduleRender);
 
 // M3 Activity UI: the drawer lives in the app grid, next to the main area.
 const activityDrawer = createActivityDrawer(ctx);
@@ -741,6 +751,7 @@ window.addEventListener('keydown', (ev) => {
   if (isModalOpen() && (sc.action !== 'quickSwitch' || foreignModalOpen())) return;
   ev.preventDefault();
   ev.stopPropagation();
+  if (sc.action === 'view' && sc.view === 'usage') { openUsageSection(ctx); return; }
   if (sc.action === 'view' && sc.view) { setView(/** @type {any} */ (sc.view)); return; }
   if (sc.action === 'settings') { openSettingsDialog(ctx); return; }
   if (sc.action === 'activity') { S.activityFor = toggleTarget(S.activityFor, activityTarget()); scheduleRender(); return; }

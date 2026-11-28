@@ -94,6 +94,9 @@ test('hook launcher sets ELECTRON_RUN_AS_NODE for hook.js only', () => {
   assert.equal(win, '@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"C:\\Program Files\\App\\app.exe" "C:\\x\\hook.js" %*\r\n');
   const sh = launcherText('/opt/app/app', "/it's/hook.js", 'linux');
   assert.equal(sh, `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec '/opt/app/app' '/it'\\''s/hook.js' "$@"\n`);
+  // a % in a path is doubled in a batch file; %* (the arguments) stays
+  const pct = launcherText('C:\\100%\\app.exe', 'C:\\%TEMP%\\hook.js', 'win32');
+  assert.equal(pct, '@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"C:\\100%%\\app.exe" "C:\\%%TEMP%%\\hook.js" %*\r\n');
 });
 
 test('the generated launcher really runs hook.js (through the shell, like Claude does)', async (t) => {

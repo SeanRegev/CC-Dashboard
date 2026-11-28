@@ -45,7 +45,9 @@ function statusLauncherName(platform = process.platform) {
  */
 function launcherText(execPath, script, platform = process.platform) {
   if (platform === 'win32') {
-    return `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${execPath}" "${script}" %*\r\n`;
+    // In a batch file a literal % is %% (a folder called 100%done would otherwise lose its path); %* stays.
+    const lit = (/** @type {string} */ s) => s.replace(/%/g, '%%');
+    return `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${lit(execPath)}" "${lit(script)}" %*\r\n`;
   }
   const q = (s) => `'${s.replace(/'/g, `'\\''`)}'`;
   return `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec ${q(execPath)} ${q(script)} "$@"\n`;

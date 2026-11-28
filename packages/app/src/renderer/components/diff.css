@@ -1,0 +1,21 @@
+/* Diff viewer (M5 track E). */
+.diff-view { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.diff-stat { font-size: 12.5px; color: var(--muted); }
+.diff-stat strong { color: var(--text); font-weight: 600; }
+.diff-view .add { color: var(--working-text, var(--working)); font-variant-numeric: tabular-nums; }
+.diff-view .del { color: var(--danger-text); font-variant-numeric: tabular-nums; }
+.diff-file { border: 1px solid var(--line-soft); border-radius: 8px; background: var(--card); overflow: hidden; }
+.diff-file > summary { display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; font-size: 12.5px; list-style: none; }
+.diff-file > summary::-webkit-details-marker { display: none; }
+.diff-file > summary::before { content: '▸'; color: var(--muted); font-size: 10px; }
+.diff-file[open] > summary::before { content: '▾'; }
+.diff-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); }
+.diff-count { flex: none; font-family: var(--mono); font-size: 11.5px; }
+.diff-body { border-top: 1px solid var(--line-soft); font-family: var(--mono); font-size: 12px; line-height: 1.5; overflow-x: auto; max-height: 360px; overflow-y: auto; }
+.diff-line { display: flex; white-space: pre; min-width: max-content; padding-right: 10px; }
+.diff-sign { flex: none; width: 20px; text-align: center; color: var(--muted); user-select: none; }
+.diff-add { background: rgba(var(--working-rgb), .16); }
+.diff-del { background: rgba(var(--danger-rgb), .16); }
+.diff-hunk { background: var(--tint-2); color: var(--muted); }
+.diff-more { margin: 6px; }
+.diff-note { font-size: 12px; color: var(--needs-text); }

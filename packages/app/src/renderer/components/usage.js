@@ -3,7 +3,7 @@
  * Usage pieces shown outside the Usage view (contract v4). Owner: track B (M4).
  * app.js (lead) mounts them; this file decides what they show.
  *
- *   usageMeter(ctx)     top bar: "5h 62% · resets 16:20 / week 31%" (null while no limits are known)
+ *   usageMeter(ctx)     top bar: two coloured gauges, 5h and week (null while no limits are known)
  *   contextGauge(usage) pane footer: the context bar + its text ("98k / 1M (10%)")
  *   limitWarning(ctx)   New agent dialog: a warning when the 5-hour limit is at 90% or more (else null)
  *
@@ -11,7 +11,11 @@
  */
 import { h } from '../dom.js';
 import { gaugeLevel } from '../logic.js';
-import { contextInfo, meterModel, limitWarningText } from './usage-logic.js';
+import { openUsageSection } from '../views/usage.js';
+import { contextInfo, meterModel, limitWarningText, nextResetDelay } from './usage-logic.js';
+
+/** The one timer that redraws the meter when a window's reset time passes (M5 D: not only on the next render). */
+let resetTimer = 0;
 
 /** @param {import('../context.js').ViewContext} ctx @returns {(id:string)=>string|undefined} */
 function nameLookup(ctx) {
@@ -21,13 +25,34 @@ function nameLookup(ctx) {
   };
 }
 
-/** @param {import('../context.js').ViewContext} ctx @returns {HTMLElement|null} */
+/**
+ * Top bar: two gauges ("5h ▰▰▰▱▱ 62% · 16:20", "Week ▰▱▱▱▱ 31%"), each coloured by its own percentage.
+ * Null while no limits are known. A click opens Dashboards at its Usage section.
+ * @param {import('../context.js').ViewContext} ctx @returns {HTMLElement|null}
+ */
 export function usageMeter(ctx) {
+  clearTimeout(resetTimer);
+  const delay = nextResetDelay(ctx.usage(), Date.now());
+  if (delay !== null) {
+    resetTimer = setTimeout(() => {
+      // swap the element in place (the bar may have been rebuilt meanwhile, which redrew it anyway)
+      const old = document.getElementById('usage-meter');
+      const next = usageMeter(ctx);
+      if (old && next) old.replaceWith(next);
+      else if (old) old.remove();
+    }, delay);
+  }
   const m = meterModel(ctx.usage(), Date.now(), nameLookup(ctx));
   if (!m) return null;
-  return h('span', { class: `usage-meter lvl-${m.level}`, id: 'usage-meter', title: m.title, 'aria-label': `${m.title}: ${m.text}` },
-    h('span', { class: 'um-full' }, m.text),
-    h('span', { class: 'um-short' }, m.shortFive || m.shortWeek, m.shortFive && m.shortWeek ? h('span', { class: 'um-wk' }, ` / ${m.shortWeek}`) : null));
+  return h('button', {
+    type: 'button', class: `usage-meter lvl-${m.level}`, id: 'usage-meter', title: m.title, 'aria-label': `${m.title}: ${m.text}`,
+    onclick: () => openUsageSection(ctx),
+  }, ...m.gauges.map((g) => h('span', { class: `ug ug-${g.level}`, dataset: { win: g.key, level: g.level } },
+    // inline children with real spaces between them, so the text reads "5h 62% · 16:20" (innerText, screen readers)
+    h('span', { class: 'ug-label' }, g.label), ' ',
+    h('span', { class: 'ug-bar', 'aria-hidden': 'true' }, h('span', { class: 'ug-fill', style: { width: `${g.pct}%` } })),
+    h('span', { class: 'ug-pct' }, g.text),
+    g.resetText ? h('span', { class: 'ug-reset' }, ` · ${g.resetText}`) : null)));
 }
 
 /**
