@@ -35,6 +35,7 @@ const HANDLERS = {
   'spaces.list': 'spacesList',
   'spaces.add': 'spacesAdd',
   'spaces.remove': 'spacesRemove',
+  'spaces.update': 'spacesUpdate', // v5
   'agents.list': 'agentsList',
   'agents.create': 'agentsCreate',
   'agents.stop': 'agentsStop',
@@ -74,6 +75,16 @@ const HANDLERS = {
   'external.takeOver': (core, p) => core.external.takeOver(p),
   // v4
   'usage.get': (core, p) => core.statusline.usageGet(p),
+  // v5 (M5)
+  'worktree.diff': (core, p) => core.worktrees.diff(p),
+  'worktree.merge': (core, p) => core.worktrees.merge(p),
+  'worktree.discard': (core, p) => core.worktrees.discard(p),
+  'tasks.list': (core, p) => core.tasks.list(p),
+  'tasks.create': (core, p) => core.tasks.create(p),
+  'tasks.update': (core, p) => core.tasks.update(p),
+  'tasks.cancel': (core, p) => core.tasks.cancel(p),
+  'tasks.retry': (core, p) => core.tasks.retry(p),
+  'tasks.merge': (core, p) => core.tasks.merge(p),
 };
 
 /** @param {any} id */

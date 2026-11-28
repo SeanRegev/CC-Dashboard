@@ -31,6 +31,7 @@ const { libraryMethods } = require('./mock-library.js');
 const { dashboardMethods } = require('./mock-dashboards.js');
 const { activityMethods } = require('./mock-activity.js');
 const { usageMethods } = require('./mock-usage.js');
+const { taskMethods } = require('./mock-tasks.js');
 
 const roleOf = (/** @type {string} */ id) => ({ ...(ROLES.find((r) => r.id === id) || ROLES[1]) });
 /** Seeded roles: the oldest agent of each space is Main. */
@@ -454,6 +455,9 @@ async function startMockCore(opts = {}) {
   // v4: account limits and cost totals (mock-usage.js)
   const usage = usageMethods({ broadcast, state, usage: opts.usage });
   Object.assign(methods, usage.methods);
+  // v5: tasks, worktrees, space settings (mock-tasks.js)
+  const tasks = taskMethods({ broadcast, fail, ERRORS, state, setStatus });
+  Object.assign(methods, tasks.methods);
 
   /**
    * Like the real core: a permission prompt must be waiting, and with promptId it must be the one
@@ -556,6 +560,7 @@ async function startMockCore(opts = {}) {
       }
       activity.step();
       usage.step();
+      tasks.step();
     }, opts.tickMs || 4000));
   }
 
@@ -569,7 +574,7 @@ async function startMockCore(opts = {}) {
   }
 
   return {
-    port, token, home, inputs, calls, presses, state, activity, usage,
+    port, token, home, inputs, calls, presses, state, activity, usage, tasks,
     setStatus, output, broadcast,
     /** Close every client socket (simulates a core restart for reconnect tests). */
     dropClients() { for (const ws of sockets) ws.terminate(); },

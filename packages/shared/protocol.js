@@ -17,7 +17,7 @@
  *   GET  /health                 -> { ok: true, version }
  */
 
-const PROTOCOL_VERSION = 4;
+const PROTOCOL_VERSION = 5;
 
 /** Agent states, in the order the sidebar sorts them. */
 const STATES = Object.freeze(['needs_you', 'working', 'starting', 'idle', 'stopped', 'exited']);
@@ -58,12 +58,66 @@ const SUBAGENT_TYPES = Object.freeze([
 ]);
 const SUBAGENT_DEFAULT_EMOJI = '🤖';
 
+/** (v5) Task states, in board order. */
+const TASK_STATES = Object.freeze(['queued', 'running', 'review', 'ready', 'merged', 'failed', 'cancelled']);
+
+/**
+ * (v5) Task difficulty ◆1..◆5 → who works on it. Index 0 is ◆1. A space can override it (Space.settings.difficulty).
+ * model: an agent model alias; an existing idle agent may take the task only if its model is at least this one
+ * (MODEL_RANK). reviewer: '' = no reviewer agent, the test command only.
+ */
+const DEFAULT_DIFFICULTY = Object.freeze([
+  Object.freeze({ model: 'haiku', effort: 'low', worktree: false, reviewer: '' }),
+  Object.freeze({ model: 'haiku', effort: 'medium', worktree: true, reviewer: 'haiku' }),
+  Object.freeze({ model: 'sonnet', effort: 'medium', worktree: true, reviewer: 'sonnet' }),
+  Object.freeze({ model: 'opus', effort: 'high', worktree: true, reviewer: 'sonnet' }),
+  Object.freeze({ model: 'opus', effort: 'max', worktree: true, reviewer: 'opus' }),
+]);
+/** (v5) Model strength for routing; an agent on '' (Claude's default) counts as sonnet. Full ids rank by the family name in them. */
+const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
+
 /**
  * @typedef {Object} Space          A project folder (usually a git repo). Sidebar group.
  * @property {string} id            slug, unique
  * @property {string} name
  * @property {string} path          absolute folder path
  * @property {number} createdAt     ms epoch
+ * @property {SpaceSettings} [settings]  (v5) spaces.update
+ */
+
+/**
+ * @typedef {Object} SpaceSettings  (v5)
+ * @property {string} [testCommand] run in the task's worktree by the review gate (e.g. "npm test"); none = review only
+ * @property {number} [maxAgents]   task agents running at once in this space (default 3)
+ * @property {DifficultyRow[]} [difficulty]  5 rows, ◆1..◆5 (default DEFAULT_DIFFICULTY)
+ * @property {Record<string, McpServer>} [mcp]  Loadout: MCP servers given to this space's agents (--mcp-config)
+ */
+
+/**
+ * @typedef {Object} DifficultyRow  (v5)
+ * @property {string} model         haiku | sonnet | opus (or a full id)
+ * @property {string} effort        low | medium | high | xhigh | max
+ * @property {boolean} worktree     a new agent for this difficulty gets its own worktree
+ * @property {string} reviewer      model of the review agent; '' = no reviewer (tests only)
+ */
+
+/**
+ * @typedef {Object} McpServer      (v5) one entry of an --mcp-config file
+ * @property {'stdio'|'http'|'sse'} [type]  default stdio
+ * @property {string} [command] @property {string[]} [args] @property {Record<string,string>} [env]
+ * @property {string} [url]
+ * @property {string} [libraryId]   set when the Library added it (e.g. "codegraph"): the Library can remove it again
+ */
+
+/**
+ * @typedef {Object} GitStatus      (v5) an agent's worktree, refreshed on Stop and every few seconds while it runs
+ * @property {string} branch        e.g. "cc/fix-login"
+ * @property {string} base          the branch it was made from (merge target), e.g. "main"
+ * @property {number} ahead         commits on branch not on base
+ * @property {number} behind        commits on base not on branch
+ * @property {number} dirty         files changed but not committed (in the worktree)
+ * @property {number} files         files that differ from base (committed or not)
+ * @property {number} updatedAt
  */
 
 /**
@@ -123,6 +177,8 @@ const SUBAGENT_DEFAULT_EMOJI = '🤖';
  * @property {{running: number, total: number}} [subagents]   (v3) this session's subagents; while any runs in the
  *                                  background after the session's own turn ended, state stays 'working'
  * @property {string} [askedBy]     (v3) with permission: the Subagent id whose tool the prompt is for ('' or absent = the session)
+ * @property {GitStatus} [git]      (v5) when the agent has its own worktree
+ * @property {string} [taskId]      (v5) the task it works on (or reviews) now
  */
 
 /**
@@ -164,6 +220,26 @@ const SUBAGENT_DEFAULT_EMOJI = '🤖';
  * @property {Record<string, UsageTotals>} byAgent   agent id → totals
  * @property {Record<string, UsageTotals>} bySpace   space id → totals
  * @property {Record<string, UsageTotals>} byDay     local date "YYYY-MM-DD" → totals (what was added that day)
+ * @property {number} updatedAt
+ */
+
+/**
+ * @typedef {Object} Task           (v5) a piece of work the core hands to an agent (tasks.*)
+ * @property {string} id
+ * @property {string} spaceId
+ * @property {string} title         up to 120 characters
+ * @property {string} body          details for the agent (may be '')
+ * @property {1|2|3|4|5} difficulty ◆1 trivial .. ◆5 hardest: picks the model (Space.settings.difficulty)
+ * @property {string} [role]        a ROLES id the agent should have (optional)
+ * @property {'queued'|'running'|'review'|'ready'|'merged'|'failed'|'cancelled'} state
+ * @property {string} [agentId]     the agent working on it (state running and later)
+ * @property {string} [reviewerId]  the review agent while it reviews
+ * @property {string} [waitingFor]  why a queued task has not started: "the space's agent limit (3)", "the usage limit (5h 92%)"
+ * @property {string} [summary]     the agent's DONE: line
+ * @property {{verdict: 'pass'|'fail', notes: string, tests?: {command: string, code: number, tail: string}}} [review]
+ * @property {string} [error]       why it failed (agent exited, merge conflict, ...)
+ * @property {number} attempts      1 + retries
+ * @property {number} createdAt
  * @property {number} updatedAt
  */
 
@@ -294,11 +370,15 @@ const SUBAGENT_DEFAULT_EMOJI = '🤖';
  * spaces.list      {}                                               → Space[]
  * spaces.add       { path, name? }                                  → Space
  * spaces.remove    { id }                                           → true      (stops nothing; agents keep their records)
+ * spaces.update    { id, settings }                                 → Space     (v5) settings are merged; a key set to null is removed
  * agents.list      {}                                               → Array<{ agent: Agent, status: AgentStatus, running: boolean }>
- * agents.create    { spaceId, name, prompt?, model?, effort?, mode?, worktree? } → Agent   (starts it)
+ * agents.create    { spaceId, name, prompt?, model?, effort?, mode?, worktree?, role? } → Agent   (starts it)
+ *                                                                     worktree (v5): true = the core makes one (branch cc/<id>
+ *                                                                     from the space's current branch); a string = an existing path
  * agents.stop      { id }                                           → true      (kills the process; record and chat kept)
  * agents.resume    { id }                                           → true      (claude --resume <sessionId>)
- * agents.remove    { id }                                           → true
+ * agents.remove    { id, discard? }                                 → true      (v5) an agent whose worktree has unmerged or
+ *                                                                               uncommitted work refuses with unmerged unless discard
  * agents.input     { id, data }                                     → true      (raw keystrokes to the PTY)
  * agents.send      { id, text }                                     → true      (types text, then Enter)
  * agents.resize    { id, cols, rows }                               → true
@@ -349,6 +429,19 @@ const SUBAGENT_DEFAULT_EMOJI = '🤖';
  *                                                                     subagentId filters ('' = only the session's own lines)
  * external.list    {}                                               → ExternalSession[]
  * usage.get        {}                                               → Usage   (v4)
+ * worktree.diff    { agentId, file? }                               → { base, branch, stat: Array<{file, added, removed}>, patch: string, truncated: boolean }
+ *                                                                     (v5) base...branch plus uncommitted changes; patch capped at 512 KB
+ * worktree.merge   { agentId, strategy? }                           → { ok: true, commit }  (v5) strategy 'merge' (default, --no-ff) | 'squash';
+ *                                                                     into base, in the space folder. Refuses dirty (space folder has
+ *                                                                     uncommitted changes) or conflict (merge aborted; message lists the files)
+ * worktree.discard  { agentId }                                     → true    (v5) removes the worktree and its branch; the agent is stopped
+ * tasks.list       { spaceId? }                                     → Task[]  oldest first
+ * tasks.create     { spaceId, title, body?, difficulty?, role? }    → Task    (v5) difficulty default 3
+ * tasks.update     { id, title?, body?, difficulty?, role? }        → Task    only while queued (else not_ready)
+ * tasks.cancel     { id }                                           → Task    queued: cancelled; running: its agent is stopped, then cancelled
+ * tasks.retry      { id, notes? }                                   → Task    failed (or ready): the notes (default: the review notes) go back to
+ *                                                                     the same agent; then the gate runs again
+ * tasks.merge      { id, strategy? }                                → Task    only when ready (else not_ready): worktree.merge for its agent → merged
  * external.takeOver  { id, spaceId?, name?, force? }                 → Agent  ends the outside process (only when it is idle, unless force),
  *                                                                     waits for it to exit, then resumes the same conversation here
  *                                                                     (claude --resume <sessionId> in its cwd). Refuses with still_working
@@ -373,6 +466,7 @@ const SUBAGENT_DEFAULT_EMOJI = '🤖';
  * activity         { agentId, entries }           (v3: new log lines, in seq order; agentId may be "ext:<sessionId>")
  * external.changed  { sessions }                   (v3: the list of outside sessions changed)
  * usage.changed    { usage }                      (v4: Usage changed; at most about once a second)
+ * task.changed     { task }                       (v5: created, changed state, or edited)
  */
 const METHODS = Object.freeze([
   'hello', 'spaces.list', 'spaces.add', 'spaces.remove',
@@ -386,6 +480,8 @@ const METHODS = Object.freeze([
   'dashboards.attach', 'dashboards.detach', 'dashboards.input', 'dashboards.resize',
   'subagents.list', 'activity.list', 'external.list', 'external.takeOver',
   'usage.get',
+  'spaces.update', 'worktree.diff', 'worktree.merge', 'worktree.discard',
+  'tasks.list', 'tasks.create', 'tasks.update', 'tasks.cancel', 'tasks.retry', 'tasks.merge',
 ]);
 
 const EVENTS = Object.freeze([
@@ -393,6 +489,7 @@ const EVENTS = Object.freeze([
   'agent.updated', 'library.changed', 'dashboard.output', 'dashboard.exit', 'dashboards.changed',
   'subagent.updated', 'activity', 'external.changed',
   'usage.changed',
+  'task.changed',
 ]);
 
 const ERRORS = Object.freeze({
@@ -404,6 +501,10 @@ const ERRORS = Object.freeze({
   NOT_ALLOWED: 'not_allowed',            // v2: e.g. a managed plugin, an untrusted dashboard command
   NOT_IMPLEMENTED: 'not_implemented',    // v2: groundwork stubs until a track lands
   STILL_WORKING: 'still_working',        // v3: external.takeOver on a busy session without force
+  CONFLICT: 'conflict',                  // v5: worktree.merge would conflict (it was aborted)
+  DIRTY: 'dirty',                        // v5: the space folder has uncommitted changes, so nothing is merged into it
+  UNMERGED: 'unmerged',                  // v5: agents.remove on an agent whose worktree has work not merged (pass discard)
+  NOT_READY: 'not_ready',                // v5: a task action that its state does not allow
   UNAUTHORIZED: 'unauthorized',
   INTERNAL: 'internal',
 });
@@ -415,4 +516,7 @@ function homeDir() {
   return process.env.CC_HOME || path.join(os.homedir(), '.cc-dashboard');
 }
 
-module.exports = { PROTOCOL_VERSION, STATES, ROLES, HOOK_EVENTS, SUBAGENT_TYPES, SUBAGENT_DEFAULT_EMOJI, METHODS, EVENTS, ERRORS, homeDir };
+module.exports = {
+  PROTOCOL_VERSION, STATES, ROLES, HOOK_EVENTS, SUBAGENT_TYPES, SUBAGENT_DEFAULT_EMOJI, TASK_STATES, DEFAULT_DIFFICULTY, MODEL_RANK,
+  METHODS, EVENTS, ERRORS, homeDir,
+};

@@ -23,6 +23,10 @@ const { Library } = require('./library');
 const { Activity } = require('./activity');
 const { External } = require('./external');
 const { StatusLine } = require('./statusline');
+const { Worktrees } = require('./orchestrate/worktree');
+const { Tasks } = require('./orchestrate/tasks');
+const { Review } = require('./orchestrate/review');
+const { Loadout } = require('./loadout');
 const { Dashboards } = require('./dashboards');
 const { parsePrompt } = require('./prompt');
 
@@ -64,6 +68,44 @@ const { RpcError } = require('./errors');
 /** @param {string} text */
 function slug(text) {
   return String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+}
+
+/**
+ * v5: one Space.settings value, checked. @param {string} key @param {any} v
+ * @returns {any} the value to store
+ */
+function validSpaceSetting(key, v) {
+  const bad = (msg) => new RpcError(ERRORS.BAD_REQUEST, `settings.${key}: ${msg}`);
+  switch (key) {
+    case 'testCommand':
+      if (typeof v !== 'string') throw bad('must be a string');
+      return v.trim().slice(0, 500);
+    case 'maxAgents':
+      if (!Number.isInteger(v) || v < 1 || v > 10) throw bad('must be a whole number from 1 to 10');
+      return v;
+    case 'difficulty':
+      if (!Array.isArray(v) || v.length !== 5) throw bad('must be 5 rows (◆1..◆5)');
+      return v.map((r, i) => {
+        if (!r || typeof r !== 'object') throw bad(`row ${i + 1} must be an object`);
+        const row = { model: String(r.model || ''), effort: String(r.effort || ''), worktree: r.worktree === true, reviewer: String(r.reviewer || '') };
+        if (!row.model) throw bad(`row ${i + 1} needs a model`);
+        if (row.effort && !['low', 'medium', 'high', 'xhigh', 'max'].includes(row.effort)) throw bad(`row ${i + 1}: unknown effort ${row.effort}`);
+        return row;
+      });
+    case 'mcp': {
+      if (typeof v !== 'object' || Array.isArray(v)) throw bad('must be an object of servers');
+      /** @type {Record<string, any>} */
+      const out = {};
+      for (const [name, srv] of Object.entries(v)) {
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(name)) throw bad(`bad server name ${name}`);
+        if (!srv || typeof srv !== 'object' || (typeof srv.command !== 'string' && typeof srv.url !== 'string')) throw bad(`${name} needs a command or a url`);
+        out[name] = srv;
+      }
+      return out;
+    }
+    default:
+      throw bad('unknown setting');
+  }
 }
 
 function envNumber(env, name, fallback) {
@@ -114,6 +156,11 @@ class Core extends EventEmitter {
     this.activity = new Activity(this);
     this.external = new External(this);
     this.statusline = new StatusLine(this); // v4: status-line relay -> usage (track A)
+    // v5 (M5): worktrees (track A), tasks + routing (B), review gate (C), loadout (D)
+    this.worktrees = new Worktrees(this);
+    this.tasks = new Tasks(this);
+    this.review = new Review(this);
+    this.loadout = new Loadout(this);
     /** @type {Map<string, NodeJS.Timeout>} pending screen reads for status.prompt */
     this.promptTimers = new Map();
     /** @type {Map<string, {at: number, tool: string, input: any}>} last PermissionRequest per agent */
@@ -144,6 +191,9 @@ class Core extends EventEmitter {
     this.activity.start();
     this.external.start();
     this.statusline.start();
+    this.worktrees.start();
+    this.review.start();
+    this.tasks.start();
   }
 
   /** @param {string} url @param {string} token */
@@ -410,6 +460,28 @@ class Core extends EventEmitter {
     return space;
   }
 
+  /**
+   * v5 spaces.update: merge settings (a key set to null is removed). Validated here; tracks read them.
+   * @param {any} params
+   */
+  spacesUpdate(params) {
+    const space = this.spaces.get(params && params.id);
+    if (!space) throw new RpcError(ERRORS.NOT_FOUND, `no space ${params && params.id}`);
+    const patch = params.settings;
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new RpcError(ERRORS.BAD_REQUEST, 'settings must be an object');
+    const next = { ...(space.settings || {}) };
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null) { delete next[k]; continue; }
+      next[k] = validSpaceSetting(k, v);
+    }
+    const updated = { ...space, settings: next };
+    if (!Object.keys(next).length) delete updated.settings;
+    this.spaces.set(space.id, updated);
+    this.store.saveNow();
+    this.broadcast('space.changed', { spaces: this.spacesList() });
+    return updated;
+  }
+
   spacesRemove(params) {
     const id = params && params.id;
     if (!this.spaces.has(id)) throw new RpcError(ERRORS.NOT_FOUND, `no space ${id}`);
@@ -456,8 +528,12 @@ class Core extends EventEmitter {
     params = params || {};
     const space = this.spaces.get(params.spaceId);
     if (!space) throw new RpcError(ERRORS.NOT_FOUND, `no space ${params.spaceId}`);
-    for (const k of ['name', 'prompt', 'model', 'effort', 'mode', 'worktree']) {
+    for (const k of ['name', 'prompt', 'model', 'effort', 'mode']) {
       if (params[k] !== undefined && params[k] !== null && typeof params[k] !== 'string') throw new RpcError(ERRORS.BAD_REQUEST, `${k} must be a string`);
+    }
+    // v5: worktree true = the core makes one (track A); a string = an existing folder (v1)
+    if (params.worktree !== undefined && params.worktree !== null && params.worktree !== false && params.worktree !== true && typeof params.worktree !== 'string') {
+      throw new RpcError(ERRORS.BAD_REQUEST, 'worktree must be true or a path');
     }
     let role = null;
     if (params.role !== undefined && params.role !== null) {
@@ -468,14 +544,20 @@ class Core extends EventEmitter {
     const hasMain = [...this.agents.values()].some((a) => a.spaceId === space.id && a.role && a.role.id === 'main');
     if (!role) role = roleOf(hasMain ? 'worker' : 'main');
     let cwd = space.path;
-    if (params.worktree) {
+    const name = (params.name || '').trim() || 'agent';
+    const id = this.uniqueId(slug(name) || 'agent', this.agents);
+    /** @type {{cwd: string, branch: string, base: string}|null} */
+    let made = null;
+    if (params.worktree === true) {
+      made = this.worktrees.create(id, space);
+      cwd = made.cwd;
+    } else if (params.worktree) {
       cwd = path.resolve(params.worktree);
       if (!fs.existsSync(cwd)) throw new RpcError(ERRORS.BAD_REQUEST, `worktree not found: ${cwd}`);
     }
-    const name = (params.name || '').trim() || 'agent';
     /** @type {Agent} */
     const agent = {
-      id: this.uniqueId(slug(name) || 'agent', this.agents),
+      id,
       spaceId: space.id,
       name,
       cwd,
@@ -488,6 +570,7 @@ class Core extends EventEmitter {
       createdAt: Date.now(),
     };
     if (params.worktree) agent.worktree = cwd;
+    if (made) agent.branch = made.branch;
     const demoted = role.id === 'main' ? this.demoteMain(space.id) : [];
     this.agents.set(agent.id, agent);
     this.status.set(agent.id, newStatus(agent.id));
@@ -626,6 +709,7 @@ class Core extends EventEmitter {
     const resume = opts.resume && Boolean(transcript);
     const sl = this.statusLineLaunch(agent);
     const args = claudeArgs(agent, { resume, settingsPath: sl.settingsPath, prompt: resume ? '' : agent.prompt });
+    try { args.push(...this.loadout.launchArgs(agent)); } catch { /* a broken loadout never blocks a launch */ }
     const now = Date.now();
     this.userStopped.delete(agent.id);
     this.update(agent.id, (s, rt) => ({
@@ -734,6 +818,8 @@ class Core extends EventEmitter {
 
   agentsRemove(params) {
     const agent = this.getAgent(params && params.id);
+    // v5: unmerged work in its worktree needs discard (track A throws UNMERGED); the worktree goes with the agent.
+    this.worktrees.beforeRemove(agent, Boolean(params && params.discard));
     const term = this.terms.get(agent.id);
     this.userStopped.add(agent.id);
     if (term) {
@@ -753,6 +839,7 @@ class Core extends EventEmitter {
     this.store.saveNow();
     try { this.activity.onRemove(agent.id); } catch { /* best effort */ }
     try { this.statusline.onRemove(agent.id); } catch { /* best effort */ }
+    try { this.tasks.onAgentRemoved(agent.id); } catch { /* best effort */ }
     this.broadcast('agent.removed', { id: agent.id });
     for (const a of promoted) this.broadcast('agent.updated', { agent: a });
     return true;
@@ -881,6 +968,9 @@ class Core extends EventEmitter {
     try { this.activity.shutdown(); } catch { /* best effort */ }
     try { this.external.shutdown(); } catch { /* best effort */ }
     try { this.statusline.shutdown(); } catch { /* best effort */ }
+    try { this.tasks.shutdown(); } catch { /* best effort */ }
+    try { this.review.shutdown(); } catch { /* best effort */ }
+    try { this.worktrees.shutdown(); } catch { /* best effort */ }
     try { this.store.saveNow(); } catch { /* best effort */ }
     for (const [id, term] of this.terms) {
       this.userStopped.add(id);

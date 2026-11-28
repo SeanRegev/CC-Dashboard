@@ -5,7 +5,7 @@
  *
  * @typedef {Object} ViewContext
  * @property {() => any} state              the app state S (read-only by convention): spaces, entries (Map), currentSpace, tabs, layout, view, conn,
- *                                          subagents (Map), external, activityFor (v3), usage (v4)
+ *                                          subagents (Map), external, activityFor (v3), usage (v4), tasks (Map, v5)
  * @property {import('./client.js').CoreClient} client
  * @property {(method: string, params?: any) => Promise<any>} rpc   client.call that shows a toast on failure and resolves undefined
  * @property {(id: string) => void} openAgent        show the agent in the Terminals view (tab + focused pane)
@@ -27,8 +27,9 @@
  * @property {() => void} closeActivity              (v3)
  * @property {(fn: (agentId: string, entries: any[]) => void) => () => void} onActivity  (v3) new activity lines; returns unsubscribe
  * @property {() => any} usage                      (v4) the latest Usage (protocol.js), null until loaded; kept live by usage.changed
+ * @property {(spaceId?: string) => any[]} tasks    (v5) Task[] (of one space, or all), oldest first; kept live by task.changed
  *
- * @typedef {'terminals'|'grid'|'board'|'inbox'|'library'|'dashboards'|'usage'} ViewName
+ * @typedef {'terminals'|'grid'|'board'|'inbox'|'library'|'dashboards'|'usage'|'tasks'} ViewName
  *
  * @typedef {Object} View
  * @property {HTMLElement} el
