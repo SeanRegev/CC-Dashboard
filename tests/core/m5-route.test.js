@@ -38,7 +38,14 @@ test('tasks.* and worktree.* are routed; agents.create checks worktree', async (
   const space = await core.client.call('spaces.add', { path: dir });
   await assert.rejects(core.client.call('worktree.diff', { agentId: 'nobody' }), (e) => e.code === 'not_found');
   await assert.rejects(core.client.call('agents.create', { spaceId: space.id, name: 'w', worktree: 5 }), (e) => e.code === 'bad_request');
-  for (const m of ['tasks.create', 'tasks.update', 'tasks.cancel', 'tasks.retry', 'tasks.merge']) {
-    await assert.rejects(core.client.call(m, { spaceId: space.id, id: 'x', title: 'x' }), (e) => typeof e.code === 'string', m);
+  // Track B: tasks.* are built (tests/core/tasks*.test.js); unknown ids are not_found, bad input bad_request.
+  await assert.rejects(core.client.call('tasks.create', { spaceId: 'nope', title: 'x' }), (e) => e.code === 'not_found');
+  await assert.rejects(core.client.call('tasks.create', { spaceId: space.id, title: '' }), (e) => e.code === 'bad_request');
+  for (const m of ['tasks.update', 'tasks.cancel', 'tasks.retry', 'tasks.merge']) {
+    await assert.rejects(core.client.call(m, { id: 'x', title: 'x' }), (e) => e.code === 'not_found', m);
   }
+  const task = await core.client.call('tasks.create', { spaceId: space.id, title: 'x' });
+  assert.equal(task.difficulty, 3);
+  assert.equal((await core.client.call('tasks.list', { spaceId: space.id }))[0].id, task.id);
+  assert.deepEqual(await core.client.call('tasks.list', { spaceId: 'other' }), []);
 });

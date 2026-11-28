@@ -73,6 +73,26 @@ function fire(event, payload = {}) {
   }
 }
 
+// Tasks (M5): a prompt or typed line with the task prompt's instruction ("reply with a line starting DONE:") ends
+// its turn with Stop { last_assistant_message: "Worked on it.\n**DONE:** finished attempt <n>" } (n counts such turns
+// in this process). Markers in the task text (the prompt, or any earlier typed line: a multi-line send arrives here
+// as separate lines): "task:nodone" (the reply has no DONE line), "task:hang" (no Stop: the turn never ends),
+// "task:exit" (exits with code 3 instead of answering). A marker applies to the next DONE turn only.
+var taskMode = '';
+var taskTurns = 0;
+/** @returns {object|null} the Stop payload, or null for no Stop */
+function taskStop(text) {
+  const m = /task:(nodone|hang|exit)/.exec(text);
+  if (m) taskMode = m[1];
+  if (!/reply with a line starting DONE:/.test(text)) return {};
+  const mode = taskMode;
+  taskMode = '';
+  if (mode === 'exit') { process.stdout.write('TASK EXIT\r\n'); process.exit(3); }
+  if (mode === 'hang') return null;
+  taskTurns += 1;
+  return { last_assistant_message: mode === 'nodone' ? 'Worked on it. Any questions?' : `Worked on it.\n**DONE:** finished attempt ${taskTurns}` };
+}
+
 fs.appendFileSync(transcript, JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), message: {
   id: 'm-' + sessionId, model: 'fake-model', usage: { input_tokens: 10, output_tokens: 500, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 } } }) + '\n');
 
@@ -94,7 +114,8 @@ if (prompt && /statusline:\d/.test(prompt)) {
       fire('Notification', { message: 'Claude needs your permission to use Bash' });
     }, 200);
   } else {
-    fire('Stop');
+    const stop = taskStop(prompt);
+    if (stop) fire('Stop', stop);
   }
 }
 
@@ -105,7 +126,8 @@ function onLine(line) {
   if (/statusline:\d/.test(text)) { runStatusLine(Number(/statusline:(\d+)/.exec(text)[1])); return; }
   if (/subagents:\d/.test(text)) { runSubagents(text); return; }
   fire('UserPromptSubmit', { prompt: text });
-  fire('Stop');
+  const stop = taskStop(text);
+  if (stop) fire('Stop', stop);
 }
 
 const SUB_TITLES = ['Count files here', 'Find token call sites', 'Plan the retry fix'];
