@@ -93,6 +93,36 @@ function taskStop(text) {
   return { last_assistant_message: mode === 'nodone' ? 'Worked on it. Any questions?' : `Worked on it.\n**DONE:** finished attempt ${taskTurns}` };
 }
 
+// Review gate (M5 track C): a prompt or typed line with "write:<file>" (not a reviewer's prompt) writes <file> in
+// the current folder (the agent's worktree), so the gate sees a change. A launch prompt with the reviewer's
+// instruction ("VERDICT: PASS" or "VERDICT: FAIL") ends its turn with Stop { last_assistant_message: "...VERDICT: PASS" }.
+// Markers in that prompt (it carries the task text): "review:fail" (VERDICT: FAIL), "review:failonce" (FAIL the
+// first time in this CC_HOME, PASS after), "review:noverdict" (no VERDICT line), "review:hang" (no Stop),
+// "review:exit" (exits with code 4).
+const REVIEW_ASK = /"VERDICT: PASS" or "VERDICT: FAIL"/;
+function reviewWrite(text) {
+  if (REVIEW_ASK.test(text)) return;
+  const re = /write:([\w.-]+)/g;
+  let m;
+  while ((m = re.exec(text))) fs.writeFileSync(path.join(process.cwd(), m[1]), `fake change: ${m[1]}\n`);
+}
+/** @returns {object|null|undefined} the Stop payload, null for no Stop, undefined when this is no reviewer prompt */
+function reviewStop(text) {
+  if (!REVIEW_ASK.test(text)) return undefined;
+  const m = /review:(failonce|fail|noverdict|hang|exit)/.exec(text);
+  let mode = m ? m[1] : 'pass';
+  if (mode === 'failonce') {
+    const mark = path.join(home, 'review-failonce');
+    if (fs.existsSync(mark)) mode = 'pass'; else { fs.writeFileSync(mark, '1'); mode = 'fail'; }
+  }
+  if (mode === 'exit') { process.stdout.write('REVIEW EXIT\r\n'); process.exit(4); }
+  if (mode === 'hang') return null;
+  if (mode === 'noverdict') return { last_assistant_message: 'I looked at it. Hard to say.' };
+  return { last_assistant_message: mode === 'fail'
+    ? 'The change misses the edge case.\n**VERDICT: FAIL** handle the empty input'
+    : 'Looks right to me.\nVERDICT: PASS small and correct' };
+}
+
 fs.appendFileSync(transcript, JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), message: {
   id: 'm-' + sessionId, model: 'fake-model', usage: { input_tokens: 10, output_tokens: 500, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 } } }) + '\n');
 
@@ -114,7 +144,9 @@ if (prompt && /statusline:\d/.test(prompt)) {
       fire('Notification', { message: 'Claude needs your permission to use Bash' });
     }, 200);
   } else {
-    const stop = taskStop(prompt);
+    reviewWrite(prompt);
+    const rv = reviewStop(prompt);
+    const stop = rv === undefined ? taskStop(prompt) : rv;
     if (stop) fire('Stop', stop);
   }
 }
@@ -126,6 +158,7 @@ function onLine(line) {
   if (/statusline:\d/.test(text)) { runStatusLine(Number(/statusline:(\d+)/.exec(text)[1])); return; }
   if (/subagents:\d/.test(text)) { runSubagents(text); return; }
   fire('UserPromptSubmit', { prompt: text });
+  reviewWrite(text);
   const stop = taskStop(text);
   if (stop) fire('Stop', stop);
 }
