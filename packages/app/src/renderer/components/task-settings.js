@@ -30,7 +30,7 @@ export function openSpaceSettings(ctx, spaceId) {
   const reset = h('button', { type: 'button', class: 'btn ghost small', id: 'ss-reset', onclick: () => rows.forEach((r, i) => r.set(DEFAULT_DIFFICULTY[i])) }, 'Reset the table');
   const err = h('div', { class: 'form-error', role: 'alert' });
   const save = /** @type {HTMLButtonElement} */ (h('button', { type: 'submit', class: 'btn primary', id: 'ss-save' }, 'Save'));
-  const form = /** @type {HTMLFormElement} */ (h('form', { class: 'modal space-settings-modal', role: 'dialog', 'aria-label': 'Space settings' },
+  const form = /** @type {HTMLFormElement} */ (h('form', { class: 'modal space-settings-modal', novalidate: true, role: 'dialog', 'aria-label': 'Space settings' },
     h('div', { class: 'modal-head' },
       h('span', { class: 'modal-icon' }, icon('folder')),
       h('div', null, h('div', { class: 'modal-title' }, `${space.name}: task settings`), h('div', { class: 'modal-sub' }, 'Used by the review gate and by the router that picks an agent for a task.')),

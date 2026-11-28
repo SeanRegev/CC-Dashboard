@@ -57,7 +57,7 @@ export function openReviewPanel(ctx, taskId) {
   const run = async (fn, btns) => {
     err.textContent = '';
     btns.forEach((b) => { b.disabled = true; });
-    try { await fn(); close(); } catch (e) { err.textContent = mergeErrorText(e); btns.forEach((b) => { b.disabled = false; }); }
+    try { await fn(); close(); } catch (e) { err.textContent = mergeErrorText(e); btns.forEach((b) => { b.disabled = false; }); const first = btns.find((x) => !x.disabled && x.id === 'tr-merge') || btns.find((x) => !x.disabled); if (first) first.focus(); }
   };
   const mergeBtn = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn primary', id: 'tr-merge', disabled: !ready, title: ready ? 'Merge the branch into the space\'s branch' : 'Only a ready task can be merged' }, 'Merge'));
   const retryBtn = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn', id: 'tr-retry', disabled: !canRetry }, 'Retry'));
@@ -94,6 +94,6 @@ export function openReviewPanel(ctx, taskId) {
       (/** @type {any} */ d) => { diffHost.replaceChildren(renderDiff(d || {})); },
       (/** @type {any} */ e) => { diffHost.replaceChildren(h('div', { class: 'muted' }, `No diff: ${(e && e.message) || 'unavailable'}`)); });
   } else diffHost.replaceChildren(h('div', { class: 'muted' }, 'This task has no worktree, so there is no diff.'));
-  (ready ? mergeBtn : retryBtn).focus();
+  (ready ? mergeBtn : canRetry ? retryBtn : discardBtn).focus();
   return close;
 }
