@@ -430,8 +430,14 @@ class Dashboards {
       child.on('exit', (code) => {
         run.exited = true;
         if (this.running.get(d.id) === run) this.core.broadcast('dashboard.exit', { id: d.id, code: code === null ? -1 : code });
-        const last = stripAnsi(run.tail).trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' | ');
-        done(rpcError(ERRORS.INTERNAL, `${d.name} stopped before it printed a local address (exit ${code})${last ? `: ${last}` : ''}`));
+        // 'exit' can arrive before the last output has been read (a busy machine, Windows pipes): the error text waits
+        // for 'close' (all output read), with a short fallback if a grandchild keeps the pipes open.
+        const finish = () => {
+          const last = stripAnsi(run.tail).trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' | ');
+          done(rpcError(ERRORS.INTERNAL, `${d.name} stopped before it printed a local address (exit ${code})${last ? `: ${last}` : ''}`));
+        };
+        child.once('close', finish);
+        setTimeout(finish, 500).unref();
       });
     });
     return run.pending;

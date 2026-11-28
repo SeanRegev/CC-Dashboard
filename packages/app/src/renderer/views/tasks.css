@@ -30,7 +30,7 @@
 .tc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ◆ badge */
-.diamond { flex: none; display: inline-block; font-size: 11px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.diamond { flex: none; display: inline-block; font-size: 11px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--diamond-text, var(--accent-text)); font-variant-numeric: tabular-nums; }
 /* branch badge (sidebar cards, grid tiles, board cards, task cards) */
 .git-badge { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; height: 17px; padding: 0 6px; border-radius: 6px; background: var(--tint-2); border: 1px solid var(--line-soft); color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
 .git-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -59,7 +59,7 @@
 .tr-block { display: flex; flex-direction: column; gap: 8px; }
 .tr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .verdict { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 650; }
-.verdict.pass { background: rgba(var(--working-rgb), .18); color: var(--working); }
+.verdict.pass { background: rgba(var(--working-rgb), .18); color: var(--pass-text, var(--working)); }
 .verdict.fail { background: rgba(var(--danger-rgb), .18); color: var(--danger-text); }
 .tr-notes { white-space: pre-wrap; font-size: 13px; }
 .tr-summary { font-size: 13px; color: var(--muted); }
@@ -74,3 +74,9 @@
 .agent-card .card-task, .board-card .bc-task { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding-left: 16px; }
 .board-card .bc-task { padding-left: 0; }
 .tile-task { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-left: 10px; overflow: hidden; }
+.tr-stale { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; color: var(--text); background: var(--card); }
+.tr-stale[hidden] { display: none; }
+.review-modal .muted, .tasks-view .muted { color: var(--muted); }
+/* ◆ text on the accent tint sits on tinted cards too (selected, needs-you): the light theme's accent text is a shade darker for 4.5:1 */
+:root[data-theme="light"] { --diamond-text: #8F3A22; --pass-text: #1E5E2B; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"] { --diamond-text: #8F3A22; --pass-text: #1E5E2B; } }

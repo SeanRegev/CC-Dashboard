@@ -107,15 +107,19 @@ export function parsePatch(patch, maxLines = 2000) {
   let cur = null;
   let total = 0;
   let truncated = false;
+  // File headers only come before the first "@@": inside a hunk a removed "-- x" line reads "--- x", an added "++ x" "+++ x".
+  let inHunk = false;
   for (const raw of String(patch || '').split(/\r?\n/)) {
     if (raw.startsWith('diff --git ')) {
       const m = /^diff --git a\/(.+?) b\/(.+)$/.exec(raw);
       cur = { file: m ? m[2] : raw.slice(11), added: 0, removed: 0, lines: [] };
       files.push(cur);
+      inHunk = false;
       continue;
     }
     if (!cur) continue;
-    if (/^(index |--- |\+\+\+ |new file|deleted file|similarity|rename |old mode|new mode|Binary)/.test(raw)) {
+    if (raw.startsWith('@@')) inHunk = true;
+    if (!inHunk && /^(index |--- |\+\+\+ |new file|deleted file|similarity|rename |old mode|new mode|Binary)/.test(raw)) {
       if (raw.startsWith('Binary')) cur.lines.push({ kind: 'ctx', text: raw });
       continue;
     }
@@ -138,4 +142,32 @@ export function settingsPatch(f) {
   if (!Number.isInteger(max) || max < 1 || max > 10) return { error: 'Max agents must be a whole number from 1 to 10.' };
   for (let i = 0; i < f.rows.length; i++) if (!f.rows[i].model) return { error: `◆${i + 1} needs a model.` };
   return { patch: { testCommand: f.testCommand.trim(), maxAgents: max, difficulty: f.rows.map((r) => ({ model: r.model, effort: r.effort, worktree: !!r.worktree, reviewer: r.reviewer || '' })) } };
+}
+
+/** A sentence from a core message: capital first letter, ends with a full stop. @param {string} msg */
+function sentence(msg) {
+  const t = String(msg || '').trim();
+  if (!t) return '';
+  return (t.charAt(0).toUpperCase() + t.slice(1)).replace(/([^.!?])$/, '$1.');
+}
+
+/**
+ * Text for a failed merge / retry in the review panel: the core's own (short) message, plus the one thing the user can do.
+ * @param {any} e an RPC error ({code, message})
+ */
+export function mergeErrorText(e) {
+  const msg = sentence((e && e.message) || '') || 'The merge failed.';
+  if (e && e.code === 'conflict') return `${msg} Use Retry so the agent can resolve it, or merge by hand.`;
+  if (e && e.code === 'not_ready') return `Not ready to merge. ${msg}`;
+  return msg;
+}
+
+/**
+ * Did something change that makes an open review panel out of date (its buttons or verdict)? updatedAt, waitingFor and a
+ * merge error alone do not.
+ * @param {any} was the task as the panel showed it @param {any} now
+ */
+export function reviewPanelStale(was, now) {
+  if (!was || !now) return false;
+  return was.state !== now.state || was.attempts !== now.attempts || JSON.stringify(was.review || null) !== JSON.stringify(now.review || null);
 }

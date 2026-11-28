@@ -154,7 +154,7 @@ class Worktrees {
     const wt = agent.worktree;
     if (!discard && fs.existsSync(wt)) {
       const why = this.unmergedReason(agent);
-      if (why) throw new RpcError(ERRORS.UNMERGED, `${agent.name} has ${why} that is not merged; merge it, or remove with discard`);
+      if (why) throw new RpcError(ERRORS.UNMERGED, `${agent.name} has ${why} not merged yet`);
     }
     this.dropWorktree(agent);
   }
@@ -332,11 +332,12 @@ class Worktrees {
 
     const head = await git(['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: repo });
     if (head.stdout.trim() !== base) {
-      throw new RpcError(ERRORS.BAD_REQUEST, `the space folder is on "${head.stdout.trim() || 'a detached HEAD'}", not on ${base}; check out ${base} first`);
+      throw new RpcError(ERRORS.BAD_REQUEST, `The space folder is on ${head.stdout.trim() ? `"${head.stdout.trim()}"` : 'a detached HEAD'}, not on ${base}. Check out ${base} first.`);
     }
     const dirty = await git(['status', '--porcelain', '--untracked-files=no'], { cwd: repo });
     if (lines(dirty.stdout).length) {
-      throw new RpcError(ERRORS.DIRTY, `the space folder has uncommitted changes (${lines(dirty.stdout).length} files); commit or stash them first`);
+      const n = lines(dirty.stdout).length;
+      throw new RpcError(ERRORS.DIRTY, `The space folder has uncommitted changes (${n} file${n === 1 ? '' : 's'}). Commit or stash them first.`);
     }
     // The agent's loose files go into a commit so the merge carries them.
     const wtDirty = await git(['status', '--porcelain', '--untracked-files=all'], { cwd: wt });
@@ -356,7 +357,8 @@ class Worktrees {
       if (strategy === 'squash') await git(['reset', '--merge'], { cwd: repo });
       else await git(['merge', '--abort'], { cwd: repo });
       if (!conflicted.length) throw new RpcError(ERRORS.INTERNAL, `git merge failed: ${tail(m.stderr || m.stdout)}`);
-      throw new RpcError(ERRORS.CONFLICT, `merging ${agent.branch} into ${base} conflicts in: ${conflicted.join(', ')} (nothing was merged)`);
+      const shown = conflicted.slice(0, 5).join(', ') + (conflicted.length > 5 ? ` and ${conflicted.length - 5} more` : '');
+      throw new RpcError(ERRORS.CONFLICT, `Merge conflict in ${shown}. Nothing was merged.`);
     }
     if (strategy === 'squash') {
       const staged = await git(['diff', '--cached', '--quiet'], { cwd: repo });

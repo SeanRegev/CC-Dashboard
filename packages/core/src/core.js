@@ -65,6 +65,11 @@ const APPROVE_CHOICES = ['allow', 'allow_always'];
 
 const { RpcError } = require('./errors');
 
+/** The id names the worktree folder and its branch: a Windows device name (con, nul, com1 ...) cannot be a file name. @param {string} id */
+function deviceSafe(id) {
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(id) ? `${id}-agent` : id;
+}
+
 /** @param {string} text */
 function slug(text) {
   return String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -548,7 +553,7 @@ class Core extends EventEmitter {
     if (!role) role = roleOf(hasMain ? 'worker' : 'main');
     let cwd = space.path;
     const name = (params.name || '').trim() || 'agent';
-    const id = this.uniqueId(slug(name) || 'agent', this.agents);
+    const id = this.uniqueId(deviceSafe(slug(name) || 'agent'), this.agents);
     /** @type {{cwd: string, branch: string, base: string}|null} */
     let made = null;
     if (params.worktree === true) {

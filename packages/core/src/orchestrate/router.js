@@ -123,11 +123,20 @@ function doneLine(text) {
   return null;
 }
 
+// The first prompt goes on Claude's command line, which Windows caps at 32K characters in all: long text is cut.
+const PROMPT_BODY_MAX = 16000;
+const PROMPT_NOTES_MAX = 6000;
+
+/** @param {string} text @param {number} max */
+function cut(text, max) {
+  return text.length > max ? `${text.slice(0, max)}\n[…cut: the text was too long for a prompt]` : text;
+}
+
 /** The first message a task's agent gets. @param {{title: string, body?: string}} task @param {string} [notes] */
 function taskPrompt(task, notes = '') {
   const parts = [`Task: ${task.title}`];
-  if (task.body && task.body.trim()) parts.push(task.body.trim());
-  if (notes && notes.trim()) parts.push(`Notes from the last attempt:\n${notes.trim()}`);
+  if (task.body && task.body.trim()) parts.push(cut(task.body.trim(), PROMPT_BODY_MAX));
+  if (notes && notes.trim()) parts.push(`Notes from the last attempt:\n${cut(notes.trim(), PROMPT_NOTES_MAX)}`);
   parts.push('When you are done, reply with a line starting DONE: and a one-line summary.');
   return parts.join('\n\n');
 }

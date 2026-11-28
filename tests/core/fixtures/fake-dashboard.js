@@ -28,6 +28,6 @@ if (mode === 'term') {
 } else if (mode === 'silent') {
   setInterval(() => {}, 1000);
 } else if (mode === 'crash') {
-  console.log('boom');
-  process.exit(1);
+  // exit once the line is flushed: a pipe write is asynchronous on Windows and process.exit() could drop it
+  process.stdout.write('boom\n', () => process.exit(1));
 }

@@ -300,7 +300,10 @@ class Review {
   /** @param {Gate} g @param {string} command @param {string} cwd */
   startTests(g, command, cwd) {
     const win = process.platform === 'win32';
-    const env = this.env;
+    // The installed core runs on Electron with ELECTRON_RUN_AS_NODE=1: the user's tests must not inherit it (an Electron
+    // app they start would run as plain Node), like the agents' and dashboards' environments.
+    const env = { ...this.env };
+    delete env.ELECTRON_RUN_AS_NODE;
     const file = win ? (env.ComSpec || env.COMSPEC || 'cmd.exe') : 'sh';
     const args = win ? ['/d', '/s', '/c', `"${command}"`] : ['-c', command];
     let out = '';

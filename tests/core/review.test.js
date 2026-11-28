@@ -234,3 +234,12 @@ test('tasks + review: a review fail, retry, then the review passes and the task 
   const ids = await agentIds(core);
   for (const r of reviewers(created)) assert.ok(!ids.includes(r.id));
 });
+
+test('review: the test command does not inherit ELECTRON_RUN_AS_NODE from an installed core', async (t) => {
+  const cmd = 'node -e "console.log(String(process.env.ELECTRON_RUN_AS_NODE))"';
+  const { core, space } = await setup(t, { settings: { testCommand: cmd }, env: { ELECTRON_RUN_AS_NODE: '1' } });
+  const task = await core.client.call('tasks.create', { spaceId: space.id, title: 'Env check', body: 'write:e.txt', difficulty: 1 });
+  const ready = await waitTask(core, task.id, (x) => x.state === 'ready', 'ready');
+  assert.equal(ready.review.tests.command, cmd);
+  assert.equal(ready.review.tests.tail, 'undefined');
+});
