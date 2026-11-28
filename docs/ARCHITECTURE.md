@@ -26,7 +26,9 @@ Every agent is a real `claude` process in a real terminal; CC-Dashboard never re
 | Core service | `packages/core` | Core |
 | Desktop shell | `packages/app/src/main`, `packages/app/src/renderer` (panes, tabs, keys, themes) | Shell |
 | Views | `packages/app/src/renderer/views` (sidebar, inbox, board, allow/deny) | Views (milestone 2) |
-| Orchestration | `packages/core/src/orchestrate` (tasks, routing, worktrees, verification) | Orchestration (milestone 3) |
+| Orchestration | `packages/core/src/orchestrate` (`tasks.js` queue and done rule, `router.js` difficulty routing, `worktree.js` git worktrees, `review.js` review gate) | Orchestration (milestone 5, 0.5) |
+| Loadout | `packages/core/src/loadout.js` (per-space MCP servers, `mcp.json`) | Core (milestone 5, 0.5) |
+| Updates | `packages/app/src/main/updates.js` (update notice), `renderer/components/update-banner.js` (core version banner) | Shell (milestone 5, 0.5) |
 | Insight | `packages/core/src/insight` (usage, loadout, timeline) | Insight (milestone 3) |
 | Activity and outside sessions | `packages/core/src/activity.js`, `external.js`, `transcript.js` | Core (milestone 3, 0.3) |
 | Status line and usage | `packages/core/src/statusline.js`, `statusline-relay.js`, `usage.js` | Core (milestone 4, 0.4) |
@@ -41,7 +43,7 @@ Every agent is a real `claude` process in a real terminal; CC-Dashboard never re
 - **Status comes from Claude Code hooks**, passed with `claude --settings <file>`; the user's own settings are never edited.
 - **Session identity:** each agent gets `--session-id <uuid>` at start, so it can be resumed with `--resume <uuid>`.
 - **Claude executable:** `CC_CLAUDE` env var if set (tests point it at `tests/fake-claude.js`), else `claude` found on PATH (`claude.exe` / `claude.cmd` on Windows).
-- **Worktrees** (milestone 3) live in `<repo>/.cc-dashboard/worktrees/<agent>` so Claude treats them as trusted, hidden via `.git/info/exclude`.
+- **Worktrees** (0.5, see below) live in `<repo>/.cc-dashboard/worktrees/<agent>` so Claude treats them as trusted, hidden via `.git/info/exclude`.
 - **The activity log costs no tokens.** It is built from hook events and, for outside sessions, from Claude's transcript files. No model is called to write or read it.
 
 ## Activity, subagents and outside sessions (0.3)
@@ -129,6 +131,107 @@ model id contains `[1m]`; 1M if the context is already over 200k; otherwise 200k
 `UsageTotals` types. Method `usage.get`. Event `usage.changed`. HTTP `POST /statusline?agent=<id>` with the same token
 rules as `/hook`: 200 `{ok: true}`, or 404 for an unknown agent.
 
+## Tasks, worktrees and the review gate (0.5)
+
+**Worktrees (`orchestrate/worktree.js`).** A worktree is `<repo>/.cc-dashboard/worktrees/<agentId>`, rooted at the repo
+top even when the space is a sub-folder. Its branch is `cc/<agentId>`, made from the space's current branch. The base
+is kept in the repo config as `branch.cc/<id>.ccbase`, so it survives a restart. The worktrees folder goes into
+`.git/info/exclude`. A folder that is not a git repo has no worktree option.
+
+- **Git status.** `AgentStatus.git` = `{ branch, base, ahead, behind, dirty, files }`, from `git status --porcelain=v2 -b`
+  and `rev-list --count`. It is cached and refreshed in the background every 4 s while the window is open, and on each
+  Stop. One git process per agent at a time, 5 s timeout. Nothing blocks the event loop.
+- **Merge.** Uncommitted files in the worktree are committed first ("<agent>: uncommitted work"). The merge is refused
+  when the main checkout is dirty. It runs `merge --no-ff` or `--squash` with a commit named after the task. On a
+  conflict it aborts and returns `conflict` with the files. The worktree and branch stay after a merge, so the agent
+  can go on.
+- **Discard and remove.** `agents.remove` calls `beforeRemove`: work that is not merged (and no `discard`) gives
+  `unmerged`. Otherwise the worktree and branch go. A squash-merged branch is remembered per tip in memory, so it is not
+  mistaken for unmerged work.
+
+**Routing (`orchestrate/router.js`, pure functions).** `modelRank` (haiku 1, sonnet 2, opus 3; Default counts as
+sonnet), `difficultyRow` (the space's row for ◆n, else `DEFAULT_DIFFICULTY` in `protocol.js`), `maxAgents` (default 3),
+`pick` and `usagePause`. `usagePause` holds new tasks while the 5-hour limit is at 90% or more.
+
+`pick` returns an idle agent of the space that has no task, whose role fits, and whose model ranks at least the
+row's model. It is sent the task prompt. Otherwise it returns a new Worker on the row's model, effort and worktree
+setting. A new agent can start only while the space has fewer running or reviewing tasks than `maxAgents`, so a
+stronger idle agent takes an easier task only when no new agent can start.
+
+**Tasks (`orchestrate/tasks.js`).** Each space has a queue, oldest first. A task that has to wait holds the ones
+behind it. States: `queued → running → review → ready → merged`, or `failed` and `cancelled`.
+
+- **Done rule.** running → review when the agent's turn ends (Stop hook) with a `DONE:` line in its last assistant
+  message, and the agent is idle (background subagents finished). The line is kept until the user's next prompt, so
+  subagent notices after it do not undo it. A turn without the line leaves the task running.
+- running → failed when the agent exits, is stopped, or is removed.
+- review → ready or failed, through the review gate.
+- failed or ready → running on `tasks.retry`. The notes go to the same agent, resumed first if its process is gone.
+  Without an agent the task goes back to the queue with the notes.
+- ready → merged on `tasks.merge`, which calls `worktrees.merge`. An error (conflict, dirty) leaves it ready with `error` set.
+- Any state but merged or cancelled → cancelled on `tasks.cancel`. A running agent is stopped first.
+
+`AgentStatus.taskId` is set while the agent holds a task (running, review, ready, failed) and cleared when the task is
+merged or cancelled.
+
+**Persistence.** `<CC_HOME>/tasks.json` (version 1), written atomically. State changes are saved at once, edits are
+debounced, and everything is flushed on shutdown. On start, running tasks whose agent is gone go back to queued, and
+tasks in review run the gate again. Events: `task.changed`.
+
+**Review gate (`orchestrate/review.js`).** On done: no worktree, or no changes, passes ("no changes"). Otherwise two
+checks run in parallel:
+
+1. Unless the row's reviewer is empty (◆1), a fresh Reviewer agent starts in the task's worktree on the row's reviewer
+   model, with `--permission-mode plan`. It gets the task, the diff stat and the patch (capped at 12 KB, because the
+   prompt travels on Claude's command line). It must end with `VERDICT: PASS` or `VERDICT: FAIL` and notes. The verdict
+   comes from its Stop hook. No verdict within 10 minutes, or an exit, is a fail. The reviewer is removed after it answers.
+2. The space's `testCommand`, through the platform shell in the worktree. The process tree is killed at 10 minutes.
+   The exit code and the last lines of output are kept.
+
+Pass means: the verdict is PASS (or there is no reviewer), and the tests exit 0 (or there is no command). A task that
+leaves review (cancelled, or its agent removed) or a core shutdown aborts the gate. The gate then does not call back.
+Env for tests: `CC_REVIEW_TIMEOUT_MS`, `CC_REVIEW_TESTS_TIMEOUT_MS`.
+
+**Space settings.** `Space.settings` holds `testCommand`, `maxAgents`, `difficulty` (five rows: model, effort,
+worktree, reviewer) and `mcp`. The app changes them with `spaces.update { id, settings }`. `core.spacesUpdate()`
+validates them and saves them.
+
+## Loadout and the Code index (0.5)
+
+`loadout.js` turns `Space.settings.mcp` into `<CC_HOME>/spaces/<spaceId>/mcp.json`. An agent of that space starts with
+`--mcp-config=<file>`. The one-word form is used because the flag is variadic and would swallow the prompt. The flag
+goes before the prompt. Our `libraryId` marker is dropped from each entry. On Windows, `npx`, `npm`, `pnpm`, `yarn`
+and `uvx` start through `cmd /c`, because Claude cannot run their `.cmd` shims directly. Nothing is written to
+`~/.claude.json`.
+
+The Library's **Code index** tab writes the pinned codegraph entry (`libraryId: codegraph`, `--no-telemetry`,
+`CODEGRAPH_TELEMETRY=0`) into a space with `spaces.update`. Three seconds (`IDLE_DELAY_MS`) after the last agent of a
+space ends, the codegraph processes whose command line names codegraph and the exact space folder are stopped. They
+are not stopped while an outside Claude session works in that folder. See `docs/INDEXER.md`.
+
+## Updates (0.5)
+
+**Update notice (main process, `app/src/main/updates.js`).** Once a day, and on request, the main process reads the
+latest GitHub release (`https://api.github.com/repos/SeanRegev/CC-Dashboard/releases/latest`, 10 s timeout). A newer
+version than the app's (dotted numbers; a release beats its pre-release) becomes a notice in the ⋯ menu and in
+Settings, with a button to the release page. Drafts and pre-releases are ignored. Nothing is downloaded or installed,
+because that needs code signing. Failures are silent, except on a manual check.
+
+The state is `<CC_HOME>/update-state.json`: `{ enabled, checkedAt, latest: { version, url, name } | null }`. IPC:
+`cc:update:get`, `cc:update:check`, `cc:update:set`, `cc:update:open`, and the push `cc:update`. Env for tests:
+`CC_UPDATE_URL` (plain http is allowed only then) and `CC_UPDATE_STARTUP_MS` (the delay before the first automatic check,
+20 s by default).
+
+**Core version banner (`renderer/components/update-banner.js`).** At connect, the app compares the core's version from
+`hello` with its own. An older core gets a banner with **Restart now**: the app sends `core.shutdown`, then starts its
+own core, and nothing resumes by itself. A newer core gets a warning only.
+
+**Contract v5 (`packages/shared/protocol.js`, `PROTOCOL_VERSION` 5).** `Space.settings`, `spaces.update`. The core sets
+`Agent.worktree` and `Agent.branch`, and `agents.create { worktree: true }` makes one. New on `AgentStatus`: `git` and
+`taskId`. Methods: `worktree.diff`, `worktree.merge`, `worktree.discard`, `tasks.list`, `tasks.create`, `tasks.update`,
+`tasks.cancel`, `tasks.retry`, `tasks.merge`. Event: `task.changed`. Types: `Task`, `DifficultyRow`. Constants:
+`TASK_STATES`, `DEFAULT_DIFFICULTY`, `MODEL_RANK`. Errors: `conflict`, `dirty`, `unmerged`, `not_ready`.
+
 ## Milestones
 
 1. **It runs:** core + window + sidebar + one real Claude you type into; Windows installer from CI.
@@ -136,3 +239,6 @@ rules as `/hook`: 200 `{ok: true}`, or 404 for an unknown agent.
 3. **The brains:** tasks and ◆1–◆5 routing, worktrees, verification gate (fresh reviewer + tests), loadout, usage.
 4. **Real numbers:** exact context % from the status line, the account usage meter and Usage view, subagent cards,
    0.3 follow-ups, and an indexer trial (`docs/INDEXER.md`, adopt as opt-in, do not build yet).
+5. **Tasks and review (0.5):** tasks with ◆1–◆5 routing, worktrees per agent with merge and discard, the review gate (a
+   fresh reviewer and the space's tests), space settings, Loadout (the codegraph Code index as an opt-in), the View ▾
+   menu with coloured usage gauges, and the update notice (`docs/M5.md`).

@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.5.0
+
+- **Tasks** (Ctrl+Shift+K). Write down work as a task: a title, details, and a difficulty from ◆1 (trivial) to ◆5
+  (hardest). The difficulty picks the agent and its model. An idle agent strong enough for it takes the task, or a
+  new Worker starts on the model that the space's difficulty table gives. The columns are Queued, Running, Review,
+  Ready and Done.
+- **Queue and limits.** Tasks run oldest first, per space. A space runs at most three task agents at once (set per
+  space). No new task starts while the 5-hour limit is at 90% or more; those tasks wait with "waiting for the usage
+  limit".
+- **Done line.** A task is done when its agent replies with a line that starts with `DONE:` and a one-line summary.
+- **Worktrees per agent.** Task agents, and any agent with **Own git worktree** ticked, work in their own git worktree
+  on their own branch `cc/<agent>`. Parallel agents no longer edit the same files. Cards, tiles and the sidebar show
+  the branch and how many files differ from it. The worktrees live in `<project>/.cc-dashboard/worktrees/`, and git
+  ignores that folder.
+- **Merge or discard.** Merge puts an agent's work into the space's branch, as a merge commit or squashed into one
+  commit named after the task. It refuses while the main checkout has uncommitted changes. On a conflict it stops and
+  lists the files. Discard throws the work away. Removing an agent with work that is not merged asks first.
+- **Review gate.** When a task's agent is done, a fresh Reviewer agent reads the task and the diff in read-only plan
+  mode. It ends with `VERDICT: PASS` or `VERDICT: FAIL` and notes. The reviewer model depends on the difficulty; ◆1
+  gets no reviewer. The space's test command runs in the worktree at the same time. The review panel shows the
+  verdict, the notes, the test result and the diff. **Retry** sends the notes back to the same agent. **You always
+  merge**: nothing merges by itself.
+- **Space settings.** Open them from the Tasks view. A space has a test command (for example `npm test`; with none, the
+  gate is review only and says so), a maximum number of agents, the difficulty table, and its Loadout.
+- **Loadout and the Code index.** Library → **Code index** turns codegraph on or off for each space. It is off by
+  default. The server is passed to Claude with `--mcp-config`, so `~/.claude.json` is never edited. When the last agent
+  of a space ends, the indexer process that codegraph left behind is stopped.
+- **View ▾ menu and a cleaner top bar.** One View ▾ button replaces the row of view buttons. It shows the current view
+  and lists every view with its shortcut. The view shortcuts still work. The top bar keeps the agent tabs clear of the
+  buttons at 1024 px.
+- **Coloured usage gauges.** The top bar shows two gauges, for the 5-hour and the weekly limit. Each one is green
+  under 33%, yellow from 33% to 66%, orange from 66% to 90%, and red at 90% and up.
+- **Usage in Dashboards.** The Usage tables are the first section of Dashboards. Ctrl+Shift+U still opens them, at
+  the Usage section.
+- **Version check.** If the background service is older than the app (an update was installed while it was running),
+  a banner says so. **Restart now** stops the service and its agents, which can be resumed afterwards.
+- **Update notice.** Once a day the app checks GitHub for a newer release. A notice appears in the ⋯ menu and in
+  Settings, with a button to the release page. The daily check can be turned off in Settings → Updates. Nothing is
+  downloaded or installed by the app.
+- **Protocol v5.** Tasks, worktrees, space settings and the git status of each agent are part of the core and app
+  contract.
+- **Fix:** plugin dashboards work when their path has a space in it, such as `C:\Program Files`.
+- **Fix:** contrast of text, badges and buttons in both themes.
+- **Fix:** agent ids that are Windows device names (such as `nul` or `con`) no longer break on Windows.
+- **Fix:** long task prompts are capped, so they fit on Claude's command line.
+
 ## 0.4.0
 
 - **Exact context %.** The context number now comes from Claude's own status line, not from a guess. A session with a
