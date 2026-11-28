@@ -69,6 +69,14 @@ test('process identity: tasklist CSV, /proc stat, what looks like Claude', () =>
   assert.ok(!X.looksLikeClaude({ argv: ['/usr/bin/python3', 'claude.py'], command: 'python3 claude.py' }));
   assert.ok(!X.looksLikeClaude({ image: 'Code.exe', command: 'Code.exe --claude' }));
   assert.ok(!X.looksLikeClaude(null));
+  // macOS: `ps comm=` is the executable (spaces in its path), `command=` the whole, unquoted line
+  const nodeBin = '/Users/Ann Lee/.nvm/versions/node/v22/bin/node';
+  const cli = '/Users/Ann Lee/.nvm/versions/node/v22/lib/node_modules/@anthropic-ai/claude-code/cli.js';
+  assert.ok(X.looksLikeClaude({ argv: [nodeBin], command: `${nodeBin} ${cli}` }), 'spaces in the node and script paths');
+  assert.ok(X.looksLikeClaude({ argv: [nodeBin], command: `${nodeBin} ${cli} --resume x` }));
+  assert.ok(X.looksLikeClaude({ argv: [nodeBin], command: `${nodeBin} "/tmp/claude.js"` }), 'quoted plain claude.js');
+  assert.ok(!X.looksLikeClaude({ argv: [nodeBin], command: `${nodeBin} /Users/Ann Lee/app/server.js` }));
+  assert.ok(X.looksLikeClaude({ argv: ['/Applications/My Tools/claude'], command: '/Applications/My Tools/claude --resume' }));
 });
 
 test('looksLikeClaude: node / bun count only when they run Claude\'s script (win32, linux, macOS)', () => {
