@@ -148,6 +148,8 @@ difficulty decides who does the work:
 
 The columns are **Queued**, **Running**, **Review**, **Ready** and **Done**. Failed tasks sit in Review.
 
+![The Tasks view of the cc-dashboard project: columns Queued, Running, Review, Ready and Done; each task card shows its difficulty, title, agent, branch and state](docs/images/tasks.png)
+
 When a task is done, the **review gate** runs before anything changes your branch:
 
 1. A fresh **Reviewer** agent reads the task and the diff in read-only plan mode. It ends with `VERDICT: PASS` or
@@ -161,6 +163,8 @@ summary, with a simple per-file diff.
 - **Retry** sends the notes back to the same agent, and the gate runs again.
 - **Merge** puts the work into your branch (a merge commit or a squash). **You always press Merge.** Nothing merges by itself.
 - **Discard** throws the work away.
+
+![The review panel of a ready task: Review pass with the reviewer's notes, Tests passed, two files changed with a coloured diff, and the Discard, Retry and Merge buttons](docs/images/review.png)
 
 ### Worktrees
 

@@ -37,6 +37,17 @@ async function main() {
     await sleep(600);
     await app.screenshot(path.join(OUT, 'usage.png'));
     console.log(path.join(OUT, 'usage.png'));
+    // M5: the Tasks view, then the review panel of the ready task (verdict, test result, diff)
+    await app.press('k', { ctrl: true, shift: true, code: 'KeyK' });
+    await app.waitFor(`document.querySelectorAll('.tasks-view [data-act="review"]').length > 0`);
+    await sleep(600);
+    await app.screenshot(path.join(OUT, 'tasks.png'));
+    console.log(path.join(OUT, 'tasks.png'));
+    await app.evaluate(`[...document.querySelectorAll('.tasks-view [data-act="review"]')].find((b) => /merge/i.test(b.textContent)).click()`);
+    await app.waitFor(`!!document.querySelector('.review-modal') && document.querySelector('.review-modal').textContent.includes('cart.js')`);
+    await sleep(600);
+    await app.screenshot(path.join(OUT, 'review.png'));
+    console.log(path.join(OUT, 'review.png'));
   } finally {
     await app.close();
     await mock.close();
