@@ -180,7 +180,10 @@ function taskMethods(ctx) {
     ctx.setStatus('fix-flaky-tests', { git: { ...g } });
   }
 
-  return { methods, step, tasks, git };
+  /** Test hook (M5 E): move a task to a state and announce it, e.g. refactor-auth's task to ready to show the merge conflict. @param {string} id @param {string} state */
+  const setState = (id, state) => { const t = need({ id }); t.state = state; delete t.waitingFor; return changed(t); };
+
+  return { methods, step, tasks, git, setState };
 }
 
 module.exports = { taskMethods };

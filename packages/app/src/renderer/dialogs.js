@@ -91,7 +91,7 @@ export function openNewAgentDialog(s, onCreate) {
   if (s.prompt) prompt.value = s.prompt;
   const model = segmented('model', [['', 'Default'], ['haiku', 'Haiku'], ['sonnet', 'Sonnet'], ['opus', 'Opus']], '');
   const mode = segmented('mode', [['', 'Ask'], ['acceptEdits', 'Accept edits'], ['plan', 'Plan']], '');
-  const worktree = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'na-worktree', disabled: true }));
+  const worktree = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'na-worktree' }));
   const err = h('div', { class: 'form-error', role: 'alert' });
   const createBtn = /** @type {HTMLButtonElement} */ (h('button', { type: 'submit', class: 'btn primary', id: 'na-create' }, 'Start agent', kbd(s.mod, '↵')));
 
@@ -109,8 +109,8 @@ export function openNewAgentDialog(s, onCreate) {
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Model'), model),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Permissions'), mode,
         h('span', { class: 'hint' }, 'Ask: approve each tool. Accept edits: file edits go through. Plan: read-only planning.')),
-      h('label', { class: 'check disabled', title: 'Available in milestone 3' }, worktree,
-        h('span', null, 'Own git worktree'), h('span', { class: 'soon' }, 'coming soon')),
+      h('label', { class: 'check', title: 'The agent works on its own branch in .cc-dashboard/worktrees, so parallel agents never edit the same files. The space must be a git repository.' }, worktree,
+        h('span', null, 'Own git worktree'), h('span', { class: 'hint' }, 'own branch, merged by you later')),
       s.warning || null, // v4: e.g. the 5-hour limit is nearly used up (components/usage.js limitWarning)
       err),
     h('div', { class: 'modal-foot' },

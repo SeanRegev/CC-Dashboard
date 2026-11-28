@@ -2,6 +2,7 @@
 /** Left sidebar: quick-switch button, spaces with counts, agents of the current space. */
 import { h, mount, icon, kbd } from '../dom.js';
 import { sortAgents, spaceCounts, describeActivity, cardTime, stateLabel, groupBySpace } from '../logic.js';
+import { gitBadge, taskTag } from '../components/task-badges.js';
 import { roleBadge } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
@@ -73,6 +74,7 @@ export function renderSidebar(root, s, act, ctx) {
       st === 'needs_you' ? h('span', { class: 'needs-badge' }, '◆ needs you') : null,
       ctx ? subagentBadge(ctx, id, e.status) : null, // M3 Activity UI
       h('span', { class: 'card-activity', title: describeActivity(e.status) }, describeActivity(e.status))),
+    gitBadge(e.status) || (ctx && taskTag(ctx, e.status)) ? h('span', { class: 'card-task' }, gitBadge(e.status), ctx ? taskTag(ctx, e.status) : null) : null, // M5 E
     ctx ? approvalButtons(ctx, e, { compact: true }) : null);
     if (ctx) attachAgentMenu(el, ctx, id);
     return h('li', null, el, ctx ? sidebarSubagents(ctx, id) : null); // M4: child cards
