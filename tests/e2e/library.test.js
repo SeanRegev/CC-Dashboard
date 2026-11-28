@@ -195,3 +195,23 @@ test('marketplaces: add, refresh, remove', async () => {
   await app.waitFor(`!document.querySelector('.market-row[data-market="extra-market"]')`);
   await sleep(10);
 });
+
+test('Code index (M5 D): per space, Turn on adds the pinned codegraph entry through spaces.update, Turn off removes it', async () => {
+  await tab('loadout');
+  await app.waitFor(`document.querySelector('[data-testid="loadout"] .market-row')`);
+  const row = (/** @type {string} */ id) => `[data-testid="loadout"] .market-row[data-space="${id}"]`;
+  const id = await app.evaluate(`document.querySelector('[data-testid="loadout"] .market-row').dataset.space`);
+  assert.match(await app.evaluate(`document.querySelector(${q(row(id))}).textContent`), /Off/);
+  await app.click(`${row(id)} [data-act="codegraph-on"]`);
+  await app.waitFor(`document.querySelector(${q(row(id) + ' [data-act="codegraph-off"]')})`);
+  const on = calls('spaces.update').pop().params;
+  assert.equal(on.id, id);
+  const entry = on.settings.mcp.codegraph;
+  assert.equal(entry.libraryId, 'codegraph');
+  assert.ok(entry.args.includes('--no-telemetry'));
+  assert.ok(entry.args.some((/** @type {string} */ a) => /^@colbymchenry\/codegraph@\d+\.\d+\.\d+$/.test(a)), 'pinned version');
+  assert.match(await app.evaluate(`document.querySelector(${q(row(id))}).textContent`), /On/);
+  await app.click(`${row(id)} [data-act="codegraph-off"]`);
+  await app.waitFor(`document.querySelector(${q(row(id) + ' [data-act="codegraph-on"]')})`);
+  assert.deepEqual(calls('spaces.update').pop().params.settings, { mcp: null });
+});
