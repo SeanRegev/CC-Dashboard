@@ -130,7 +130,7 @@ process.stdout.write('FAKE CLAUDE READY\r\n');
 fire('SessionStart', { source: get('--resume') ? 'resume' : 'startup' });
 setImmediate(() => runStatusLine(null)); // after the constants below are set
 if (prompt && /statusline:\d/.test(prompt)) {
-  setImmediate(() => runStatusLine(Number(/statusline:(\d+)/.exec(prompt)[1])));
+  setImmediate(() => runStatusLine(Number(/statusline:(\d+)/.exec(prompt)[1]), prompt));
 } else if (prompt && /subagents:\d/.test(prompt) && !/layout:/.test(prompt)) {
   setImmediate(() => runSubagents(prompt)); // after the constants below are set
 } else if (prompt && !/layout:/.test(prompt)) {
@@ -155,7 +155,7 @@ function onLine(line) {
   const text = line.trim();
   if (text === '/exit') { fire('SessionEnd', { reason: 'exit' }); process.exit(0); }
   process.stdout.write(`GOT: ${text}\r\n`);
-  if (/statusline:\d/.test(text)) { runStatusLine(Number(/statusline:(\d+)/.exec(text)[1])); return; }
+  if (/statusline:\d/.test(text)) { runStatusLine(Number(/statusline:(\d+)/.exec(text)[1]), text); return; }
   if (/subagents:\d/.test(text)) { runSubagents(text); return; }
   fire('UserPromptSubmit', { prompt: text });
   reviewWrite(text);
@@ -252,6 +252,9 @@ async function runSubagents(text) {
 // ---- status line (M4) ----------------------------------------------------------------------
 const STATUSLINE_FIXTURES = path.join(__dirname, 'fixtures', 'statusline');
 let statusRuns = 0;
+/** M5 QA: "limit:<pct>" in a prompt or line sets the 5-hour used_percentage of this and later status lines. */
+let limitFive = null;
+
 /** One after another, like Claude (which aborts an older run; here they simply queue). */
 let statusQueue = Promise.resolve();
 
@@ -275,6 +278,7 @@ function statusSnapshot(pct) {
     if (p.rate_limits) {
       const nowS = Math.floor(Date.now() / 1000);
       if (p.rate_limits.five_hour) p.rate_limits.five_hour.resets_at = nowS + 5 * 3600;
+      if (p.rate_limits.five_hour && limitFive !== null) p.rate_limits.five_hour.used_percentage = limitFive;
       if (p.rate_limits.seven_day) p.rate_limits.seven_day.resets_at = nowS + 7 * 86400;
     }
   }
@@ -282,7 +286,9 @@ function statusSnapshot(pct) {
 }
 
 /** Run the registered statusLine command the way Claude does (stdin JSON, stdout is the line). @param {number|null} pct */
-function runStatusLine(pct) {
+function runStatusLine(pct, text = '') {
+  const lm = /limit:(\d+)/.exec(text);
+  if (lm) limitFive = Number(lm[1]);
   const sl = settings.statusLine;
   if (!sl || sl.type !== 'command' || typeof sl.command !== 'string') return;
   const input = JSON.stringify(statusSnapshot(pct));
