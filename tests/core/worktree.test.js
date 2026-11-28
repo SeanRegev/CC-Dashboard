@@ -120,7 +120,7 @@ test('merge --no-ff: lands on base; remove afterwards needs no discard', async (
   assert.ok(fs.existsSync(agent.worktree), 'worktree stays until the agent is removed');
   await core.waitStatus(agent.id, (s) => s.git && s.git.ahead === 0 && s.git.dirty === 0, 'merged');
   assert.equal(await core.client.call('agents.remove', { id: agent.id }), true);
-  await waitFor(() => !fs.existsSync(agent.worktree), { what: 'worktree gone', timeout: 25000 });
+  await waitFor(() => !fs.existsSync(agent.worktree), { what: 'worktree gone', timeout: 70000 });
   assert.equal(sh(repo, 'branch', '--list', 'cc/m1'), '');
 });
 
@@ -165,14 +165,14 @@ test('remove: unmerged work needs discard; discard removes worktree and branch',
   await assert.rejects(core.client.call('agents.remove', { id: a.id }), (e) => e.code === 'unmerged' && e.message === `${a.name} has 1 uncommitted file not merged yet`);
   assert.ok(fs.existsSync(a.worktree));
   assert.equal(await core.client.call('agents.remove', { id: a.id, discard: true }), true);
-  await waitFor(() => !fs.existsSync(a.worktree), { what: 'worktree gone', timeout: 25000 });
+  await waitFor(() => !fs.existsSync(a.worktree), { what: 'worktree gone', timeout: 70000 });
   assert.equal(sh(repo, 'branch', '--list', 'cc/r1'), '');
 
   const b = await mk(core, space, 'r2');
   sh(b.worktree, 'commit', '-q', '--allow-empty', '-m', 'only a commit');
   await assert.rejects(core.client.call('agents.remove', { id: b.id }), (e) => e.code === 'unmerged' && /commit/.test(e.message));
   assert.equal(await core.client.call('worktree.discard', { agentId: b.id }), true);
-  await waitFor(() => !fs.existsSync(b.worktree), { what: 'worktree gone', timeout: 25000 });
+  await waitFor(() => !fs.existsSync(b.worktree), { what: 'worktree gone', timeout: 70000 });
   assert.equal(sh(repo, 'branch', '--list', 'cc/r2'), '');
   await waitFor(async () => {
     const row = (await core.client.call('agents.list')).find((x) => x.agent.id === b.id);

@@ -197,8 +197,8 @@ class Worktrees {
       // Windows keeps the folder while the killed process still holds it: finish in the background.
       let tries = 0;
       const t = setInterval(() => {
-        if (attempt() || ++tries >= 60 || this.closed) clearInterval(t);
-      }, 250);
+        if (attempt() || ++tries >= 120 || this.closed) clearInterval(t);
+      }, 500); // up to a minute: a slow machine can hold the folder well past the kill
       t.unref();
     }
     this.bases.delete(agent.id);
