@@ -178,9 +178,16 @@ for (const theme of ['dark', 'light']) {
   test(`screenshots: Tasks view and review panel, ${theme} theme`, async () => {
     fs.mkdirSync(OUT, { recursive: true });
     await app.evaluate(`document.documentElement.dataset.theme = ${q(theme)}`);
+    mock.tasks.setState('t4', 'failed'); // back from the retry above: shows a failed review
     await openTasks();
+    await app.waitFor(`document.querySelector('.task-card[data-task="t4"][data-state="failed"]')`);
     await sleep(300);
     await app.screenshot(path.join(OUT, `tasks-view-${theme}.png`));
+    await app.evaluate(`document.querySelector('.task-card[data-task="t4"] [data-act="review"]').click()`);
+    await app.waitFor(`document.querySelector('[data-modal="task-review"] [data-part="tests"]')`);
+    await sleep(300);
+    await app.screenshot(path.join(OUT, `tasks-review-failed-${theme}.png`));
+    await closeModal();
     await app.evaluate(`document.querySelector('.task-card[data-task="t3"] [data-act="review"]').click()`);
     await app.waitFor(`document.querySelector('[data-modal="task-review"] .diff-file')`);
     await sleep(300);
