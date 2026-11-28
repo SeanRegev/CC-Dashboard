@@ -29,7 +29,7 @@
  * @property {() => any} usage                      (v4) the latest Usage (protocol.js), null until loaded; kept live by usage.changed
  * @property {(spaceId?: string) => any[]} tasks    (v5) Task[] (of one space, or all), oldest first; kept live by task.changed
  *
- * @typedef {'terminals'|'grid'|'board'|'inbox'|'library'|'dashboards'|'usage'|'tasks'} ViewName
+ * @typedef {'terminals'|'grid'|'board'|'inbox'|'library'|'dashboards'|'tasks'} ViewName
  *
  * @typedef {Object} View
  * @property {HTMLElement} el

@@ -21,7 +21,8 @@ import { createBoardView } from './views/board.js';
 import { createInboxView } from './views/inbox.js';
 import { createLibraryView } from './views/library.js';
 import { createDashboardsView } from './views/dashboards.js';
-import { createUsageView } from './views/usage.js';
+import { openUsageSection } from './views/usage.js';
+import { viewMenuButton } from './components/view-menu.js';
 import { createTasksView } from './views/tasks.js';
 import { usageMeter, contextGauge, limitWarning } from './components/usage.js';
 import { formatCost } from './components/usage-logic.js';
@@ -492,8 +493,9 @@ function renderChrome() {
   const split = S.layout.panes.length > 1;
   const needs = entries.filter((e) => e.status && e.status.state === 'needs_you').length;
   mount(els.actions,
+    h('span', { class: 'top-sep', 'aria-hidden': 'true' }),
     usageMeter(ctx), // M4 track B
-    viewSwitch(needs),
+    viewMenuButton({ names: VIEW_NAMES, labels: VIEW_LABELS, current: S.view, needs, mod: MOD, pick: (name) => setView(/** @type {any} */ (name)) }),
     needs ? h('button', { class: 'needs-pill', title: 'Open the agent that has waited longest', onclick: openNextNeedy }, `◆ ${needs} need${needs === 1 ? 's' : ''} you`) : null,
     h('button', { class: `icon-btn${split ? ' on' : ''}`, id: 'btn-split', title: `${split ? 'Unsplit' : 'Split'} (${MOD}+\\)`, onclick: doToggleSplit }, icon(split ? 'unsplit' : 'split')),
     appMenuButton(ctx));
@@ -516,15 +518,15 @@ function renderChrome() {
   if (cur) cur.update();
 }
 
-// ---------- views (Grid, Board, Inbox, Library, Dashboards) ----------
+// ---------- views (Grid, Board, Tasks, Inbox, Library, Dashboards); the View menu lists VIEW_NAMES ----------
 /** @type {import('./context.js').ViewName[]} */
-const VIEW_NAMES = ['terminals', 'grid', 'board', 'tasks', 'inbox', 'library', 'dashboards', 'usage'];
+const VIEW_NAMES = ['terminals', 'grid', 'board', 'tasks', 'inbox', 'library', 'dashboards'];
 const VIEW_FACTORIES = /** @type {Record<string, (ctx: any) => import('./context.js').View>} */ ({
   grid: createGridView, board: createBoardView, inbox: createInboxView, library: createLibraryView, dashboards: createDashboardsView,
-  usage: createUsageView, tasks: createTasksView,
+  tasks: createTasksView,
 });
 const VIEW_LABELS = /** @type {Record<string, [string, string]>} */ ({
-  terminals: ['Terminals', 'T'], grid: ['Grid', 'G'], board: ['Board', 'B'], inbox: ['Inbox', 'A'], library: ['Library', 'L'], dashboards: ['Dashboards', 'D'], usage: ['Usage', 'U'], tasks: ['Tasks', 'K'],
+  terminals: ['Terminals', 'T'], grid: ['Grid', 'G'], board: ['Board', 'B'], inbox: ['Inbox', 'A'], library: ['Library', 'L'], dashboards: ['Dashboards', 'D'], tasks: ['Tasks', 'K'],
 });
 /** @type {Map<string, import('./context.js').View>} */
 const viewInstances = new Map();
@@ -562,17 +564,6 @@ function setView(name, opts = {}) {
   saveUi();
   if (terminals) { layoutPanes(); focusTerminal(); }
   renderChrome();
-}
-
-/** @param {number} needs */
-function viewSwitch(needs) {
-  return h('div', { class: 'view-switch', role: 'tablist', 'aria-label': 'Views' },
-    // Tasks (M5) has no button yet: 8 do not fit at 1024 px. Track F replaces this row with a View menu.
-    VIEW_NAMES.filter((name) => name !== 'tasks').map((name) => h('button', {
-      class: S.view === name ? 'on' : '', role: 'tab', 'aria-selected': String(S.view === name),
-      title: `${VIEW_LABELS[name][0]} (${MOD}+Shift+${VIEW_LABELS[name][1]})`, dataset: { view: name },
-      onclick: () => setView(name),
-    }, VIEW_LABELS[name][0], name === 'inbox' && needs ? h('span', { class: 'count' }, String(needs)) : null)));
 }
 
 /** @type {import('./context.js').ViewContext} */
@@ -754,6 +745,7 @@ window.addEventListener('keydown', (ev) => {
   if (isModalOpen() && (sc.action !== 'quickSwitch' || foreignModalOpen())) return;
   ev.preventDefault();
   ev.stopPropagation();
+  if (sc.action === 'view' && sc.view === 'usage') { openUsageSection(ctx); return; }
   if (sc.action === 'view' && sc.view) { setView(/** @type {any} */ (sc.view)); return; }
   if (sc.action === 'settings') { openSettingsDialog(ctx); return; }
   if (sc.action === 'activity') { S.activityFor = toggleTarget(S.activityFor, activityTarget()); scheduleRender(); return; }

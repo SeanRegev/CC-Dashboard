@@ -20,7 +20,7 @@ let mock;
 let app;
 const RESULTS = path.join(__dirname, '..', '..', 'test-results');
 const q = (/** @type {string} */ s) => JSON.stringify(s);
-const goView = async (/** @type {string} */ v) => { await app.click(`.view-switch button[data-view="${v}"]`); await app.waitFor(`window.__cc.snapshot().view === ${q(v)}`); await sleep(250); };
+const goView = async (/** @type {string} */ v) => { await app.view(v); await app.waitFor(`window.__cc.snapshot().view === ${q(v)}`); await sleep(250); };
 
 /** Runs in the page: every visible text node's colour against the first opaque background above it. */
 const AUDIT = `(() => {
@@ -148,7 +148,7 @@ for (const theme of ['dark', 'light']) {
     await audit(`${theme}-dialog-new-agent`);
     await app.press('Escape');
     await app.waitFor(`!document.querySelector('[data-modal]')`);
-    await app.click('.view-switch button[data-view="terminals"]');
+    await app.view('terminals');
     await app.click('.agent-card[data-agent="docs-pass"]');
     await app.press('F2', { code: 'F2', keyCode: 113 });
     await app.waitFor(`document.querySelector('[data-modal="agent-edit"]')`);

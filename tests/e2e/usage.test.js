@@ -26,7 +26,7 @@ const AUDIT = `(() => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!el || !n.textContent.trim() || !el.closest('.usage-view, .usage-meter, .limit-warning, .gauge, .tile-ctx, .bc-ctx, .foot-total')) continue;
+    if (!el || !n.textContent.trim() || !el.closest('.usage-section, .usage-meter, .limit-warning, .gauge, .tile-ctx, .bc-ctx, .foot-total')) continue;
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || r.height < 2) continue;
@@ -80,18 +80,18 @@ for (const size of ['1024x768', '1440x900']) {
     const { app, mock } = await boot({ size }, t);
 
     // meter: normal limits; fits beside the view buttons
-    const text = await app.evaluate(METER);
+    const text = (await app.evaluate(METER)).replace(/\s+/g, ' ').trim();
     const iw = await app.evaluate('innerWidth');
-    if (iw > 1400) assert.match(text, /^5h 62% · resets \d\d:\d\d \/ week 31%$/);
-    else assert.equal(text, iw <= 1100 ? '5h 62%' : '5h 62% / wk 31%');
+    if (iw > 1240) assert.match(text, /^5h 62% · \d\d:\d\d Week 31%$/);
+    else assert.equal(text, '5h 62% Week 31%');
     const tip = await app.evaluate(`document.getElementById('usage-meter').title`);
     assert.match(tip, /as of \d\d:\d\d \(reported by fix-flaky-tests\)/);
     const fit = await app.evaluate(`(() => {
-      const m = document.getElementById('usage-meter').getBoundingClientRect(), v = document.querySelector('.view-switch').getBoundingClientRect(), a = document.querySelector('.top-actions').getBoundingClientRect();
-      const btns = [...document.querySelectorAll('.view-switch button')].map((b) => b.getBoundingClientRect());
+      const m = document.getElementById('usage-meter').getBoundingClientRect(), v = document.getElementById('view-btn').getBoundingClientRect(), a = document.querySelector('.top-actions').getBoundingClientRect();
+      const btns = [v];
       return { overlap: m.right > v.left + 0.5, inside: m.left >= a.left - 0.5 && Math.max(...btns.map((b) => b.right)) <= a.right + 0.5, right: a.right, width: innerWidth, nBtns: btns.length, pr: parseFloat(getComputedStyle(document.querySelector('.topbar')).paddingRight) || 0, clipped: document.getElementById('usage-meter').scrollWidth > document.getElementById('usage-meter').clientWidth };
     })()`);
-    assert.equal(fit.nBtns, 7);
+    assert.equal(fit.nBtns, 1);
     assert.equal(fit.overlap, false, 'meter overlaps the view buttons');
     assert.equal(fit.inside, true);
     assert.ok(fit.right <= fit.width - fit.pr + 0.5, 'top bar overflows into the window controls ' + JSON.stringify(fit));
@@ -112,21 +112,21 @@ for (const size of ['1024x768', '1440x900']) {
     assert.ok(gauges.some((g) => !g.text.startsWith('~')), 'a live agent shows the exact value');
 
     // board cards use the same text
-    await app.click('.view-switch button[data-view="board"]');
+    await app.view('board');
     await app.waitFor(`document.querySelector('.bc-ctx .gauge-pct')`);
     const board = await app.evaluate(`[...document.querySelectorAll('.bc-ctx .gauge-pct')].map((e) => e.textContent)`);
     assert.ok(board.length > 0 && board.every((/** @type {string} */ s) => /\/ .*\(~?\d+%\)$/.test(s)), `board gauges ${board}`);
 
     for (const theme of ['dark', 'light']) {
       await setTheme(app, theme);
-      await app.click('.view-switch button[data-view="grid"]');
+      await app.view('grid');
       await app.waitFor(`document.querySelector('.tile-ctx')`);
       await audit(app, `${theme}-grid`, size);
 
       // Usage view, by shortcut
       await app.press('u', { ctrl: true, shift: true });
-      await app.waitFor(`window.__cc.snapshot().view === 'usage' && document.querySelector('.usage-table')`, 10000);
-      const view = await app.evaluate(`document.querySelector('.usage-view').innerText`);
+      await app.waitFor(`window.__cc.snapshot().view === 'dashboards' && document.querySelector('.usage-table')`, 10000);
+      const view = await app.evaluate(`document.querySelector('.usage-section').innerText`);
       assert.match(view, /API-equivalent estimate/);
       assert.match(view, /old-migration/, 'a removed agent shows under its saved name');
       assert.match(view, /removed/);
@@ -192,13 +192,13 @@ test('usage: the Usage view with no totals shows an empty state', { timeout: 600
   const mock = await startMockCore({ home, static: true, empty: true, usage: 'none' });
   const app = await launchApp({ env: { CC_HOME: home }, size: '1440x900' });
   t.after(async () => { await app.close(); await mock.close(); });
-  await app.waitFor(`document.querySelector('.view-switch')`, 20000);
+  await app.waitFor(`document.getElementById('view-btn')`, 20000);
   assert.equal(await app.evaluate(`!!document.getElementById('usage-meter')`), false);
   mock.usage.usage.byAgent = {}; mock.usage.usage.bySpace = {}; mock.usage.usage.byDay = {};
   mock.usage.setLimits({ updatedAt: 0 });
-  await app.click('.view-switch button[data-view="usage"]');
+  await app.press('u', { ctrl: true, shift: true });
   await app.waitFor(`document.querySelector('.usage-empty')`);
-  const t0 = await app.evaluate(`document.querySelector('.usage-view').innerText`);
+  const t0 = await app.evaluate(`document.querySelector('.usage-section').innerText`);
   assert.match(t0, /API-equivalent estimate/);
   assert.match(t0, /No usage recorded yet/);
   assert.equal(await app.evaluate(`!!document.querySelector('.usage-table')`), false);

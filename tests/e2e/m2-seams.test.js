@@ -21,7 +21,7 @@ const until = async (/** @type {() => any} */ fn, ms = 8000) => { const end = Da
 const calls = (/** @type {string} */ m) => mock.calls.filter((c) => c.method === m);
 const answers = () => mock.calls.filter((c) => c.method === 'agents.approve' || c.method === 'agents.deny');
 const q = (/** @type {string} */ s) => JSON.stringify(s);
-const goView = async (/** @type {string} */ v) => { await app.click(`.view-switch button[data-view="${v}"]`); await app.waitFor(`window.__cc.snapshot().view === ${q(v)}`); };
+const goView = async (/** @type {string} */ v) => { await app.view(v); await app.waitFor(`window.__cc.snapshot().view === ${q(v)}`); };
 const view = () => app.evaluate('window.__cc.snapshot().view');
 const modals = () => app.evaluate(`[...document.querySelectorAll('[data-modal]')].map((m) => m.dataset.modal)`);
 const F2 = { code: 'F2', keyCode: 113 };
@@ -191,7 +191,7 @@ test('switching views quickly leaves one terminal element per agent and no leake
   for (const id of open) { await app.click(`.agent-card[data-agent="${id}"]`); await app.waitFor(`document.querySelector('.tab[data-agent="${id}"].active')`); }
   const views = ['grid', 'terminals', 'board', 'grid', 'dashboards', 'terminals', 'grid', 'inbox', 'grid', 'library', 'terminals', 'grid', 'terminals'];
   for (let round = 0; round < 3; round++) {
-    for (const v of views) await app.evaluate(`document.querySelector('.view-switch button[data-view="${v}"]').click()`);
+    for (const v of views) await app.view(v);
   }
   await app.waitFor(`window.__cc.snapshot().view === 'terminals'`);
   await sleep(500);

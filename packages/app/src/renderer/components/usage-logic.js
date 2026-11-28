@@ -15,6 +15,17 @@ export function limitLevel(pct) {
   return 'low';
 }
 
+/**
+ * Colour level of one meter gauge by its own percentage: green < 33, yellow 33-66, orange 66-90, red >= 90.
+ * @param {number} pct @returns {'green'|'yellow'|'orange'|'red'}
+ */
+export function meterLevel(pct) {
+  if (pct >= DANGER_PCT) return 'red';
+  if (pct >= 66) return 'orange';
+  if (pct >= 33) return 'yellow';
+  return 'green';
+}
+
 /** Local "HH:MM". @param {number} ms */
 export function clock(ms) {
   const d = new Date(ms);
@@ -59,11 +70,21 @@ export function windowView(win, now) {
 }
 
 /**
+ * One gauge of the top-bar meter. A window that has reset shows an empty green bar and "reset".
+ * @param {'five'|'week'} key @param {string} label @param {NonNullable<ReturnType<typeof windowView>>} w @param {boolean} withReset
+ */
+function gaugeOf(key, label, w, withReset) {
+  const pct = w.reset ? 0 : w.pct;
+  const resetText = withReset && !w.reset && w.resetsAt ? clock(w.resetsAt) : '';
+  return { key, label, pct, level: meterLevel(pct), reset: w.reset, resetText, text: w.reset ? 'reset' : `${w.pct}%` };
+}
+
+/**
  * The top-bar meter. null when no limits are known.
  * @param {any} usage Usage
  * @param {number} now
  * @param {(agentId:string)=>string|undefined} [nameOf]
- * @returns {{text:string, short:string, shortFive:string, shortWeek:string, level:'low'|'mid'|'high', title:string, five:ReturnType<typeof windowView>, week:ReturnType<typeof windowView>}|null}
+ * @returns {{text:string, short:string, shortFive:string, shortWeek:string, level:'low'|'mid'|'high', title:string, five:ReturnType<typeof windowView>, week:ReturnType<typeof windowView>, gauges:Array<{key:'five'|'week', label:string, pct:number, level:'green'|'yellow'|'orange'|'red', reset:boolean, resetText:string, text:string}>}|null}
  */
 export function meterModel(usage, now, nameOf) {
   const lim = usage && usage.limits;
@@ -82,7 +103,11 @@ export function meterModel(usage, now, nameOf) {
   const shortFive = five ? (five.reset ? '5h reset' : `5h ${five.pct}%`) : '';
   const shortWeek = week ? (week.reset ? 'wk reset' : `wk ${week.pct}%`) : '';
   const short = [shortFive, shortWeek].filter(Boolean).join(' / ');
-  return { text, short, shortFive, shortWeek, level, title, five, week };
+  /** @type {Array<{key:'five'|'week', label:string, pct:number, level:ReturnType<typeof meterLevel>, reset:boolean, resetText:string, text:string}>} */
+  const gauges = [];
+  if (five) gauges.push(gaugeOf('five', '5h', five, true));
+  if (week) gauges.push(gaugeOf('week', 'Week', week, false));
+  return { text, short, shortFive, shortWeek, level, title, five, week, gauges };
 }
 
 /**

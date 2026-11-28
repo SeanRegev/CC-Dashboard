@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Usage view (Ctrl+Shift+U, contract v4). Owner: track B (M4).
+ * Usage section of the Dashboards view (Ctrl+Shift+U opens it; contract v4). Owner: track B (M4), moved by M5 F.
  * Cost and tokens per agent, per space and per day from ctx.usage(), labelled "API-equivalent estimate".
  * Contract for views: context.js (View, ViewContext).
  */
@@ -30,16 +30,25 @@ function table(title, id, rows, sub) {
       : h('p', { class: 'muted' }, 'Nothing yet.'));
 }
 
-/** @param {import('../context.js').ViewContext} ctx @returns {import('../context.js').View} */
-export function createUsageView(ctx) {
-  const el = h('section', { class: 'usage-view', 'aria-label': 'Usage' });
+/**
+ * The Usage section at the top of the Dashboards view. update() redraws only when the totals changed.
+ * @param {import('../context.js').ViewContext} ctx @returns {{el: HTMLElement, update: () => void}}
+ */
+export function createUsageSection(ctx) {
+  const el = h('section', { class: 'usage-section', id: 'usage-section', 'aria-labelledby': 'usage-section-title' });
+  /** @type {any} */
+  let drawn = null;
+  let drawnLive = -1;
   return {
     el,
     update() {
       const u = ctx.usage();
+      const live = ctx.state().entries;
+      if (drawn === u && drawnLive === live.size && el.childNodes.length) return;
+      drawn = u; drawnLive = live.size;
       const head = h('div', { class: 'usage-head' },
-        h('h2', null, 'Usage'),
-        h('span', { class: 'usage-note', title: 'On a subscription these amounts are not a bill: they are what the same tokens would cost at API prices.' }, 'API-equivalent estimate'));
+        h('h2', { id: 'usage-section-title' }, 'Usage — API-equivalent estimate'),
+        h('span', { class: 'usage-note' }, 'On a subscription these amounts are not a bill: they are what the same tokens would cost at API prices.'));
       if (!u) { mount(el, head, h('p', { class: 'muted usage-loading' }, 'Loading…')); return; }
       const agents = totalsRows(u.byAgent, { label: (k, t) => t.name || k });
       const spaces = totalsRows(u.bySpace, { label: (k) => ctx.spaceName(k) || k });
@@ -48,7 +57,6 @@ export function createUsageView(ctx) {
         mount(el, head, h('p', { class: 'muted usage-empty' }, 'No usage recorded yet. Totals appear once an agent has replied.'));
         return;
       }
-      const live = ctx.state().entries;
       const total = agents.reduce((s, r) => s + r.costUsd, 0);
       mount(el, head,
         h('p', { class: 'usage-total' }, 'Total ', h('strong', null, formatCost(total)), ' across ', String(agents.length), agents.length === 1 ? ' agent' : ' agents'),
@@ -57,4 +65,11 @@ export function createUsageView(ctx) {
         table('Per day', 'days', days));
     },
   };
+}
+
+/** Open Dashboards scrolled to its Usage section (Ctrl+Shift+U, a click on the top-bar meter). @param {import('../context.js').ViewContext} ctx */
+export function openUsageSection(ctx) {
+  ctx.setView('dashboards');
+  const scroll = () => { const s = document.getElementById('usage-section'); if (s) s.scrollIntoView({ block: 'start' }); };
+  requestAnimationFrame(() => { scroll(); requestAnimationFrame(scroll); });
 }

@@ -182,7 +182,7 @@ export function cardTime(status, now = Date.now()) {
  * @param {string} [platform]  process.platform; on macOS Cmd plays the role of Ctrl
  * @returns {null | {action:'newAgent'|'closeTab'|'nextTab'|'prevTab'|'gotoTab'|'toggleSplit'|'quickSwitch'|'copy'|'paste', index?:number}}
  */
-/** Ctrl+Shift+<key> → view. @type {Record<string, string>} */
+/** Ctrl+Shift+<key> → view. 'usage' is not a view: app.js opens Dashboards at its Usage section. @type {Record<string, string>} */
 export const VIEW_KEYS = Object.freeze({
   KeyT: 'terminals', KeyG: 'grid', KeyB: 'board', KeyA: 'inbox', KeyL: 'library', KeyD: 'dashboards', KeyU: 'usage', KeyK: 'tasks',
 });

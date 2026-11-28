@@ -223,7 +223,7 @@ kbd {
 /* ---------- top bar (also the window's title bar) ---------- */
 .topbar {
   grid-column: 1 / -1;
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 8px;
   min-width: 0;
   padding: 0 10px 0 0;
   /* window controls drawn over the right end (Window Controls Overlay) */
@@ -252,18 +252,18 @@ kbd {
 }
 .brand-name { font-weight: 650; font-size: 13.5px; letter-spacing: .01em; }
 
-.crumb { flex: none; display: flex; align-items: center; min-width: 0; max-width: 220px; }
+.crumb { flex: 0 1 auto; display: flex; align-items: center; min-width: 0; max-width: 200px; }
 .crumb-space {
   display: inline-flex; align-items: center; gap: 7px; min-width: 0;
   color: var(--muted); font-weight: 500;
   padding: 4px 10px 4px 8px;
-  border: 1px solid var(--line-soft); border-radius: 999px;
-  background: var(--tint-1);
+  border-radius: 999px;
+  background: var(--tint-2);
 }
 .crumb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 
 .tabs {
-  flex: 1 1 auto; min-width: 0;
+  flex: 1 1 0; min-width: 0;
   display: flex; align-items: center; gap: 4px;
   overflow-x: auto; overflow-y: hidden;
   scrollbar-width: none;
@@ -311,9 +311,10 @@ kbd {
 }
 .tab-new:hover { background: var(--tint-2); color: var(--text); }
 
-.top-actions { flex: none; display: flex; align-items: center; gap: 6px; }
+.top-actions { flex: none; display: flex; align-items: center; gap: 4px; }
+.top-sep { width: 1px; height: 18px; margin: 0 6px 0 2px; background: var(--line); flex: none; }
 .icon-btn {
-  width: 30px; height: 30px; border-radius: var(--radius-sm);
+  width: 28px; height: 28px; border-radius: var(--radius-sm);
   display: inline-flex; align-items: center; justify-content: center;
   color: var(--muted); border: 1px solid transparent;
 }
@@ -321,9 +322,9 @@ kbd {
 .icon-btn.on { color: var(--accent); background: var(--accent-soft); border-color: rgba(var(--accent-rgb), .3); }
 .icon-btn.small { width: 24px; height: 24px; }
 .needs-pill {
-  height: 26px; padding: 0 10px; border-radius: 999px;
+  height: 26px; padding: 0 10px; border-radius: 999px; flex: none;
   font-size: 11.5px; font-weight: 600; color: var(--needs-ink);
-  background: rgba(var(--needs-rgb), .1); border: 1px solid rgba(var(--needs-rgb), .35);
+  background: rgba(var(--needs-rgb), .14); border: 0;
   white-space: nowrap;
 }
 .needs-pill:hover { background: rgba(var(--needs-rgb), .18); }
@@ -465,11 +466,6 @@ kbd {
 .view[hidden] { display: none; }
 .view-placeholder { margin: auto; text-align: center; }
 /* top bar view switcher */
-.view-switch { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--panel); -webkit-app-region: no-drag; }
-.view-switch button { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
-.view-switch button:hover { color: var(--text); }
-.view-switch button.on { background: var(--panel-2); color: var(--text); }
-.view-switch .count { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: rgba(var(--needs-rgb), .18); color: var(--needs-ink); font-size: 10px; line-height: 16px; text-align: center; }
 .workspace {
   position: relative;
   display: flex; gap: var(--gap);
@@ -723,14 +719,4 @@ input.input { height: 34px; }
 .toast.error { border-color: rgba(var(--danger-rgb), .5); }
 .toast.out { opacity: 0; transform: translateY(6px); }
 
-/* M4: room for the usage meter (the meter itself is in components/usage.css). Below 1300 px the view buttons and the
-   needs pill give up some padding; at 1100 px the space name goes. */
-@media (max-width: 1300px) {
-  .top-actions { gap: 4px; }
-  .view-switch { gap: 1px; }
-  .view-switch button { padding: 0 4px; gap: 3px; font-size: 11.5px; }
-  .needs-pill { padding: 0 6px; font-size: 11px; }
-}
-@media (max-width: 1100px) {
-  .topbar .crumb { display: none; }
-}
+/* M5 F: the top bar is one flex row; the agent tabs take what is left and shrink first. See .topbar above. */

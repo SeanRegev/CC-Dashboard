@@ -15,6 +15,21 @@ test('limitLevel: amber from 75, red from 90', async () => {
   assert.deepEqual([0, 74, 75, 89, 90, 100].map(limitLevel), ['low', 'low', 'mid', 'mid', 'high', 'high']);
 });
 
+test('meterLevel: green < 33, yellow 33-66, orange 66-90, red >= 90', async () => {
+  const { meterLevel } = await load();
+  assert.deepEqual([0, 32, 33, 65, 66, 89, 90, 100].map(meterLevel), ['green', 'green', 'yellow', 'yellow', 'orange', 'orange', 'red', 'red']);
+});
+
+test('meterModel: one gauge per window, each with its own level; only the 5h one has a reset time', async () => {
+  const { meterModel } = await load();
+  const m = meterModel({ limits: { fiveHour: { usedPct: 62, resetsAt: at(16, 20) }, sevenDay: { usedPct: 31, resetsAt: NOW + 86400e3 }, updatedAt: NOW } }, NOW);
+  assert.deepEqual(m.gauges.map((g) => [g.key, g.label, g.pct, g.level, g.resetText, g.text]),
+    [['five', '5h', 62, 'yellow', '16:20', '62%'], ['week', 'Week', 31, 'green', '', '31%']]);
+  // a passed reset: an empty green gauge saying "reset"
+  const r = meterModel({ limits: { fiveHour: { usedPct: 95, resetsAt: NOW - 1 }, updatedAt: NOW } }, NOW);
+  assert.deepEqual(r.gauges.map((g) => [g.pct, g.level, g.text, g.resetText]), [[0, 'green', 'reset', '']]);
+});
+
 test('formatCost', async () => {
   const { formatCost } = await load();
   assert.equal(formatCost(1.84), '$1.84');
