@@ -31,3 +31,24 @@ test('reviewPrompt: task, stat and patch, the verdict ask; a long patch is cut a
   assert.match(long, /\[The patch was truncated\. Run "git diff main" in this folder to see all of it\.\]/);
   assert.match(reviewPrompt(task, { ...d, truncated: true }), /The patch was truncated/);
 });
+
+test('a gate that cannot start is tried once more before it fails (M5 real-Claude check)', async () => {
+  const { Review } = require('../../packages/core/src/orchestrate/review');
+  const { EventEmitter } = require('events');
+  /** @param {number} failures */
+  const coreWith = (failures) => {
+    const core = Object.assign(new EventEmitter(), {
+      env: { CC_REVIEW_RETRY_MS: '20' },
+      agents: new Map([['w', { id: 'w', worktree: 'x', branch: 'cc/w' }]]),
+      spaces: new Map(),
+      worktrees: { hasWorktree: () => true, diff: async () => { if (failures-- > 0) throw new Error('git diff failed'); return { stat: [], patch: '' }; } },
+      tasks: { changed() {} },
+    });
+    return core;
+  };
+  const run = (/** @type {any} */ core) => new Promise((resolve) => new Review(core).review({ id: 't', agentId: 'w', attempts: 1, spaceId: 's' }, resolve));
+  assert.deepEqual(await run(coreWith(1)), { verdict: 'pass', notes: 'no changes' }, 'one hiccup: the retry runs the gate');
+  const twice = /** @type {any} */ (await run(coreWith(2)));
+  assert.equal(twice.verdict, 'fail');
+  assert.match(twice.notes, /^The review could not run: git diff failed/);
+});

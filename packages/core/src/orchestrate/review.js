@@ -172,7 +172,16 @@ class Review {
       verdict: undefined, tests: undefined, proc: null, timers: [], over: false,
     };
     this.gates.set(task.id, g);
-    this.begin(g).catch((e) => this.finish(g, { verdict: 'fail', notes: `The review could not run: ${/** @type {Error} */ (e).message}` }));
+    // A gate that could not even start (git hiccup, a busy file on Windows) is tried once more before it fails:
+    // a "could not run" note sent back by Retry would only confuse the agent (seen with real Claude, M5 check).
+    const retryMs = envMs(this.env, 'CC_REVIEW_RETRY_MS', 2000);
+    const fail = (/** @type {any} */ e) => this.finish(g, { verdict: 'fail', notes: `The review could not run: ${e && e.message}` });
+    this.begin(g).catch(() => {
+      if (g.over) return;
+      const t = setTimeout(() => { if (!g.over) this.begin(g).catch(fail); }, retryMs);
+      t.unref();
+      g.timers.push(t);
+    });
   }
 
   /** A reviewer left over from a gate that never ended (the core was killed). @param {any} task */
