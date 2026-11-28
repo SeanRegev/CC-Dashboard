@@ -351,7 +351,7 @@ class Worktrees {
     const tipBefore = (await git(['rev-parse', agent.branch], { cwd: repo })).stdout.trim();
     const msg = strategy === 'squash' ? title : `Merge ${agent.branch}: ${title}`;
     const m = strategy === 'squash'
-      ? await git(['merge', '--squash', agent.branch], { cwd: repo, timeout: 60000 })
+      ? await git([...ident, 'merge', '--squash', agent.branch], { cwd: repo, timeout: 60000 })
       : await git([...ident, 'merge', '--no-ff', '-m', msg, agent.branch], { cwd: repo, timeout: 60000 });
     if (m.code !== 0) {
       const u = await git(['diff', '--name-only', '--diff-filter=U'], { cwd: repo });
