@@ -296,6 +296,7 @@ class Core extends EventEmitter {
       // Keep the turn start for alert(), which reads it from the "before" runtime.
       return out;
     }, { event });
+    if (event === 'Stop') { try { this.worktrees.onStop(id); } catch { /* git status is best effort */ } }
     return true;
   }
 
