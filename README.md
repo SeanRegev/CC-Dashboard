@@ -164,6 +164,8 @@ empty until an agent reports its limits.
 **The cost is an API-equivalent estimate, not a bill.** It is what the same tokens would cost at API prices. If you
 use Claude Code on a subscription, you pay your plan, not these amounts. The Usage view says so too.
 
+![The Usage view: cost, input and output tokens per agent, per space and per day, labelled API-equivalent estimate, with the 5-hour and weekly meter in the top bar](docs/images/usage.png)
+
 ### Subagents and the activity log
 
 When Claude hands work to a helper agent (a subagent), the helper appears under its session with a title, such as
@@ -189,7 +191,9 @@ restart. A log that grows past 2 MB is trimmed to its newest lines.
 Subagent tracking needs Claude Code 2.0.43 or newer. Subagents started by other subagents are shown flat, in the
 same list as the session's own subagents, not nested under their parent.
 
-![The grid with a subagent strip on a tile, and the activity drawer open on the right with the session and its subagents listed](docs/images/activity.png)
+![The cc-dashboard grid: subagent cards under each tile with title, model, current tool and time, one asking for permission, and the same cards under refactor-auth in the sidebar](docs/images/subagents.png)
+
+![The activity drawer open on the right with the session and its subagents listed](docs/images/activity.png)
 
 ### Sessions started outside the app
 
