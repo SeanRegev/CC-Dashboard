@@ -20,6 +20,7 @@
  * @property {number} [needsSince]
  * @property {{running: number, total: number}} [subagents]  (v3)
  * @property {string} [askedBy]     (v3) Subagent id the permission prompt is for
+ * @property {string} [taskId]      (v5) the task it works on (or reviews) now (orchestrate/tasks.js)
  *
  * @typedef {Object} AgentUsage     see protocol.js (v4 adds contextWindow, costUsd, source)
  * @property {number} total
