@@ -48,7 +48,8 @@ export function usageMeter(ctx) {
     type: 'button', class: `usage-meter lvl-${m.level}`, id: 'usage-meter', title: m.title, 'aria-label': `${m.title}: ${m.text}`,
     onclick: () => openUsageSection(ctx),
   }, ...m.gauges.map((g) => h('span', { class: `ug ug-${g.level}`, dataset: { win: g.key, level: g.level } },
-    h('span', { class: 'ug-label' }, g.label),
+    // inline children with real spaces between them, so the text reads "5h 62% · 16:20" (innerText, screen readers)
+    h('span', { class: 'ug-label' }, g.label), ' ',
     h('span', { class: 'ug-bar', 'aria-hidden': 'true' }, h('span', { class: 'ug-fill', style: { width: `${g.pct}%` } })),
     h('span', { class: 'ug-pct' }, g.text),
     g.resetText ? h('span', { class: 'ug-reset' }, ` · ${g.resetText}`) : null)));

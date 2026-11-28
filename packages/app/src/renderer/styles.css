@@ -719,4 +719,5 @@ input.input { height: 34px; }
 .toast.error { border-color: rgba(var(--danger-rgb), .5); }
 .toast.out { opacity: 0; transform: translateY(6px); }
 
+@media (max-width: 1100px) { .crumb { max-width: 120px; } .brand { width: auto; padding-right: 4px; } }
 /* M5 F: the top bar is one flex row; the agent tabs take what is left and shrink first. See .topbar above. */
