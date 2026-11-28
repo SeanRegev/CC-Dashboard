@@ -204,8 +204,17 @@ class Dashboards {
       try { spec = spawnSpec(baseCommand(this.core.env), ['plugin', 'list', '--json'], { env: this.core.env }); } catch { return resolve([]); }
       const c = childSpawn(spec);
       try {
-        const proc = execFile(c.file, c.args, { env: this.core.env, timeout: 15_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true, windowsVerbatimArguments: c.verbatim, argv0: c.argv0 }, (err, stdout) => {
-          if (err) return resolve([]);
+        // spawn, not execFile: execFile drops `argv0`, and without it a verbatim command line under
+        // "C:\\Program Files\\..." (node, claude.exe in a folder with spaces) is split at the space.
+        const proc = spawn(c.file, c.args, { env: this.core.env, windowsHide: true, windowsVerbatimArguments: c.verbatim, argv0: c.argv0, stdio: ['pipe', 'pipe', 'ignore'] });
+        let stdout = '';
+        let failed = false;
+        const timer = setTimeout(() => { failed = true; try { proc.kill(); } catch { /* gone */ } }, 15_000);
+        if (proc.stdout) proc.stdout.on('data', (d) => { if (stdout.length < 8 * 1024 * 1024) stdout += d; });
+        proc.on('error', () => { failed = true; });
+        proc.on('close', (code) => {
+          clearTimeout(timer);
+          if (failed || code !== 0) return resolve([]);
           /** @type {any} */
           let data;
           try { data = JSON.parse(stdout); } catch { return resolve([]); }
@@ -221,7 +230,7 @@ class Dashboards {
           }
           resolve(out);
         });
-        if (proc.stdin) proc.stdin.end(); // a program that reads stdin must see the end
+        if (proc.stdin) { proc.stdin.on('error', () => { /* it exited before reading */ }); proc.stdin.end(); } // a program that reads stdin must see the end
       } catch { resolve([]); }
     });
   }

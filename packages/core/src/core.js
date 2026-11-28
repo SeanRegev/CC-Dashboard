@@ -711,7 +711,12 @@ class Core extends EventEmitter {
     const resume = opts.resume && Boolean(transcript);
     const sl = this.statusLineLaunch(agent);
     const args = claudeArgs(agent, { resume, settingsPath: sl.settingsPath, prompt: resume ? '' : agent.prompt });
-    try { args.push(...this.loadout.launchArgs(agent)); } catch { /* a broken loadout never blocks a launch */ }
+    try {
+      // before the prompt, which stays the last argument
+      const extra = this.loadout.launchArgs(agent);
+      const at = !resume && agent.prompt ? args.length - 1 : args.length;
+      args.splice(at, 0, ...extra);
+    } catch { /* a broken loadout never blocks a launch */ }
     const now = Date.now();
     this.userStopped.delete(agent.id);
     this.update(agent.id, (s, rt) => ({
@@ -793,6 +798,8 @@ class Core extends EventEmitter {
       const agent = this.agents.get(id);
       if (agent) this.launch(agent, { resume: true });
     }
+    const gone = this.agents.get(id);
+    if (gone) try { this.loadout.onSpaceIdle(gone.spaceId); } catch { /* best effort */ }
   }
 
   agentsStop(params) {
@@ -842,6 +849,7 @@ class Core extends EventEmitter {
     try { this.activity.onRemove(agent.id); } catch { /* best effort */ }
     try { this.statusline.onRemove(agent.id); } catch { /* best effort */ }
     try { this.tasks.onAgentRemoved(agent.id); } catch { /* best effort */ }
+    try { this.loadout.onSpaceIdle(agent.spaceId); } catch { /* best effort */ }
     this.broadcast('agent.removed', { id: agent.id });
     for (const a of promoted) this.broadcast('agent.updated', { agent: a });
     return true;
@@ -973,6 +981,7 @@ class Core extends EventEmitter {
     try { this.tasks.shutdown(); } catch { /* best effort */ }
     try { this.review.shutdown(); } catch { /* best effort */ }
     try { this.worktrees.shutdown(); } catch { /* best effort */ }
+    try { this.loadout.dispose(); } catch { /* best effort */ }
     try { this.store.saveNow(); } catch { /* best effort */ }
     for (const [id, term] of this.terms) {
       this.userStopped.add(id);
