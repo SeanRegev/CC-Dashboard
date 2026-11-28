@@ -277,9 +277,11 @@ class Worktrees {
     const wt = agent.worktree;
     const file = p && typeof p.file === 'string' && p.file ? p.file : '';
     const base = await this.baseOf(agent);
-    const mb = await git(['merge-base', base, agent.branch], { cwd: wt });
-    if (mb.code !== 0) throw new RpcError(ERRORS.INTERNAL, `git merge-base failed: ${tail(mb.stderr)}`);
-    const from = mb.stdout.trim();
+    // Seen once with real Claude on Windows: merge-base gave nothing, so git diff got '' and the review failed.
+    // Ask again once; then diff against the base branch itself (same result while the base has not moved).
+    let mb = await git(['merge-base', base, agent.branch], { cwd: wt });
+    if (!diffFrom(mb, '')) mb = await git(['merge-base', base, agent.branch], { cwd: wt });
+    const from = diffFrom(mb, base);
     const tailArgs = file ? ['--', file] : [];
     // base...branch plus uncommitted changes of tracked files = the work tree against the merge base
     const [num, patch, st] = await Promise.all([
@@ -287,7 +289,7 @@ class Worktrees {
       git(['diff', '--no-color', from, ...tailArgs], { cwd: wt, timeout: 15000 }),
       git(['status', '--porcelain', '--untracked-files=all'], { cwd: wt }),
     ]);
-    if (num.code !== 0 && !patch.stdout) throw new RpcError(ERRORS.INTERNAL, `git diff failed: ${tail(num.stderr)}`);
+    if (num.code !== 0 && !patch.stdout) throw new RpcError(ERRORS.INTERNAL, `git diff ${from} failed: ${tail(num.stderr)}`);
     /** @type {Array<{file: string, added: number, removed: number}>} */
     const stat = lines(num.stdout).map((l) => {
       const [a, r, ...f] = l.split('\t');
@@ -403,4 +405,14 @@ class Worktrees {
 /** The "empty side" of a no-index diff: git understands /dev/null on every platform. */
 function os_null() { return '/dev/null'; }
 
-module.exports = { Worktrees };
+/**
+ * The revision a worktree diff starts from: the merge base git printed, else the fallback (the base branch).
+ * Never '' (git would answer "ambiguous argument ''").
+ * @param {{code: number, stdout: string}} mb a merge-base result @param {string} fallback
+ */
+function diffFrom(mb, fallback) {
+  const sha = mb && mb.code === 0 ? String(mb.stdout || '').trim().split(/\s+/)[0] || '' : '';
+  return /^[0-9a-f]{7,64}$/i.test(sha) ? sha : fallback;
+}
+
+module.exports = { Worktrees, diffFrom };

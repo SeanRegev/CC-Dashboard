@@ -202,3 +202,13 @@ test('an agent named like a Windows device (NUL) gets a worktree under a safe na
   assert.ok(fs.existsSync(path.join(repo, '.cc-dashboard', 'worktrees', 'nul-agent')));
   assert.ok(sh(repo, 'branch', '--list', 'cc/nul-agent').includes('cc/nul-agent'));
 });
+
+test('diffFrom: the merge base, else the base branch; never empty (seen once with real Claude on Windows)', () => {
+  const { diffFrom } = require('../../packages/core/src/orchestrate/worktree');
+  assert.equal(diffFrom({ code: 0, stdout: 'd6b721dacaeae23b32e9b6e6709bf56c9fc77f9b\n' }, 'main'), 'd6b721dacaeae23b32e9b6e6709bf56c9fc77f9b');
+  assert.equal(diffFrom({ code: 0, stdout: '' }, 'main'), 'main');
+  assert.equal(diffFrom({ code: 0, stdout: '  \r\n' }, 'main'), 'main');
+  assert.equal(diffFrom({ code: 128, stdout: '' }, 'main'), 'main');
+  assert.equal(diffFrom({ code: 0, stdout: 'fatal: something' }, 'main'), 'main');
+  assert.equal(diffFrom({ code: 0, stdout: '' }, ''), '');
+});
