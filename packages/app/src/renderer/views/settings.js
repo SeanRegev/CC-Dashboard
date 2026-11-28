@@ -9,6 +9,7 @@ import { openModal, segmented, closeModal } from '../dialogs.js';
 import { TERMINAL_FONT, setTerminalAppearance } from '../terminal.js';
 import { createRolePicker } from '../components/role-picker.js';
 import { roleOf, isMain } from '../roles.js';
+import { updateInfo } from '../components/update-banner.js';
 
 /**
  * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean}} UiSettings
@@ -151,7 +152,11 @@ export function openAppMenu(ctx, anchor) {
   const close = () => { menu.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('keydown', key, true); };
   /** @param {string} id @param {string} text @param {Node|string|null} right @param {() => void} fn */
   const item = (id, text, right, fn) => h('button', { type: 'button', class: 'menu-item', id, role: 'menuitem', onclick: () => { close(); fn(); } }, h('span', { class: 'grow' }, text), right);
+  const upd = updateInfo();
   const menu = h('div', { class: 'app-menu', id: 'app-menu', role: 'menu', style: { top: `${Math.round(r.bottom + 6)}px`, right: `${Math.max(8, Math.round(window.innerWidth - r.right))}px` } },
+    // M5 D: a newer release exists (the daily check; no download, the button opens the release page)
+    upd && upd.available && upd.enabled ? item('menu-update', `Version ${String(upd.latest.version).replace(/^v/, '')} is available`, h('span', { class: 'menu-new' }, 'Open'), () => { ctx.bridge.openRelease(); }) : null,
+    upd && upd.available && upd.enabled ? h('div', { class: 'menu-sep' }) : null,
     item('menu-settings', 'Settings…', h('span', { class: 'kbd' }, h('kbd', null, ctx.mod), h('kbd', null, ',')), () => openSettingsDialog(ctx)),
     h('div', { class: 'menu-sep' }),
     item('menu-quit-all', 'Quit and stop all agents', null, () => { confirmQuitAll(ctx); }));
@@ -166,9 +171,53 @@ export function openAppMenu(ctx, anchor) {
 
 /** The "⋯" button for the top bar. @param {import('../context.js').ViewContext} ctx */
 export function appMenuButton(ctx) {
-  const b = h('button', { class: 'icon-btn', id: 'btn-menu', title: 'Menu', 'aria-haspopup': 'menu' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, '⋯'));
+  const upd = updateInfo();
+  const news = Boolean(upd && upd.available && upd.enabled);
+  const b = h('button', { class: `icon-btn${news ? ' has-update' : ''}`, id: 'btn-menu', title: news ? `Menu (version ${String(upd.latest.version).replace(/^v/, '')} is available)` : 'Menu', 'aria-haspopup': 'menu' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, '⋯'));
   b.addEventListener('click', () => openAppMenu(ctx, b));
   return b;
+}
+
+// ---------- updates (M5 D) ----------
+
+/**
+ * Settings → Updates: the daily-check switch, "Check for updates", and the release button when a newer version exists.
+ * @param {import('../context.js').ViewContext} ctx
+ */
+function updatesSection(ctx) {
+  const b = /** @type {any} */ (ctx.bridge);
+  const status = h('div', { class: 'muted', id: 'set-update-status', role: 'status' });
+  const open = h('button', { type: 'button', class: 'btn primary small', id: 'set-open-release', hidden: true, onclick: () => { b.openRelease(); } }, 'See what is new');
+  const check = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn small', id: 'set-check-update' }, 'Check for updates'));
+  const auto = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'set-update-auto', checked: true }));
+  /** @param {any} u */
+  const show = (u) => {
+    if (!u) { status.textContent = ''; open.hidden = true; return; }
+    auto.checked = u.enabled !== false;
+    const latest = u.latest ? String(u.latest.version).replace(/^v/, '') : '';
+    if (u.checking) status.textContent = 'Checking…';
+    else if (u.available) status.textContent = `Version ${latest} is available (you have ${String(u.current).replace(/^v/, '')}).`;
+    else if (u.error && u.manual) status.textContent = 'Could not check for updates (offline?).';
+    else if (u.checkedAt) status.textContent = `You have the latest version (${String(u.current).replace(/^v/, '')}).`;
+    else status.textContent = '';
+    open.hidden = !u.available;
+    open.textContent = u.available ? `Open the page for version ${latest}` : 'See what is new';
+    check.disabled = Boolean(u.checking);
+  };
+  show(updateInfo());
+  if (typeof b.onUpdate === 'function') {
+    const off = b.onUpdate((/** @type {any} */ u) => { if (!status.isConnected) { if (typeof off === 'function') off(); return; } show(u); });
+  }
+  check.addEventListener('click', async () => {
+    check.disabled = true; status.textContent = 'Checking…';
+    try { const u = await b.checkForUpdates(); show({ ...u, manual: true }); } catch { status.textContent = 'Could not check for updates.'; check.disabled = false; }
+  });
+  auto.addEventListener('change', () => { Promise.resolve(b.setUpdateEnabled(auto.checked)).catch(() => {}); });
+  if (typeof b.getUpdate !== 'function') return h('section', { class: 'set-section', hidden: true });
+  return h('section', { class: 'set-section', id: 'set-updates' }, h('h3', { class: 'set-title' }, 'Updates'),
+    h('label', { class: 'check' }, auto, h('span', null, 'Check for updates once a day')),
+    h('div', { class: 'update-row' }, check, open, status),
+    h('div', { class: 'hint' }, 'It only looks; nothing is downloaded or installed. The button opens the release page in your browser.'));
 }
 
 // ---------- settings dialog ----------
@@ -235,6 +284,7 @@ export function openSettingsDialog(ctx) {
         preview),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Notifications'), notif,
         h('label', { class: 'check' }, sound, h('span', null, 'Play a sound with notifications'))),
+      updatesSection(ctx),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'About'),
         h('div', { class: 'about', id: 'set-about' },
           h('div', null, h('strong', null, 'CC-Dashboard'), h('span', { id: 'set-app-version' }, ''), st.version ? ` · core v${String(st.version).replace(/^v/, '')}` : ''),

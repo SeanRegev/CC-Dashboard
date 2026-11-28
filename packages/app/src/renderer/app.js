@@ -26,6 +26,7 @@ import { createTasksView } from './views/tasks.js';
 import { usageMeter, contextGauge, limitWarning } from './components/usage.js';
 import { formatCost } from './components/usage-logic.js';
 import { paneSubagentBar } from './components/subagent-cards.js';
+import { createUpdateBanner, initUpdates } from './components/update-banner.js'; // M5 D
 import { openSettingsDialog, openAgentEditDialog, applySettings, prepareNotification, appMenuButton } from './views/settings.js';
 
 /** @type {{platform:string, getConnection:() => Promise<{port:number, token:string}|null>, notify:(t:string, b:string, id?:string) => Promise<any>, pickFolder:() => Promise<string|null>, onSelectAgent:(fn:(id:string)=>void) => any}} */
@@ -512,6 +513,7 @@ function renderChrome() {
 
   S.layout.panes.forEach((id, i) => renderPaneChrome(i, id));
   renderBanner();
+  updateBanner.update(); // M5 D
   const cur = S.view !== 'terminals' ? viewInstance(S.view) : null;
   if (cur) cur.update();
 }
@@ -601,6 +603,10 @@ const ctx = {
   usage: () => S.usage,
   tasks: (spaceId) => [...S.tasks.values()].filter((t) => !spaceId || t.spaceId === spaceId),
 };
+
+// M5 D: core-version banner + update notice state
+const updateBanner = createUpdateBanner(ctx, document.body);
+initUpdates(bridge, scheduleRender);
 
 // M3 Activity UI: the drawer lives in the app grid, next to the main area.
 const activityDrawer = createActivityDrawer(ctx);

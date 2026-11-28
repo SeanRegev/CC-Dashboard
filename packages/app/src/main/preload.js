@@ -48,4 +48,21 @@ contextBridge.exposeInMainWorld('cc', {
   quitAll: () => ipcRenderer.invoke('cc:quitAll'),
   /** Library: move a skill's folder to the system trash. @param {string} skillMdPath */
   trashSkill: (skillMdPath) => ipcRenderer.invoke('cc:trashSkill', { path: String(skillMdPath || '') }),
+  // ---- M5 track D ----
+  /** Stop the (older) core and start this app's own. Resolves when the new one runs. */
+  restartCore: () => ipcRenderer.invoke('cc:restartCore'),
+  /** Update notice: status { enabled, current, latest, available, checkedAt, checking, error }. */
+  getUpdate: () => ipcRenderer.invoke('cc:update:get'),
+  /** Check GitHub now. */
+  checkForUpdates: () => ipcRenderer.invoke('cc:update:check'),
+  /** @param {boolean} enabled the daily check */
+  setUpdateEnabled: (enabled) => ipcRenderer.invoke('cc:update:set', { enabled: !!enabled }),
+  /** Open the release page that was found. */
+  openRelease: () => ipcRenderer.invoke('cc:update:open'),
+  /** @param {(status: any) => void} fn */
+  onUpdate: (fn) => {
+    const h = (/** @type {any} */ _e, /** @type {any} */ v) => fn(v);
+    ipcRenderer.on('cc:update', h);
+    return () => ipcRenderer.removeListener('cc:update', h);
+  },
 });

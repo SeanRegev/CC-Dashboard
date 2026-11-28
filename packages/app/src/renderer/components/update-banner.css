@@ -1,0 +1,9 @@
+/* Core-version banner (M5 D): floats under the top bar in every view, like the reconnect banner */
+.update-banner {
+  position: fixed; z-index: 40; top: 52px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(760px, calc(100vw - 32px));
+  padding: 9px 14px; border-radius: 10px; font-size: 12.5px; line-height: 1.4;
+  background: var(--banner-bg); color: var(--banner-text); border: 1px solid rgba(var(--needs-rgb), .45); box-shadow: var(--shadow-pop);
+}
+.update-banner .ub-text { flex: 1; min-width: 0; }
+.update-banner.newer { border-color: var(--line); background: var(--card); color: var(--text); }
