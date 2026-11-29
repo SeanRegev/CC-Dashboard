@@ -68,3 +68,49 @@ test('summaryLine', async () => {
   assert.equal(L.summaryLine([sub('a'), sub('b', { needsYou: true }), sub('c', { state: 'done' }), sub('d', { state: 'done' }), sub('e', { state: 'failed' })]), '2 running · 1 needs you · ✓ 2 done · ✗ 1 failed');
   assert.equal(L.summaryLine([]), '');
 });
+
+test('visibleSubagents: running, failed, stopped are shown; done only with "Show finished"', async () => {
+  const L = await load();
+  const subs = [sub('d1', { state: 'done', endedAt: 5000 }), sub('r1'), sub('f1', { state: 'failed', endedAt: 6000 }), sub('s1', { state: 'stopped', endedAt: 7000 })];
+  const a = L.visibleSubagents(subs);
+  assert.deepEqual(a.shown.map((s) => s.id), ['r1', 's1', 'f1']);
+  assert.deepEqual(a.done.map((s) => s.id), ['d1']);
+  assert.deepEqual(L.visibleSubagents(subs, true).shown.map((s) => s.id), ['r1', 's1', 'f1', 'd1']);
+  assert.deepEqual(L.visibleSubagents(undefined), { shown: [], done: [] });
+});
+
+test('subBoardColumn: needs you, working, done, stopped (failed and stopped)', async () => {
+  const L = await load();
+  assert.equal(L.subBoardColumn(sub('a', { needsYou: true })), 'needs');
+  assert.equal(L.subBoardColumn(sub('a')), 'working');
+  assert.equal(L.subBoardColumn(sub('a', { state: 'done' })), 'done');
+  assert.equal(L.subBoardColumn(sub('a', { state: 'failed' })), 'stopped');
+  assert.equal(L.subBoardColumn(sub('a', { state: 'stopped' })), 'stopped');
+});
+
+test('subUsage: tokens and an estimated context percentage; null without usage', async () => {
+  const L = await load();
+  assert.equal(L.subUsage(sub('a')), null);
+  const u = L.subUsage(sub('a', { usage: { total: 12345, context: 50000, model: 'claude-haiku-4-5' } }));
+  assert.equal(u.tokens, '12k');
+  assert.equal(u.pct, 25);
+  assert.equal(u.level, 'low');
+  assert.equal(L.subUsage(sub('a', { usage: { total: 1, context: 190000, model: 'x' } })).level, 'high');
+  assert.equal(L.subUsage(sub('a', { usage: { total: 1, context: 500000, model: 'opus[1m]' } })).pct, 50);
+  assert.equal(L.subUsage(sub('a', { usage: { total: 1, context: 900000, model: 'x' } })).pct, 100);
+});
+
+test('transcriptRow and mergeLines', async () => {
+  const L = await load();
+  assert.deepEqual(L.transcriptRow({ kind: 'tool', tool: 'Grep', detail: 'foo' }), { icon: '⚙', text: 'Grep foo', kind: 'tool' });
+  assert.equal(L.transcriptRow({ kind: 'tool_error', tool: 'Bash' }).text, 'Bash failed');
+  assert.equal(L.transcriptRow({ kind: 'text', text: 'hi  there' }).text, 'hi there');
+  const m = L.mergeLines([{ seq: 1 }, { seq: 2 }], [{ seq: 2 }, { seq: 3 }, { seq: 4 }], 3);
+  assert.deepEqual(m.map((l) => l.seq), [2, 3, 4]);
+});
+
+test('cardsKey changes with usage and lastText', async () => {
+  const L = await load();
+  assert.notEqual(L.cardsKey([sub('a')]), L.cardsKey([sub('a', { lastText: 'x' })]));
+  assert.notEqual(L.cardsKey([sub('a')]), L.cardsKey([sub('a', { usage: { total: 1, context: 2 } })]));
+});

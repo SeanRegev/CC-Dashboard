@@ -86,25 +86,25 @@ test('real core: subagent cards with title and model show in the sidebar, the gr
   const MODELS = [/Haiku 4\.5/, /Sonnet 4\.5/];
 
   /** Titles and models of the running cards under `scope`, in order. @param {string} scope */
-  const cards = (scope) => app.evaluate(`[...document.querySelectorAll(${q(`${scope} .sub-card.st-running`)})].map((c) => ({ id: c.dataset.sub, title: c.querySelector('.sub-card-title').textContent, model: (c.querySelector('.sub-card-model') || {}).textContent || '' }))`);
-  /** @param {string} scope */
+  const cards = (scope) => app.evaluate(`[...document.querySelectorAll(${q(scope.cards)})].map((c) => ({ id: c.dataset.sub, title: (c.querySelector(${q(scope.title)}) || {}).textContent, model: (c.querySelector(${q(scope.model)}) || {}).textContent || '' }))`);
+  /** @param {{cards: string, title: string, model: string}} scope */
   const check = async (scope) => {
-    await app.waitFor(`document.querySelectorAll(${q(`${scope} .sub-card.st-running .sub-card-model`)}).length === 2`, 30000);
+    await app.waitFor(`document.querySelectorAll(${q(`${scope.cards} ${scope.model}`)}).length === 2`, 30000);
     const list = await cards(scope);
     const by = new Map(list.map((/** @type {any} */ c) => [c.title, c.model]));
-    TITLES.forEach((title, i) => { assert.match(String(by.get(title)), MODELS[i], `${scope}: model of ${title}`); });
+    TITLES.forEach((title, i) => { assert.match(String(by.get(title)), MODELS[i], `${scope.cards}: model of ${title}`); });
     return list;
   };
 
   // grid tile row (the view we are in)
-  await check(`.tile[data-agent=${A}] .tile-subs`);
+  await check({ cards: `.tile.sub-tile.st-running[data-sub-agent=${A}]`, title: '.tile-name', model: '.sub-tile-model' });
   // sidebar child cards
-  const side = await check(`.sub-group[data-agent=${A}]`);
+  const side = await check({ cards: `.sub-group[data-agent=${A}] .sub-card.st-running`, title: '.sub-card-title', model: '.sub-card-model' });
   assert.equal(side.length, 2);
   // Terminals pane bar
   await app.click(`.agent-card[data-agent=${A}]`);
   await app.waitFor(`window.__cc.snapshot().view === 'terminals'`, 10000);
-  const pane = await check('.pane-sub');
+  const pane = await check({ cards: '.pane-sub .sub-card.st-running', title: '.sub-card-title', model: '.sub-card-model' });
 
   // a click opens the drawer filtered to that subagent
   const target = pane.find((/** @type {any} */ c) => c.title === 'Find token call sites');

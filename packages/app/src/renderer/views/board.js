@@ -11,14 +11,21 @@ import { roleBadge } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
 import { externalOfSpace, externalBoardColumn, externalBoardCard } from '../components/external.js';
+import { subagentBoardCard } from '../components/subagent-cards.js';
+import { visibleSubagents, subBoardColumn } from '../components/subagent-cards-logic.js';
 
 const FILTER_KEY = 'cc.board.filter';
+const FINISHED_KEY = 'cc.board.showFinishedSubagents';
+/** @returns {boolean} */
+function loadFinished() { try { return localStorage.getItem(FINISHED_KEY) === '1'; } catch { return false; } }
+
 /** @returns {'all'|'space'} */
 function loadFilter() { try { return localStorage.getItem(FILTER_KEY) === 'space' ? 'space' : 'all'; } catch { return 'all'; } }
 
 /** @param {import('../context.js').ViewContext} ctx @returns {import('../context.js').View} */
 export function createBoardView(ctx) {
   let filter = loadFilter();
+  let showFinished = loadFinished();
   const bar = h('div', { class: 'board-bar' });
   const cols = h('div', { class: 'board-cols' });
   const el = h('section', { class: 'view view-board', dataset: { view: 'board' } }, bar, cols);
@@ -27,6 +34,13 @@ export function createBoardView(ctx) {
   function setFilter(f) {
     filter = f;
     try { localStorage.setItem(FILTER_KEY, f); } catch { /* storage unavailable */ }
+    update();
+  }
+
+  /** @param {boolean} on */
+  function setShowFinished(on) {
+    showFinished = on;
+    try { localStorage.setItem(FINISHED_KEY, on ? '1' : '0'); } catch { /* storage unavailable */ }
     update();
   }
 
@@ -61,16 +75,31 @@ export function createBoardView(ctx) {
     /** @type {Record<string, any[]>} */
     const outBy = { needs: [], working: [], done: [], stopped: [] };
     for (const x of outside) outBy[externalBoardColumn(x.state)].push(x);
+    // M6: running / failed / stopped subagents are cards in their state's column, marked with the parent; done ones
+    // stay folded (the grid and the sidebar list them) unless "Show finished" is on.
+    /** @type {Record<string, any[]>} */
+    const subBy = { needs: [], working: [], done: [], stopped: [] };
+    let doneSubs = 0;
+    /** @param {string} agentId @param {string} parentName */
+    const addSubs = (agentId, parentName) => {
+      const v = visibleSubagents(ctx.subagents(agentId), showFinished);
+      doneSubs += v.done.length;
+      for (const s of v.shown) subBy[subBoardColumn(s)].push(subagentBoardCard(ctx, agentId, parentName, s));
+    };
+    for (const e of entries) addSubs(e.agent.id, e.agent.name);
+    for (const x of outside) addSubs(x.id, x.name);
+    const subCount = Object.values(subBy).reduce((n, l) => n + l.length, 0);
     mount(bar,
       h('span', { class: 'board-title' }, 'Board'),
       h('div', { class: 'seg-mini board-filter', role: 'group', 'aria-label': 'Which agents' },
         h('button', { class: filter === 'all' ? 'on' : '', type: 'button', id: 'board-all', 'aria-pressed': String(filter === 'all'), onclick: () => setFilter('all') }, 'All spaces'),
         h('button', { class: filter === 'space' ? 'on' : '', type: 'button', id: 'board-space', 'aria-pressed': String(filter === 'space'), title: space ? space.name : '', onclick: () => setFilter('space') }, space ? space.name : 'Current space')),
-      h('span', { class: 'board-count' }, `${entries.length} agent${entries.length === 1 ? '' : 's'}${outside.length ? ` · ${outside.length} outside` : ''}`));
+      doneSubs ? h('button', { class: `btn small board-finished${showFinished ? ' on' : ''}`, type: 'button', id: 'board-show-finished', 'aria-pressed': String(showFinished), title: 'Finished subagents are folded away; show them as cards', onclick: () => setShowFinished(!showFinished) }, showFinished ? 'Hide finished' : `Show finished (${doneSubs})`) : null,
+      h('span', { class: 'board-count' }, `${entries.length} agent${entries.length === 1 ? '' : 's'}${outside.length ? ` · ${outside.length} outside` : ''}${subCount ? ` · ${subCount} subagent${subCount === 1 ? '' : 's'}` : ''}`));
     mount(cols, ...BOARD_COLUMNS.map((c) => h('section', { class: `board-col col-${c.id}`, dataset: { col: c.id } },
-      h('header', { class: 'board-col-head' }, h('span', { class: 'bch-label' }, c.label), h('span', { class: 'bch-count' }, String(by[c.id].length + outBy[c.id].length))),
+      h('header', { class: 'board-col-head' }, h('span', { class: 'bch-label' }, c.label), h('span', { class: 'bch-count' }, String(by[c.id].length + outBy[c.id].length + subBy[c.id].length))),
       h('div', { class: 'board-col-body' },
-        by[c.id].length || outBy[c.id].length ? [by[c.id].map(card), outBy[c.id].map((x) => externalBoardCard(ctx, x))] : h('div', { class: 'board-col-empty' }, 'Nothing here')))));
+        by[c.id].length || outBy[c.id].length || subBy[c.id].length ? [by[c.id].map(card), outBy[c.id].map((x) => externalBoardCard(ctx, x)), subBy[c.id]] : h('div', { class: 'board-col-empty' }, 'Nothing here')))));
   }
 
   return { el, update, show: update };
