@@ -25,6 +25,7 @@
   --mark-ink: rgba(20, 19, 18, .78);
   --needs-text: #E9D2A6;
   --needs-ink: var(--needs); /* amber text on a needs-you tint */
+  --working-ink: var(--working); /* green text on a working tint */
   --danger: #E5786D;
   --danger-text: #F0968C;
   --banner-bg: #2A2420;
@@ -84,6 +85,7 @@
   --stopped: #8A8179;
   --needs-text: #7A4A06;
   --needs-ink: #7A4A06;
+  --working-ink: #226B30;
   --danger: #C23B30;
   --danger-text: #B02F25;
   --banner-bg: #FFF4DD;
@@ -133,6 +135,7 @@
     --stopped: #8A8179;
     --needs-text: #7A4A06;
     --needs-ink: #7A4A06;
+    --working-ink: #226B30;
     --danger: #C23B30;
     --danger-text: #B02F25;
     --banner-bg: #FFF4DD;
@@ -525,7 +528,7 @@ kbd {
 }
 .state-chip .dot { width: 6px; height: 6px; box-shadow: none; }
 .state-chip.st-needs_you { color: var(--needs-ink); background: rgba(var(--needs-rgb), .12); }
-.state-chip.st-working { color: var(--working); background: rgba(var(--working-rgb), .1); }
+.state-chip.st-working { color: var(--working-ink); background: rgba(var(--working-rgb), .1); }
 .state-chip.st-idle { color: var(--idle); background: rgba(var(--idle-rgb), .1); }
 .state-chip.st-starting { color: var(--starting); background: rgba(var(--starting-rgb), .1); }
 .state-chip.st-stopped, .state-chip.st-exited { color: var(--faint); }

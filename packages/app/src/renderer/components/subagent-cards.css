@@ -86,7 +86,7 @@
 .sub-tile { border-left: 3px solid var(--line); cursor: pointer; }
 .sub-tile.needs { border-color: rgba(var(--needs-rgb), .5); border-left-color: var(--needs); }
 .sub-tile.st-failed { border-left-color: var(--danger-text); }
-.sub-tile.st-done { opacity: .92; }
+/* a finished tile keeps full contrast (a .92 opacity put its muted text at 4.47:1 in the light theme); its state label and dot say it is done */
 .sub-tile-model { color: var(--muted); font-size: 11.5px; flex: none; }
 .sub-tile-state { color: var(--muted); font-size: 11.5px; padding-right: 6px; }
 .sub-tile-state.is-needs { color: var(--needs-ink); font-weight: 650; }
