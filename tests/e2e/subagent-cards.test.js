@@ -27,10 +27,15 @@ const OPENED = `window.__cc.activityFor() || window.__cc.snapshot().tabs.some((x
 const VIEW_KEYS = { grid: ['G', 'KeyG'], board: ['B', 'KeyB'], terminals: ['T', 'KeyT'] };
 // Closes what a click opened: the drawer and any subagent tab (the tab switches the window to Terminals), then goes back to `view`.
 const closeOpened = async (/** @type {string} [view] */ view) => {
-  await app.evaluate(`(() => { const c = document.querySelector('.act-close'); if (c && !document.getElementById('activity-drawer').hidden) c.click(); for (const x of document.querySelectorAll('.tab.sub-tab .tab-close')) x.click(); })()`);
-  // Wait until it really is closed: a fixed sleep was too short on slow CI runners, and the next test then read the
-  // previous drawer (drawerFor prefers the drawer).
-  await app.waitFor(`!window.__cc.activityFor() && !window.__cc.snapshot().tabs.some((x) => String(x).startsWith('sub:'))`);
+  // Close the drawer and every subagent tab, and keep closing until both really are gone: on slow CI runners one
+  // click could land on an element that a render had just replaced, and the next test then read a stale drawer.
+  await app.waitFor(`(() => {
+    const d = document.getElementById('activity-drawer');
+    const c = document.querySelector('.act-close');
+    if (c && d && !d.hidden) c.click();
+    for (const x of document.querySelectorAll('.tab.sub-tab .tab-close')) x.click();
+    return !window.__cc.activityFor() && !window.__cc.snapshot().tabs.some((x) => String(x).startsWith('sub:'));
+  })()`);
   if (view) { await app.press(VIEW_KEYS[view][0], { ctrl: true, shift: true, code: VIEW_KEYS[view][1] }); await app.waitFor(`window.__cc.snapshot().view === ${q(view)}`); }
 };
 const RA_SUB2 = 'a1f0c2e9d1b7a0002'; // refactor-auth: "Update middleware tests" (general-purpose, running, needs you)
