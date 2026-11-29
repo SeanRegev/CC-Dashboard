@@ -232,7 +232,7 @@ test('sidebar: All spaces groups every agent by space, needs-you first, and name
 
 test('an empty space shows "No agents in this space" with a New agent button (Remove asks first)', async () => {
   await app.click('.space[data-space="storefront"]');
-  await app.waitFor(`window.__cc.snapshot().view === 'grid' && document.querySelectorAll('.tile').length === 2`);
+  await app.waitFor(`window.__cc.snapshot().view === 'grid' && document.querySelectorAll('.tile:not(.sub-tile)').length === 2`);
   for (const id of ['landing-copy', 'perf-audit']) {
     await contextMenu(tileSel(id));
     await app.click('.ctx-item[data-action="remove"]');

@@ -193,7 +193,7 @@ export function subagentBoardCard(ctx, agentId, parentName, s) {
   const model = subModelLabel(s);
   const doing = subDoing(s);
   return h('button', {
-    class: `board-card sub-board-card st-${s.state}${s.needsYou ? ' needs' : ''}`, type: 'button', dataset: { sub: s.id, subAgent: agentId, state: s.state },
+    class: `sub-board-card st-${s.state}${s.needsYou ? ' needs' : ''}`, type: 'button', dataset: { sub: s.id, subAgent: agentId, state: s.state },
     'aria-label': `${cardLabel(s)}, subagent of ${parentName}`, title: `${subagentTitle(s)} · subagent of ${parentName}`,
     onclick: () => ctx.openSubagent(agentId, s.id),
   },

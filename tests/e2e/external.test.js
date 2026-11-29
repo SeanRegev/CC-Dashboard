@@ -37,7 +37,7 @@ test.after(async () => {
 test('Grid: outside sessions are view-only tiles after the space\'s agents', async () => {
   await app.click('.space[data-space="cc-dashboard"]');
   await app.waitFor(`window.__cc.snapshot().view === 'grid' && document.querySelectorAll('.ext-tile').length === 2`);
-  const order = await app.evaluate(`[...document.querySelectorAll('.grid-tiles > .tile')].map((t) => t.dataset.agent || t.dataset.ext)`);
+  const order = await app.evaluate(`[...document.querySelectorAll('.grid-tiles > .tile:not(.sub-tile)')].map((t) => t.dataset.agent || t.dataset.ext)`);
   const agents = await app.evaluate(`window.__cc.snapshot().agents.filter((id) => document.querySelector('.tile[data-agent="' + id + '"]'))`);
   assert.equal(order.length, agents.length + 2);
   assert.deepEqual(order.slice(-2), [VSC, CLI], 'working one first, both after every agent tile');
@@ -116,7 +116,7 @@ test('Board: outside sessions are cards in their state\'s column, with only Acti
   assert.deepEqual(c.buttons, ['Activity', 'Take over']);
   assert.equal(c.approval, false);
   // the counters include them
-  assert.equal(await app.evaluate(`document.querySelector('.col-working .bch-count').textContent`), String(1 + (await app.evaluate(`document.querySelectorAll('.col-working .board-card').length`))));
+  assert.equal(await app.evaluate(`document.querySelector('.col-working .bch-count').textContent`), String(1 + (await app.evaluate(`document.querySelectorAll('.col-working .board-card, .col-working .sub-board-card').length`))));
   await app.click('#board-space');
   await app.waitFor(`!document.querySelector('.ext-board-card[data-ext="${NOTE}"]')`);
   await app.click('#board-all');

@@ -103,6 +103,12 @@
 .sub-tile-foot .sub-usage { margin-left: 0; }
 .sub-tile-foot .sub-card-time { font-variant-numeric: tabular-nums; }
 
+.sub-board-card {
+  display: flex; flex-direction: column; gap: 5px; flex: none; min-width: 0; padding: 9px 10px; border-radius: 10px; cursor: pointer;
+  background: var(--card); border: 1px solid var(--line-soft);
+}
+.sub-board-card:hover { border-color: var(--line); background: var(--card-hi); }
+.sub-board-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sub-board-card { text-align: left; font: inherit; color: var(--text); width: 100%; box-sizing: border-box; border-left: 3px solid var(--line); }
 .sub-board-card.needs { border-left-color: var(--needs); background: rgba(var(--needs-rgb), .07); }
 .sub-board-card.st-failed { border-left-color: var(--danger-text); }
