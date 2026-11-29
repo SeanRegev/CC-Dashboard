@@ -306,7 +306,9 @@ restart. A log that grows past 2 MB is trimmed to its newest lines.
 Subagent tracking needs Claude Code 2.0.43 or newer. Subagents started by other subagents are shown flat, in the
 same list as the session's own subagents, not nested under their parent.
 
-![The cc-dashboard grid: subagent cards under each tile with title, model, current tool and time, one asking for permission, and the same cards under refactor-auth in the sidebar](docs/images/subagents.png)
+![The cc-dashboard grid: the subagents "Update middleware tests" (asking for permission) and "Map checkout fixtures" as full tiles next to their parents, each with its type, model, latest conversation lines, tokens and context; a "1 done" strip with Show finished on each parent](docs/images/subagents.png)
+
+![A subagent opened in its own tab: "Find token call sites", subagent of refactor-auth, showing its prompt, its Grep, Read and Glob calls with their results, its final answer, a "Run by refactor-auth, you can't type here" bar and its tokens and context](docs/images/subagent-view.png)
 
 ![The activity drawer open on the right with the session and its subagents listed](docs/images/activity.png)
 
