@@ -923,6 +923,7 @@ setInterval(scheduleRender, 20000);
   liveTerminals: () => [...S.views.keys()],
   /** M6 B: tab ids of the subagent views alive right now. */
   subViews: () => [...subViews.keys()],
+  openSubagent: (/** @type {string} */ a, /** @type {string} */ s) => ctx.openSubagent(a, s),
   /** How many times renderChrome ran (to catch render loops). */
   renders: () => renderCount,
   /** M3: what the activity drawer shows, and a way to open it for a session without a tile (tests). */

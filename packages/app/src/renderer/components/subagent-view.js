@@ -84,7 +84,7 @@ export function subagentFooter(ctx, agentId, subagentId) {
       h('span', { class: 'gauge-label' }, 'Context'), h('span', { class: 'gauge-pct gauge-text' }, `~${formatTokens(n.context)}`));
   return [
     h('span', { class: `state-chip st-${st}` }, h('span', { class: `dot st-${st}` }), stateWord(s)),
-    h('span', { class: 'foot-activity', title: activity }, activity),
+    h('span', { class: 'foot-activity sv-act', title: activity }, activity),
     h('span', { class: 'grow' }),
     gauge,
     h('span', { class: 'foot-item foot-total', title: `${n.total} tokens this subagent used (input + output + cache writes), not the context size` },
