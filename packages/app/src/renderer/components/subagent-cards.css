@@ -119,3 +119,9 @@
 .board-finished { margin-left: auto; }
 .board-finished + .board-count { margin-left: 0; }
 .board-finished.on { background: var(--tint-2); }
+
+/* buttons align their content to the start by default: make the card lines fill the card */
+.sub-card, .sub-board-card { align-items: stretch; }
+.sub-tile .tile-head { flex-wrap: nowrap; }
+.sub-tile .tile-name { flex: 0 1 auto; }
+.sub-tile-state { flex: none; }

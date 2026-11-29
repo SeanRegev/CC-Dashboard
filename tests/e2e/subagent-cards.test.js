@@ -304,6 +304,8 @@ for (const theme of ['dark', 'light']) {
       await app.evaluate(`document.querySelector('.sub-done-toggle') && document.querySelector('.sub-done-toggle').getAttribute('aria-expanded') === 'false' && document.querySelector('.sub-done-toggle').click()`);
       await app.evaluate(`(() => { const b = document.querySelector('.sub-show-finished[aria-pressed="false"], #board-show-finished[aria-pressed="false"]'); if (b) b.click(); })()`);
       await sleep(400);
+      fs.mkdirSync(path.join(__dirname, '..', '..', 'test-results'), { recursive: true });
+      await app.screenshot(path.join(__dirname, '..', '..', 'test-results', `m6c-${theme}-${view}.png`));
       /** @type {Array<{text:string, cls:string, ratio:number}>} */
       const rows = await app.evaluate(AUDIT);
       assert.ok(rows.length > 10, 'the audit saw the cards');
