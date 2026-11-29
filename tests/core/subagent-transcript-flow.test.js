@@ -2,7 +2,7 @@
 // M6 track A, end to end: a real core, fake Claude writes each subagent's transcript file (subagents:<n>).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { startCore, waitFor } = require('./helpers');
+const { startCore, waitFor, tempHome, rmrf } = require('./helpers');
 
 const transcript = (core, agentId, subagentId, extra = {}) => core.client.call('subagents.transcript', { agentId, subagentId, ...extra });
 
@@ -65,26 +65,32 @@ test('background subagents: lines arrive live while they run (subagent.output), 
   const running = await core.client.call('subagents.list', { agentId: agent.id });
   assert.ok(running.some((s) => s.state === 'running'), 'still running when the first lines arrive');
   const id = running[0].id;
+  await waitFor(async () => (await transcript(core, agent.id, id)).lines.length >= 2, { what: 'prompt and ls call' });
   const live = await transcript(core, agent.id, id);
   assert.deepEqual(live.lines.map((l) => l.kind), ['prompt', 'tool']);
+  assert.equal((await core.client.call('subagents.list', { agentId: agent.id })).find((x) => x.id === id).state, 'running');
   await core.waitStatus(agent.id, (x) => x.state === 'idle' && x.counts.turns >= 3, 'all done', 30000);
   await waitFor(async () => (await transcript(core, agent.id, id)).lines.length === 6, { what: 'full transcript' });
   assert.deepEqual(out.filter((e) => e.subagentId === id).flatMap((e) => e.lines.map((l) => l.seq)), [1, 2, 3, 4, 5, 6]);
   await waitFor(() => updated.some((s) => s.id === id && s.usage && s.lastText === 'Done: Count files here. Found a.txt.'), { what: 'subagent.updated with usage' });
 });
 
-test('after a core restart a finished subagent still pages from its file', async (t) => {
-  const core = await startCore();
-  t.after(() => core.dispose());
+test('after a core restart a finished subagent still pages from its file, with its usage', async (t) => {
+  const home = tempHome();
+  let core = await startCore({ home });
+  t.after(async () => { await core.dispose(); rmrf(home); });
   const space = await core.space();
   const agent = await core.client.call('agents.create', { spaceId: space.id, name: 'rs', prompt: 'subagents:1' });
   await core.waitStatus(agent.id, (x) => x.state === 'idle' && x.counts.turns === 1, 'turn done', 20000);
   const [sub] = await core.client.call('subagents.list', { agentId: agent.id });
   await waitFor(async () => (await core.client.call('subagents.list', { agentId: agent.id }))[0].usage, { what: 'usage', timeout: 15000 });
-  const before = await transcript(core, agent.id, sub.id);
-  assert.equal(before.lines.length, 6);
-  // the feed is forgotten (as after a restart): the file is found again from the session transcript's folder
-  core.core.activity.feeds.clear();
-  const again = await transcript(core, agent.id, sub.id, { limit: 3 });
-  assert.deepEqual(again.lines.map((l) => l.seq), [4, 5, 6]);
+  await new Promise((r) => setTimeout(r, 300)); // subagents.json is written with the usage
+  await core.stop();
+  core = await startCore({ home });
+  const [again] = await core.client.call('subagents.list', { agentId: agent.id });
+  assert.equal(again.usage.model, 'claude-haiku-4-5-20251001', 'usage survives a restart');
+  assert.equal(again.lastText, 'Done: Count files here. Found a.txt.');
+  const page = await transcript(core, agent.id, sub.id, { limit: 3 });
+  assert.deepEqual(page.lines.map((l) => l.seq), [4, 5, 6]);
+  assert.equal(page.more, true);
 });
