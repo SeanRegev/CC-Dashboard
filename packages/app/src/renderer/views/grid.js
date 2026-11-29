@@ -16,7 +16,8 @@ import { gaugeData } from '../components/usage.js';
 import { roleBadge, roleOf } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
-import { renderGridSubagents } from '../components/subagent-cards.js';
+import { renderGridFold, createSubagentTiles, isShowFinished } from '../components/subagent-cards.js';
+import { visibleSubagents } from '../components/subagent-cards-logic.js';
 import { gitBadge, taskTag } from '../components/task-badges.js';
 import { branchBadge } from '../components/task-logic.js';
 import { createExternalTiles, externalOfSpace } from '../components/external.js';
@@ -55,8 +56,6 @@ const SNAPSHOT_LINES = 60;
 export function createGridView(ctx) {
   /** @type {Map<string, Tile>} */
   const tiles = new Map();
-  /** @type {string[]} */
-  let order = [];
   let shown = false;
   /** @type {string|null} */
   let expandedId = null;
@@ -71,6 +70,9 @@ export function createGridView(ctx) {
   const bar = h('div', { class: 'grid-bar' }, title, count, h('span', { class: 'grow' }), backBtn, newBtn);
   const tilesEl = h('div', { class: 'grid-tiles' });
   const outsideTiles = createExternalTiles(ctx); // M3 Outside UI: view-only tiles after the agents
+  const subTiles = createSubagentTiles(ctx); // M6: running / failed / stopped subagents, right after their parent's tile
+  /** The fold strips (done count, "Show finished") of outside tiles, which the grid adds itself. @type {Map<string, HTMLElement>} */
+  const outsideFold = new Map();
   const scroll = h('div', { class: 'grid-scroll', tabindex: '-1' }, tilesEl);
   const empty = h('div', { class: 'grid-empty', hidden: true },
     h('div', { class: 'empty-icon' }, icon('terminal')),
@@ -224,7 +226,7 @@ export function createGridView(ctx) {
     t.gaugeBar.className = `gauge-bar lvl-${g.level}`;
     t.gaugePct.textContent = g.text;
     if (t.gaugePct.parentElement) t.gaugePct.parentElement.title = g.title;
-    renderGridSubagents(ctx, t.subsSlot, t.id); // M4 subagent cards (replaces the M3 chip strip)
+    renderGridFold(ctx, t.subsSlot, t.id); // M6: "✓ N done" + "Show finished" (the subagents are tiles after this one)
   }
 
   /** M5: the branch badge and the task's ◆ + title, re-drawn only when they change. @param {Tile} t @param {{status:any}} e */
@@ -317,22 +319,52 @@ export function createGridView(ctx) {
       fillTile(t, e);
       if (t.live && t.live.disposed) { t.live = null; syncLive(t); }
     }
-    if (ids.join('\0') !== order.join('\0')) {
-      order = ids;
-      // Move only what is out of place; a node that is moved loses the keyboard focus, so give it back.
-      const active = /** @type {HTMLElement|null} */ (document.activeElement);
-      const keep = active && tilesEl.contains(active) ? active : null;
-      ids.forEach((id, i) => {
-        const node = /** @type {Tile} */ (tiles.get(id)).root;
-        if (tilesEl.children[i] !== node) tilesEl.insertBefore(node, tilesEl.children[i] || null);
-      });
-      if (keep && keep.isConnected && document.activeElement !== keep) keep.focus({ preventScroll: true });
-    }
     // M3 Outside UI: this space's outside sessions are tiles too (they count for the 4-visible / scroll rules)
     const outside = S.currentSpace ? externalOfSpace(S.external, S.spaces, S.currentSpace) : [];
     outsideTiles.sync(tilesEl, outside);
+    // M6: running / failed / stopped subagents are tiles right after their parent (finished ones fold into "✓ N done"
+    // on the parent's tile unless "Show finished" is on); outside sessions get the same.
+    /** @type {Array<{agentId:string, parentName:string, sub:any}>} */
+    const subItems = [];
+    /** @param {string} agentId @param {string} parentName */
+    const subsOf = (agentId, parentName) => visibleSubagents(ctx.subagents(agentId), isShowFinished(agentId)).shown.map((sub) => ({ agentId, parentName, sub }));
+    const perParent = new Map();
+    for (const e of list) perParent.set(e.agent.id, subsOf(e.agent.id, e.agent.name));
+    for (const x of outside) perParent.set(x.id, subsOf(x.id, x.name));
+    for (const items of perParent.values()) subItems.push(...items);
+    const subRoots = subTiles.sync(subItems);
+    // fold strips of outside tiles (the agents' tiles have their own slot)
+    for (const id of [...outsideFold.keys()]) if (!outside.some((x) => x.id === id)) outsideFold.delete(id);
+    for (const x of outside) {
+      const root = outsideTiles.tile(x.id);
+      if (!root) continue;
+      let slot = outsideFold.get(x.id);
+      if (!slot || !slot.isConnected) {
+        slot = h('div', { class: 'tile-subs', hidden: true });
+        outsideFold.set(x.id, slot);
+        const head = root.querySelector('.tile-head');
+        if (head) head.after(slot); else root.prepend(slot);
+      }
+      renderGridFold(ctx, slot, x.id);
+    }
+    /** @type {HTMLElement[]} */
+    const want = [];
+    for (const e of list) {
+      want.push(/** @type {Tile} */ (tiles.get(e.agent.id)).root);
+      for (const i of perParent.get(e.agent.id) || []) { const n = subRoots.get(`${i.agentId}/${i.sub.id}`); if (n) want.push(n); }
+    }
+    for (const x of outside) {
+      const root = outsideTiles.tile(x.id);
+      if (root) want.push(/** @type {HTMLElement} */ (root));
+      for (const i of perParent.get(x.id) || []) { const n = subRoots.get(`${i.agentId}/${i.sub.id}`); if (n) want.push(n); }
+    }
+    // Move only what is out of place; a node that is moved loses the keyboard focus, so give it back.
+    const active = /** @type {HTMLElement|null} */ (document.activeElement);
+    const keep = active && tilesEl.contains(active) ? active : null;
+    want.forEach((node, i) => { if (tilesEl.children[i] !== node) tilesEl.insertBefore(node, tilesEl.children[i] || null); });
+    if (keep && keep.isConnected && document.activeElement !== keep) keep.focus({ preventScroll: true });
     title.textContent = space ? space.name : 'No space';
-    count.textContent = (ids.length ? `${ids.length} agent${ids.length === 1 ? '' : 's'}` : '') + (outside.length ? `${ids.length ? ' · ' : ''}${outside.length} outside` : '');
+    count.textContent = (ids.length ? `${ids.length} agent${ids.length === 1 ? '' : 's'}` : '') + (outside.length ? `${ids.length ? ' · ' : ''}${outside.length} outside` : '') + (subRoots.size ? ` · ${subRoots.size} subagent${subRoots.size === 1 ? '' : 's'}` : '');
     const none = !ids.length && !outside.length;
     empty.hidden = !none;
     scroll.hidden = none;

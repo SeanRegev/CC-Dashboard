@@ -35,8 +35,6 @@
 }
 .tile-subs[hidden] { display: none; }
 .sub-row { display: flex; align-items: stretch; gap: 5px; min-width: 0; }
-.sub-row.in-grid .sub-card { flex: 0 0 auto; width: 190px; }
-.sub-row.in-grid .sub-pill { align-self: center; }
 
 /* ---------- Terminals pane: a single line under the pane header ---------- */
 .pane-sub:empty { display: none; }
@@ -65,3 +63,53 @@
   font: inherit; font-size: 11px; text-align: left; cursor: pointer;
 }
 .sub-done-toggle:hover { background: var(--tint-1); }
+
+/* ---------- M6: agent-style cards (sidebar), subagent tiles (grid), board cards ---------- */
+.sub-card.full { gap: 3px; padding: 7px 9px; border-radius: 10px; font-size: 12px; }
+.sub-card.full .sub-card-top { gap: 7px; }
+.sub-card.full .sub-card-meta { padding-left: 0; gap: 6px; flex-wrap: wrap; overflow: visible; white-space: normal; }
+.sub-card.full .sub-card-time { margin-left: auto; color: var(--faint); font-size: 11px; }
+.sub-card.full .sub-card-tool { flex: none; max-width: 100%; display: block; font-size: 11px; }
+.sub-card-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11.5px; }
+.sub-card.needs .sub-card-text { color: var(--needs-text); }
+.sub-type { height: 17px; }
+.dot.sub-failed { background: var(--danger-text); box-shadow: none; }
+.sub-usage { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sub-usage .gauge-bar { width: 38px; }
+.sub-card.full .sub-card-model { color: var(--muted); }
+
+/* the strip under an agent tile's header: "✓ N done" and "Show finished" */
+.tile-subs { flex: none; display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-bottom: 1px solid var(--line-soft); background: var(--tint-1); }
+.tile-subs[hidden] { display: none; }
+.sub-pill[aria-pressed="true"] { background: var(--tint-2); border-color: var(--line); }
+
+.sub-tile { border-left: 3px solid var(--line); cursor: pointer; }
+.sub-tile.needs { border-color: rgba(var(--needs-rgb), .5); border-left-color: var(--needs); }
+.sub-tile.st-failed { border-left-color: var(--danger-text); }
+.sub-tile.st-done { opacity: .92; }
+.sub-tile-model { color: var(--muted); font-size: 11.5px; flex: none; }
+.sub-tile-state { color: var(--muted); font-size: 11.5px; padding-right: 6px; }
+.sub-tile-state.is-needs { color: var(--needs-ink); font-weight: 650; }
+.sub-tile-of { flex: none; padding: 3px 11px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-tile-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 6px 10px; list-style: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; font: 12px/1.35 var(--mono); }
+.sub-line { display: flex; gap: 6px; min-width: 0; color: var(--muted); }
+.sub-line-icon { flex: none; width: 1.2em; text-align: center; }
+.sub-line-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-line.k-text .sub-line-text { color: var(--text); font-family: var(--ui); }
+.sub-line.k-prompt .sub-line-text { color: var(--faint); }
+.sub-line.k-error { color: var(--danger-text); }
+.sub-line.empty { color: var(--faint); font-family: var(--ui); }
+.sub-tile-foot .sub-tile-tool { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
+.sub-tile-foot .sub-usage { margin-left: 0; }
+.sub-tile-foot .sub-card-time { font-variant-numeric: tabular-nums; }
+
+.sub-board-card { text-align: left; font: inherit; color: var(--text); width: 100%; box-sizing: border-box; border-left: 3px solid var(--line); }
+.sub-board-card.needs { border-left-color: var(--needs); background: rgba(var(--needs-rgb), .07); }
+.sub-board-card.st-failed { border-left-color: var(--danger-text); }
+.sub-board-card .bc-activity.is-needs { color: var(--needs-text); }
+.sub-board-card .bc-foot .sub-usage { margin-left: 0; }
+.sub-board-card .bc-top .sub-card-time { color: var(--faint); font-size: 11px; }
+.sub-of { color: var(--muted); }
+.board-finished { margin-left: auto; }
+.board-finished + .board-count { margin-left: 0; }
+.board-finished.on { background: var(--tint-2); }

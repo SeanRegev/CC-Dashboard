@@ -506,10 +506,8 @@ export function createExternalTiles(ctx) {
         fill(t, x);
         drawFeed(t, x.id);
       }
-      // After the agents' tiles (grid.js keeps those first), in order.
-      const own = list.map((x) => /** @type {ExtTile} */ (tiles.get(x.id)).root);
-      const first = container.children.length - own.filter((n) => n.parentElement === container).length;
-      own.forEach((node, i) => { if (container.children[first + i] !== node) container.append(node); });
+      // New tiles go to the end; grid.js places every tile (agents, outside sessions and the subagent tiles after each parent).
+      for (const x of list) { const root = /** @type {ExtTile} */ (tiles.get(x.id)).root; if (root.parentElement !== container) container.append(root); }
     },
     /** @param {string} id */
     tile(id) { return tiles.get(id) ? tiles.get(id)?.root : undefined; },
