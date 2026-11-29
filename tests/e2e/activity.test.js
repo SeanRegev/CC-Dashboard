@@ -180,11 +180,14 @@ test('grid: running subagents are tiles after their parent, a done count on the 
   assert.equal(await count(`.tile.sub-tile.st-failed[data-sub-agent="fix-flaky-tests"]`), 1, 'a failed subagent keeps its tile');
   // an agent with no done subagents has no strip
   assert.equal(await app.evaluate(`document.querySelector('.tile[data-agent="docs-pass"] .tile-subs').hidden`), true);
-  // click: opens that subagent (the drawer until the subagent tab lands)
+  // click: opens that subagent like an agent (M6 B: its tab, read-only conversation), not the drawer
   await app.click(sub);
-  await app.waitFor(`!document.getElementById('activity-drawer').hidden`);
-  assert.deepEqual(await drawerFor(), { agentId: 'refactor-auth', subagentId: RA_SUB2 });
-  assert.equal((await app.evaluate('window.__cc.snapshot()')).view, 'grid');
+  await app.waitFor(`document.querySelector('.tab.sub-tab[data-subagent="${RA_SUB2}"].active') && document.querySelector('.subagent-view')`);
+  assert.equal(await app.evaluate(`document.getElementById('activity-drawer').hidden`), true, 'the drawer stays closed');
+  assert.equal((await app.evaluate('window.__cc.snapshot()')).view, 'terminals');
+  await app.evaluate(`document.querySelector('.tab.sub-tab[data-subagent="${RA_SUB2}"] .tab-close').click()`);
+  await app.press('g', { ctrl: true, shift: true });
+  await app.waitFor(`window.__cc.snapshot().view === 'grid'`);
 });
 
 test('a subagent that starts or ends gets a tile, or folds away, at once', async () => {
