@@ -21,7 +21,23 @@ let app;
 const q = (/** @type {string} */ sel) => JSON.stringify(sel);
 const text = (/** @type {string} */ sel) => app.evaluate(`(document.querySelector(${q(sel)}) || {}).textContent || ''`);
 const count = (/** @type {string} */ sel) => app.evaluate(`document.querySelectorAll(${q(sel)}).length`);
-const drawerFor = () => app.evaluate('window.__cc.activityFor()');
+// ctx.openSubagent opens a "sub:<agent>/<sub>" tab (drawer only for a subagent not listed yet): accept either.
+const drawerFor = () => app.evaluate(`(() => { const a = window.__cc.activityFor(); if (a) return a; const t = window.__cc.snapshot().tabs.filter((x) => String(x).startsWith('sub:')).pop(); if (!t) return null; const [agentId, subagentId] = String(t).slice(4).split('/'); return { agentId, subagentId }; })()`);
+const OPENED = `window.__cc.activityFor() || window.__cc.snapshot().tabs.some((x) => String(x).startsWith('sub:'))`;
+const VIEW_KEYS = { grid: ['G', 'KeyG'], board: ['B', 'KeyB'], terminals: ['T', 'KeyT'] };
+// Closes what a click opened: the drawer and any subagent tab (the tab switches the window to Terminals), then goes back to `view`.
+const closeOpened = async (/** @type {string} [view] */ view) => {
+  // Close the drawer and every subagent tab, and keep closing until both really are gone: on slow CI runners one
+  // click could land on an element that a render had just replaced, and the next test then read a stale drawer.
+  await app.waitFor(`(() => {
+    const d = document.getElementById('activity-drawer');
+    const c = document.querySelector('.act-close');
+    if (c && d && !d.hidden) c.click();
+    for (const x of document.querySelectorAll('.tab.sub-tab .tab-close')) x.click();
+    return !window.__cc.activityFor() && !window.__cc.snapshot().tabs.some((x) => String(x).startsWith('sub:'));
+  })()`);
+  if (view) { await app.press(VIEW_KEYS[view][0], { ctrl: true, shift: true, code: VIEW_KEYS[view][1] }); await app.waitFor(`window.__cc.snapshot().view === ${q(view)}`); }
+};
 const RA_SUB2 = 'a1f0c2e9d1b7a0002'; // refactor-auth: "Update middleware tests" (general-purpose, running, needs you)
 const FF = 'fix-flaky-tests'; // "Map checkout fixtures" (Explore, running), "Plan the retry fix" (Plan, done), one failed
 const FF_SUB1 = 'b2e1d3f0c2a8b0001';
@@ -37,7 +53,7 @@ const AUDIT = `(() => {
   const seen = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!el || seen.has(el) || !n.textContent.trim() || !el.closest('.sub-card, .sub-group, .sub-pill, .sub-done-toggle')) continue;
+    if (!el || seen.has(el) || !n.textContent.trim() || !el.closest('.sub-card, .sub-group, .sub-pill, .sub-done-toggle, .sub-tile, .sub-board-card, .tile-subs')) continue;
     seen.add(el);
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
@@ -88,7 +104,7 @@ test('sidebar: "✓ N done" expands and folds; the group collapses; both are rem
   await app.waitFor(`document.querySelectorAll(${q(`${group} .sub-card`)}).length === 2`);
   assert.equal(await text(`${group} .sub-done-toggle`), '▾ ✓ 1 done');
   assert.match(await text(`${group} .sub-card.st-done .sub-card-title`), /Find token call sites/);
-  assert.equal(await app.evaluate(`document.querySelector(${q(`${group} .sub-card.st-done .sub-card-state`)}).textContent`), '✓');
+  assert.equal(await count(`${group} .sub-card.st-done .dot.st-idle`), 1, 'a done subagent has the dot of an idle agent');
   await app.click(`${group} .sub-done-toggle`);
   await app.waitFor(`document.querySelectorAll(${q(`${group} .sub-card`)}).length === 1`);
 
@@ -109,13 +125,11 @@ test('sidebar: "✓ N done" expands and folds; the group collapses; both are rem
   assert.equal(await count(`${group} .sub-card`), 1);
 });
 
-test('clicking a sidebar card opens the drawer on that subagent, not the agent', async () => {
+test('clicking a sidebar card opens that subagent (ctx.openSubagent), not the agent', async () => {
   await app.click(`.sub-group[data-agent="refactor-auth"] .sub-card`);
-  await app.waitFor(`!document.getElementById('activity-drawer').hidden`);
+  await app.waitFor(OPENED);
   assert.deepEqual(await drawerFor(), { agentId: 'refactor-auth', subagentId: RA_SUB2 });
-  await app.waitFor(`document.querySelector('#activity-drawer .act-item.on[data-filter="${RA_SUB2}"]')`);
-  await app.evaluate(`document.querySelector('.act-close').click()`);
-  await app.waitFor(`document.getElementById('activity-drawer').hidden`);
+  await closeOpened();
 });
 
 test('cards are real buttons with a readable label, reachable by keyboard', async () => {
@@ -126,60 +140,137 @@ test('cards are real buttons with a readable label, reachable by keyboard', asyn
   await app.evaluate(`document.querySelector(${q(sel)}).focus()`);
   assert.equal(await app.evaluate(`document.activeElement.className.includes('sub-card')`), true);
   await app.press('Enter');
-  await app.waitFor(`!document.getElementById('activity-drawer').hidden`);
+  await app.waitFor(OPENED);
   assert.deepEqual(await drawerFor(), { agentId: 'refactor-auth', subagentId: RA_SUB2 });
-  await app.evaluate(`document.querySelector('.act-close').click()`);
-  await app.waitFor(`document.getElementById('activity-drawer').hidden`);
+  await closeOpened();
 });
 
-test('grid: a row of cards under the tile header; fits 1024x768; done folded; click opens the drawer', async () => {
+test('sidebar card: type badge, tokens and a context bar, last reply line, dot like an agent', async () => {
+  const card = `.sub-group[data-agent="${FF}"] .sub-card.st-running`;
+  assert.equal(await count(`${card} .role-badge.sub-type`), 1);
+  assert.match(await text(`${card} .role-badge.sub-type`), /Explore/);
+  assert.match(await text(`${card} .sub-tokens`), /\d.* tok/);
+  assert.equal(await count(`${card} .sub-usage .gauge-bar`), 1);
+  assert.equal(await count(`${card} .dot.st-working`), 1);
+  assert.ok((await text(`${card} .sub-card-text`)).length > 3, 'the last reply shows as the activity line');
+});
+
+const FFSEL = `.tile[data-agent="${FF}"]`;
+const SUBTILE = `.tile.sub-tile[data-sub="${FF_SUB1}"]`;
+
+test('grid: running and failed subagents are full tiles right after their parent; done are folded', async () => {
   await app.press('G', { ctrl: true, shift: true, code: 'KeyG' });
-  const tile = `.tile[data-agent="${FF}"]`;
-  await app.waitFor(`document.querySelector(${q(`${tile} .tile-subs .sub-card`)})`);
-  assert.equal(await app.evaluate(`document.querySelector(${q(`${tile} .tile-subs`)}).previousElementSibling.className`), 'tile-head', 'right under the header');
-  assert.equal(await count(`${tile} .sub-card.st-running`), 1);
-  assert.equal(await count(`${tile} .sub-card.st-failed`), 1);
-  assert.equal(await text(`${tile} .sub-pill.done`), '✓ 1 done');
-  assert.equal(await text(`${tile} .sub-card.st-running .sub-card-model`), 'Haiku 4.5');
-  assert.equal(await count(`${tile} .sub-chip`), 0, 'the M3 chips are gone');
-  assert.equal(await app.evaluate(`document.querySelector('.tile[data-agent="docs-pass"] .tile-subs').hidden`), true, 'no subagents, no row');
-  // 1024x768: no horizontal page overflow, the row stays inside its tile and the tiles keep a usable terminal height
+  await app.waitFor(`document.querySelector(${q(SUBTILE)})`);
+  const order = await app.evaluate(`[...document.querySelectorAll('.grid-tiles > .tile')].map((t) => t.dataset.agent || (t.dataset.sub ? 'sub:' + t.dataset.sub : 'ext'))`);
+  const i = order.indexOf(FF);
+  assert.ok(i >= 0);
+  assert.equal(order[i + 1], `sub:${FF_SUB1}`, 'right after the parent');
+  assert.equal(await count(`.tile.sub-tile[data-sub-agent="${FF}"]`), 2, 'running + failed; the done one is folded');
+  assert.equal(await count(`.tile.sub-tile.st-failed`), 1);
+  assert.equal(await count(`.tile.sub-tile.st-done`), 0);
+  // looks like an agent tile
+  assert.match(await text(`${SUBTILE} .tile-head .role-badge`), /Explore/);
+  assert.match(await text(`${SUBTILE} .tile-name`), /Map checkout fixtures/);
+  assert.equal(await text(`${SUBTILE} .sub-tile-model`), 'Haiku 4.5');
+  assert.match(await text(`${SUBTILE} .sub-tile-of`), /subagent of fix-flaky-tests/);
+  assert.equal(await count(`${SUBTILE} .tile-foot .sub-usage .gauge-bar`), 1);
+  await app.waitFor(`document.querySelectorAll(${q(`${SUBTILE} .sub-line`)}).length >= 4`, 8000);
+  assert.ok((await count(`${SUBTILE} .sub-line`)) <= 8, 'at most the last eight lines');
+  assert.equal(await app.evaluate(`document.querySelector(${q(SUBTILE)}).getAttribute('role')`), 'button');
+  assert.match(await app.evaluate(`document.querySelector(${q(SUBTILE)}).getAttribute('aria-label')`), /subagent of fix-flaky-tests/);
+  // the parent shows the fold, the strip sits under the header
+  assert.equal(await text(`${FFSEL} .tile-subs .sub-pill.done`), '✓ 1 done');
+  assert.equal(await app.evaluate(`document.querySelector(${q(`${FFSEL} .tile-subs`)}).previousElementSibling.className`), 'tile-head');
+  assert.equal(await count(`${FFSEL} .sub-card`), 0, 'the M4 small cards are gone');
+  assert.equal(await app.evaluate(`document.querySelector('.tile[data-agent="docs-pass"] .tile-subs').hidden`), true, 'no done subagents, no strip');
+});
+
+test('grid: 1024x768 stays usable (no page overflow, subagent tiles are tile-sized and the grid scrolls)', async () => {
   const fit = await app.evaluate(`(() => {
-    const t = document.querySelector(${q(tile)}); const r = document.querySelector(${q(`${tile} .tile-subs`)}); const tr = t.getBoundingClientRect(); const rr = r.getBoundingClientRect();
-    const tiles = [...document.querySelectorAll('.tile')].filter((x) => x.offsetParent);
-    return { pageOverflow: document.documentElement.scrollWidth > innerWidth, rowInside: rr.left >= tr.left - 1 && rr.right <= tr.right + 1, rowH: Math.round(rr.height), termH: Math.round(t.querySelector('.tile-term').getBoundingClientRect().height), tiles: tiles.length, w: innerWidth, h: innerHeight };
+    const sc = document.querySelector('.grid-scroll'); const t = document.querySelector(${q(SUBTILE)}); const r = t.getBoundingClientRect(); const p = document.querySelector(${q(FFSEL)}).getBoundingClientRect();
+    return { pageOverflow: document.documentElement.scrollWidth > innerWidth, sameSize: Math.abs(r.height - p.height) < 2, h: Math.round(r.height), scrolls: sc.scrollHeight > sc.clientHeight, bodyH: Math.round(t.querySelector('.sub-tile-body').getBoundingClientRect().height) };
   })()`);
   assert.equal(fit.pageOverflow, false);
-  assert.equal(fit.rowInside, true);
-  assert.ok(fit.rowH <= 56, `the row is compact (${fit.rowH}px)`);
-  assert.ok(fit.termH >= 60, `the terminal keeps room (${fit.termH}px)`);
-  await app.click(`${tile} .sub-card.st-running`);
-  await app.waitFor(`!document.getElementById('activity-drawer').hidden`);
-  assert.deepEqual(await drawerFor(), { agentId: FF, subagentId: FF_SUB1 });
-  assert.equal((await app.evaluate('window.__cc.snapshot()')).view, 'grid');
-  await app.evaluate(`document.querySelector('.act-close').click()`);
-  await app.waitFor(`document.getElementById('activity-drawer').hidden`);
-  await app.click(`${tile} .sub-pill.done`);
-  await app.waitFor(`!document.getElementById('activity-drawer').hidden`);
-  assert.deepEqual(await drawerFor(), { agentId: FF }, 'the done pill opens the whole log');
-  await app.evaluate(`document.querySelector('.act-close').click()`);
-  await app.waitFor(`document.getElementById('activity-drawer').hidden`);
+  assert.equal(fit.sameSize, true, 'a subagent tile is as big as an agent tile');
+  assert.equal(fit.scrolls, true, 'more tiles than fit: the grid scrolls');
+  assert.ok(fit.bodyH >= 60, `the transcript keeps room (${fit.bodyH}px)`);
 });
 
-test('grid: a new subagent shows at once, and its elapsed time ticks', async () => {
+test('grid: clicking or pressing Enter on a subagent tile opens that subagent; the done pill opens the log', async () => {
+  await app.evaluate(`document.querySelector(${q(SUBTILE)}).scrollIntoView()`);
+  await app.click(SUBTILE);
+  await app.waitFor(OPENED);
+  assert.deepEqual(await drawerFor(), { agentId: FF, subagentId: FF_SUB1 });
+  assert.equal((await app.evaluate('window.__cc.snapshot()')).view, 'terminals', 'opening a subagent shows its tab');
+  await closeOpened('grid');
+  await app.evaluate(`document.querySelector(${q(SUBTILE)}).focus()`);
+  await app.press('Enter');
+  await app.waitFor(OPENED);
+  assert.deepEqual(await drawerFor(), { agentId: FF, subagentId: FF_SUB1 });
+  await closeOpened('grid');
+  await app.click(`${FFSEL} .tile-subs .sub-pill.done`);
+  await app.waitFor(`window.__cc.activityFor()`);
+  assert.deepEqual(await app.evaluate('window.__cc.activityFor()'), { agentId: FF }, 'the done pill opens the whole log');
+  await closeOpened();
+});
+
+test('grid: "Show finished" brings the done subagents back as tiles, remembered per window', async () => {
+  await app.evaluate(`document.querySelector(${q(`${FFSEL} .sub-show-finished`)}).click()`);
+  await app.waitFor(`document.querySelector('.tile.sub-tile.st-done[data-sub-agent="${FF}"]')`);
+  assert.equal(await count(`.tile.sub-tile[data-sub-agent="${FF}"]`), 3);
+  assert.equal(await text(`${FFSEL} .sub-show-finished`), 'Hide finished');
+  assert.match(await app.evaluate(`localStorage.getItem('cc.subagents.showFinished')`), new RegExp(FF));
+  await app.evaluate(`document.querySelector(${q(`${FFSEL} .sub-show-finished`)}).click()`);
+  await app.waitFor(`!document.querySelector('.tile.sub-tile.st-done[data-sub-agent="${FF}"]')`);
+  assert.equal(await text(`${FFSEL} .sub-show-finished`), 'Show finished');
+});
+
+test('board: running and failed subagents are cards in their column, marked with the parent; done hidden until "Show finished"', async () => {
+  await app.press('B', { ctrl: true, shift: true, code: 'KeyB' });
+  await app.waitFor(`window.__cc.snapshot().view === 'board'`);
+  await app.waitFor(`document.querySelector('.sub-board-card')`);
+  assert.equal(await count(`.board-col[data-col="working"] .sub-board-card[data-sub="${FF_SUB1}"]`), 1);
+  assert.equal(await count(`.board-col[data-col="needs"] .sub-board-card[data-sub="${RA_SUB2}"]`), 1, 'needs you → the needs column');
+  assert.equal(await count(`.board-col[data-col="stopped"] .sub-board-card.st-failed`), 1);
+  assert.equal(await count(`.sub-board-card.st-done`), 0);
+  assert.match(await text(`.sub-board-card[data-sub="${FF_SUB1}"] .sub-of`), /subagent of fix-flaky-tests/);
+  assert.match(await text(`.sub-board-card[data-sub="${FF_SUB1}"] .role-badge`), /Explore/);
+  assert.equal(await count(`.sub-board-card[data-sub="${FF_SUB1}"] .sub-usage .gauge-bar`), 1);
+  await app.click('#board-show-finished');
+  await app.waitFor(`document.querySelector('.sub-board-card.st-done')`);
+  assert.equal(await count(`.board-col[data-col="done"] .sub-board-card.st-done`), 2, 'the seeds finished: refactor-auth 1, fix-flaky-tests 1');
+  await app.click('#board-show-finished');
+  await app.waitFor(`!document.querySelector('.sub-board-card.st-done')`);
+  await app.click(`.sub-board-card[data-sub="${FF_SUB1}"]`);
+  await app.waitFor(OPENED);
+  assert.deepEqual(await drawerFor(), { agentId: FF, subagentId: FF_SUB1 });
+  await closeOpened('grid');
+});
+
+test('grid: a new subagent gets a tile at once, its elapsed time ticks, and finishing folds it away', async () => {
+  await app.press('G', { ctrl: true, shift: true, code: 'KeyG' });
   const tile = `.tile[data-agent="${FF}"]`;
   const subs = mock.activity.subagents.get(FF);
   const startedAt = Date.now() - 5000;
-  subs.push({ id: 'b2e1d3f0c2a8b0009', agentId: FF, title: 'Scan the pricing page', type: 'Plan', model: 'opus', state: 'running', background: false, counts: { tools: 0, errors: 0 }, startedAt, updatedAt: startedAt });
+  const NEW = 'b2e1d3f0c2a8b0009';
+  subs.push({ id: NEW, agentId: FF, title: 'Scan the pricing page', type: 'Plan', model: 'opus', state: 'running', background: false, counts: { tools: 0, errors: 0 }, startedAt, updatedAt: startedAt });
   mock.broadcast('subagent.updated', { agentId: FF, subagent: { ...subs[subs.length - 1] } });
-  await app.waitFor(`document.querySelectorAll(${q(`${tile} .sub-card.st-running`)}).length === 2`);
-  const card = `${tile} .sub-card[data-sub="b2e1d3f0c2a8b0009"]`;
-  assert.match(await text(`${card} .sub-card-title`), /Scan the pricing page/);
-  assert.equal(await text(`${card} .sub-card-model`), 'Opus');
+  const card = `.tile.sub-tile[data-sub="${NEW}"]`;
+  await app.waitFor(`document.querySelector(${q(card)})`);
+  assert.match(await text(`${card} .tile-name`), /Scan the pricing page/);
+  assert.equal(await text(`${card} .sub-tile-model`), 'Opus');
+  assert.equal(await app.evaluate(`document.querySelector(${q(card)}).previousElementSibling.dataset.sub !== undefined || document.querySelector(${q(card)}).previousElementSibling.dataset.agent === ${q(FF)}`), true, 'placed after its parent group');
   const t1 = await text(`${card} .sub-card-time`);
   await app.waitFor(`document.querySelector(${q(`${card} .sub-card-time`)}).textContent !== ${q(t1)}`, 4000);
-  subs.pop(); // leave the seed as it was
-  mock.broadcast('subagent.updated', { agentId: FF, subagent: { ...subs[0] } });
+  // a line it prints shows in the tile
+  mock.broadcast('subagent.output', { agentId: FF, subagentId: NEW, lines: [{ seq: 1, at: Date.now(), kind: 'text', text: 'Found the pricing table' }] });
+  await app.waitFor(`document.querySelector(${q(card)}).textContent.includes('Found the pricing table')`, 4000);
+  // it finishes: the tile goes, the parent's fold counts it
+  subs[subs.length - 1].state = 'done';
+  subs[subs.length - 1].endedAt = Date.now();
+  mock.broadcast('subagent.updated', { agentId: FF, subagent: { ...subs[subs.length - 1] } });
+  await app.waitFor(`!document.querySelector(${q(card)})`);
+  await app.waitFor(`document.querySelector(${q(`${tile} .tile-subs .sub-pill.done`)}).textContent === '✓ 2 done'`);
 });
 
 test('Terminals pane: a bar under the pane header with the same cards; hidden for a session without subagents', async () => {
@@ -190,10 +281,9 @@ test('Terminals pane: a bar under the pane header with the same cards; hidden fo
   assert.match(await text('.pane-sub .sub-card .sub-card-title'), /Update middleware tests/);
   assert.equal(await text('.pane-sub .sub-pill.done'), '✓ 1 done');
   await app.click('.pane-sub .sub-card');
-  await app.waitFor(`!document.getElementById('activity-drawer').hidden`);
+  await app.waitFor(OPENED);
   assert.deepEqual(await drawerFor(), { agentId: 'refactor-auth', subagentId: RA_SUB2 });
-  await app.evaluate(`document.querySelector('.act-close').click()`);
-  await app.waitFor(`document.getElementById('activity-drawer').hidden`);
+  await closeOpened();
   await app.evaluate(`document.querySelector('.agent-card[data-agent="docs-pass"]').click()`);
   await app.waitFor(`!document.querySelector('.pane-sub .sub-card')`, 10000);
   assert.equal(await app.evaluate(`getComputedStyle(document.querySelector('.pane-sub')).display`), 'none');
@@ -205,12 +295,11 @@ test('outside sessions show their subagents in the sidebar too', async () => {
   assert.match(await text('.ext-block .sub-group .sub-card .sub-card-title'), /Collect review threads/);
   assert.equal(await text('.ext-block .sub-group .sub-card .sub-card-model'), 'Haiku 4.5');
   await app.click('.ext-block .sub-group .sub-card');
-  await app.waitFor(`!document.getElementById('activity-drawer').hidden`);
+  await app.waitFor(OPENED);
   const f = await drawerFor();
   assert.match(f.agentId, /^ext:/);
   assert.ok(f.subagentId);
-  await app.evaluate(`document.querySelector('.act-close').click()`);
-  await app.waitFor(`document.getElementById('activity-drawer').hidden`);
+  await closeOpened();
 });
 
 for (const theme of ['dark', 'light']) {
@@ -221,12 +310,15 @@ for (const theme of ['dark', 'light']) {
     await app.waitFor(`document.documentElement.dataset.theme === ${q(theme)}`);
     await app.press('Escape');
     await app.waitFor(`!document.querySelector('[data-modal]')`);
-    for (const view of ['terminals', 'grid']) {
-      await app.press(view === 'grid' ? 'G' : 'T', { ctrl: true, shift: true, code: view === 'grid' ? 'KeyG' : 'KeyT' });
+    for (const view of ['terminals', 'grid', 'board']) {
+      await app.press(view === 'grid' ? 'G' : view === 'board' ? 'B' : 'T', { ctrl: true, shift: true, code: view === 'grid' ? 'KeyG' : view === 'board' ? 'KeyB' : 'KeyT' });
       await app.waitFor(`window.__cc.snapshot().view === ${q(view)}`);
       await app.waitFor(`document.querySelector('.sub-group .sub-card')`);
       await app.evaluate(`document.querySelector('.sub-done-toggle') && document.querySelector('.sub-done-toggle').getAttribute('aria-expanded') === 'false' && document.querySelector('.sub-done-toggle').click()`);
-      await sleep(300);
+      await app.evaluate(`(() => { const b = document.querySelector('.sub-show-finished[aria-pressed="false"], #board-show-finished[aria-pressed="false"]'); if (b) b.click(); })()`);
+      await sleep(400);
+      fs.mkdirSync(path.join(__dirname, '..', '..', 'test-results'), { recursive: true });
+      await app.screenshot(path.join(__dirname, '..', '..', 'test-results', `m6c-${theme}-${view}.png`));
       /** @type {Array<{text:string, cls:string, ratio:number}>} */
       const rows = await app.evaluate(AUDIT);
       assert.ok(rows.length > 10, 'the audit saw the cards');

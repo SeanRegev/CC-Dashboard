@@ -191,20 +191,41 @@ async function runSubagents(text) {
     }));
   };
   const agentInput = (s) => ({ description: s.title, prompt: `Do this: ${s.title}`, subagent_type: s.type });
-  const inSub = (s, event, extra) => fire(event, { agent_id: s.id, agent_type: s.type, ...extra });
+  const inSub = (s, event, extra) => {
+    // the ls call goes into the subagent's transcript just before its PreToolUse hook (a reply that calls the tool)
+    if (event === 'PreToolUse' && extra && extra.tool_name === 'Bash') {
+      subAsk(s, [{ type: 'tool_use', id: extra.tool_use_id, name: 'Bash', input: extra.tool_input }]);
+    }
+    fire(event, { agent_id: s.id, agent_type: s.type, ...extra });
+  };
   const ls = (s) => ({ tool_name: 'Bash', tool_input: { command: 'ls', description: 'List files' }, tool_use_id: `toolu_ls_${s.id}` });
   const read = (s) => ({ tool_name: 'Read', tool_input: { file_path: path.join(process.cwd(), 'a.txt') }, tool_use_id: `toolu_read_${s.id}` });
+  // M6: each subagent's own transcript (agent-<id>.jsonl), in Claude's real format (tests/fixtures/sessions/agent-*.jsonl)
+  const subFile = (s) => path.join(subDir, `agent-${s.id}.jsonl`);
+  const subLine = (s, type, message) => {
+    fs.mkdirSync(subDir, { recursive: true });
+    fs.appendFileSync(subFile(s), JSON.stringify({ isSidechain: true, agentId: s.id, type, uuid: crypto.randomUUID(), timestamp: new Date().toISOString(), sessionId, message }) + '\n');
+  };
+  let subReplies = 0;
+  const subAsk = (s, content) => subLine(s, 'assistant', { role: 'assistant', model: SUB_MODELS[subs.indexOf(s) % SUB_MODELS.length], id: `msg_${s.id}_${++subReplies}`, content,
+    usage: { input_tokens: 5, cache_creation_input_tokens: 100, cache_read_input_tokens: 1000 * subReplies, output_tokens: 20 } });
+  const subResult = (s, id, text) => subLine(s, 'user', { role: 'user', content: [{ tool_use_id: id, type: 'tool_result', content: text, is_error: false }] });
   const startSub = (s) => {
     if (!noPre) meta(s, false);
+    subLine(s, 'user', { role: 'user', content: `Do this: ${s.title}` });
     fire('SubagentStart', { agent_id: s.id, agent_type: s.type });
     if (noPre) meta(s, false);
   };
   const finishSub = (s, stillRunning) => {
+    if (!fs.existsSync(subFile(s))) subLine(s, 'user', { role: 'user', content: `Do this: ${s.title}` });
     inSub(s, 'PostToolUse', { ...ls(s), tool_response: { stdout: 'a.txt', stderr: '', interrupted: false }, duration_ms: 40 });
+    subResult(s, `toolu_ls_${s.id}`, 'a.txt');
     inSub(s, 'PreToolUse', read(s));
+    subAsk(s, [{ type: 'tool_use', id: `toolu_read_${s.id}`, name: 'Read', input: { file_path: path.join(process.cwd(), 'a.txt') } }]);
     inSub(s, 'PostToolUse', { ...read(s), tool_response: { type: 'text', file: { content: 'hello\n' } }, duration_ms: 5 });
+    subResult(s, `toolu_read_${s.id}`, 'hello');
     meta(s, true);
-    fs.writeFileSync(path.join(subDir, `agent-${s.id}.jsonl`), JSON.stringify({ type: 'assistant', isSidechain: true, agentId: s.id }) + '\n');
+    subAsk(s, [{ type: 'text', text: `Done: ${s.title}. Found a.txt.` }]);
     inSub(s, 'SubagentStop', {
       agent_transcript_path: path.join(subDir, `agent-${s.id}.jsonl`), last_assistant_message: `Done: ${s.title}. Found a.txt.`,
       background_tasks: bg ? stillRunning.map(task) : [],

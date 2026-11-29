@@ -4,6 +4,8 @@ import { h, icon, kbd } from './dom.js';
 import { roleBadge } from './roles.js';
 import { createRolePicker } from './components/role-picker.js';
 import { filterAgents, describeActivity, suggestAgentName, stateLabel } from './logic.js';
+import { filterSubagents, stateWord, dotState } from './components/subagent-view-logic.js'; // M6 B
+import { subagentTitle, typeInfo } from './components/activity-logic.js';
 
 const root = () => /** @type {HTMLElement} */ (document.getElementById('overlay-root'));
 
@@ -154,7 +156,7 @@ export function openNewAgentDialog(s, onCreate) {
  * @param {{entries:any[], spaces:any[]}} s
  * @param {(id:string) => void} onPick
  */
-export function openQuickSwitcher(s, onPick) {
+export function openQuickSwitcher(s, onPick, onPickSub) {
   /** @type {Record<string, any>} */
   const byId = Object.fromEntries(s.spaces.map((sp) => [sp.id, sp]));
   const input = /** @type {HTMLInputElement} */ (h('input', { id: 'qs-input', class: 'qs-input', placeholder: 'Jump to an agent…', autocomplete: 'off', spellcheck: 'false' }));
@@ -165,8 +167,11 @@ export function openQuickSwitcher(s, onPick) {
 
   const render = () => {
     results = filterAgents(input.value, s.entries, byId).slice(0, 50);
+    // M6 B: subagents follow the agents (a result is an agent entry, or { subagent: {agentId, parentName, spaceId, sub} })
+    if (onPickSub && s.subagents) results = results.concat(filterSubagents(input.value, s.subagents).slice(0, 30).map((it) => ({ subagent: it })));
     sel = Math.min(sel, Math.max(0, results.length - 1));
     list.replaceChildren(...(results.length ? results.map((e, i) => {
+      if (e.subagent) return subItem(e.subagent, i);
       const st = e.status ? e.status.state : 'stopped';
       const li = h('li', { class: `qs-item${i === sel ? ' sel' : ''}`, role: 'option', dataset: { agent: e.agent.id } },
         h('span', { class: `dot st-${st}` }),
@@ -181,11 +186,25 @@ export function openQuickSwitcher(s, onPick) {
     const el = list.children[sel];
     if (el && /** @type {any} */ (el).scrollIntoView) /** @type {any} */ (el).scrollIntoView({ block: 'nearest' });
   };
+  /** @param {any} it @param {number} i */
+  const subItem = (it, i) => {
+    const sub = it.sub;
+    const li = h('li', { class: `qs-item qs-sub${i === sel ? ' sel' : ''}`, role: 'option', dataset: { agent: it.agentId, subagent: sub.id } },
+      h('span', { class: `dot st-${dotState(sub)}` }),
+      h('span', { class: 'qs-who' }, h('span', { 'aria-hidden': 'true' }, typeInfo(sub.type).emoji), h('span', { class: 'qs-name' }, subagentTitle(sub))),
+      h('span', { class: `qs-state st-${dotState(sub)}` }, stateWord(sub)),
+      h('span', { class: 'qs-activity' }, `subagent of ${it.parentName}`),
+      h('span', { class: 'qs-space' }, (byId[it.spaceId] || {}).name || ''));
+    li.addEventListener('mousemove', () => { if (sel !== i) { sel = i; render(); } });
+    li.addEventListener('mousedown', (ev) => { ev.preventDefault(); pick(i); });
+    return li;
+  };
   /** @param {number} i */
   const pick = (i) => {
     const e = results[i];
     if (!e) return;
     close();
+    if (e.subagent) { if (onPickSub) onPickSub(e.subagent.agentId, e.subagent.sub.id); return; }
     onPick(e.agent.id);
   };
   input.addEventListener('input', () => { sel = 0; render(); });

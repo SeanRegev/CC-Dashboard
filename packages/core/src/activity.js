@@ -20,6 +20,7 @@ const { ERRORS, SUBAGENT_TYPES } = require('../../shared/protocol');
 const { RpcError } = require('./errors');
 const { summarizeTool, isIdleReminder, isTaskNotification } = require('./status');
 const { writeFileAtomic, readJson } = require('./store');
+const { SubagentFeed } = require('./subagent-transcript');
 
 const DETAIL_MAX = 300;
 const TEXT_MAX = 500;
@@ -30,6 +31,10 @@ const KEEP_ON_ROTATE = 5000;
 const FLUSH_MS = 250;
 const EVENT_MS = 100;
 const SUB_EVENT_MS = 50;
+/** (v6) How often a running subagent's transcript file is read; its new lines go out as one subagent.output (<= 250 ms). */
+const FEED_MS = 200;
+/** A finished subagent's file is left alone once it did not grow for this many polls. */
+const FEED_QUIET_POLLS = 2;
 const LIST_DEFAULT = 200;
 const LIST_MAX = 1000;
 /** How often a subagent with a stand-in title looks for its meta.json again (once per event). */
@@ -112,6 +117,15 @@ function parseTaskNotification(prompt) {
 function metaPath(transcriptPath, sessionId, agentId) {
   if (!transcriptPath || !SAFE_ID.test(sessionId) || !SAFE_ID.test(agentId)) return '';
   return path.join(path.dirname(transcriptPath), sessionId, 'subagents', `agent-${agentId}.meta.json`);
+}
+
+/**
+ * (v6) Where Claude keeps a subagent's transcript: <dir>/<sessionId>/subagents/agent-<agentId>.jsonl.
+ * @param {string} transcriptPath @param {string} sessionId @param {string} agentId
+ */
+function subagentFilePath(transcriptPath, sessionId, agentId) {
+  const meta = metaPath(transcriptPath, sessionId, agentId);
+  return meta ? meta.replace(/\.meta\.json$/, '.jsonl') : '';
 }
 
 /** Device names Windows reserves, with or without an extension. */
@@ -658,6 +672,8 @@ class SessionLog {
         startedAt, updatedAt: Number(s.updatedAt) || startedAt,
       };
       if (typeof s.summary === 'string' && s.summary) sub.summary = clip(s.summary, TEXT_MAX);
+      if (s.usage && typeof s.usage === 'object') sub.usage = { total: Number(s.usage.total) || 0, context: Number(s.usage.context) || 0, model: str(s.usage.model) };
+      if (typeof s.lastText === 'string' && s.lastText) sub.lastText = clip(s.lastText, 300);
       if (Number(s.endedAt)) sub.endedAt = Number(s.endedAt);
       this.subagents.set(sub.id, sub);
       const t = titles[sub.id];
@@ -694,7 +710,7 @@ function parseLines(text) {
 class Activity {
   /**
    * @param {import('./core').Core} core
-   * @param {{maxBytes?: number, keep?: number, memTail?: number, flushMs?: number, eventMs?: number, subEventMs?: number}} [opts]
+   * @param {{maxBytes?: number, keep?: number, memTail?: number, flushMs?: number, eventMs?: number, subEventMs?: number, feedMs?: number}} [opts]
    *   limits; also from env (tests): CC_ACTIVITY_MAX_BYTES, CC_ACTIVITY_KEEP, CC_ACTIVITY_MEM
    */
   constructor(core, opts = {}) {
@@ -722,6 +738,10 @@ class Activity {
     /** @type {NodeJS.Timeout|null} */ this.flushTimer = null;
     /** @type {NodeJS.Timeout|null} */ this.eventTimer = null;
     /** @type {NodeJS.Timeout|null} */ this.subTimer = null;
+    /** @type {Map<string, {agentId: string, subId: string, feed: SubagentFeed, done: boolean, quiet: number}>} (v6) by agentId + subagent id */
+    this.feeds = new Map();
+    /** @type {NodeJS.Timeout|null} */ this.feedTimer = null;
+    this.feedMs = opts.feedMs || envInt(env, 'CC_SUBAGENT_POLL_MS', FEED_MS);
     this.started = false;
     /** @param {string} event @param {any} data */
     this.onBroadcast = (event, data) => {
@@ -765,6 +785,9 @@ class Activity {
     this.sendSubagents();
     for (const t of [this.flushTimer, this.eventTimer, this.subTimer]) if (t) clearTimeout(t);
     this.flushTimer = this.eventTimer = this.subTimer = null;
+    if (this.feedTimer) clearInterval(this.feedTimer);
+    this.feedTimer = null;
+    this.feeds.clear();
   }
 
   /** @param {string} agentId */
@@ -812,6 +835,7 @@ class Activity {
     const out = log.apply(event, payload, Date.now());
     if (out.entries.length) this.record(agentId, out.entries, out.urgent);
     if (out.changed.size) this.subagentsChanged(agentId, out.changed, out.urgent || before !== JSON.stringify(log.counts()));
+    try { this.trackFeed(agentId, log, payload); } catch { /* the transcript is a bonus: never breaks hooks */ }
     return { subagents: log.counts(), ...(out.internal ? { internal: true } : {}) };
   }
 
@@ -862,6 +886,8 @@ class Activity {
     this.subDirty.delete(agentId);
     this.subUnsaved.delete(agentId);
     this.sizes.delete(agentId);
+    for (const [key, e] of this.feeds) if (e.agentId === agentId) this.feeds.delete(key);
+    this.stopFeedTimerIfIdle();
     for (const f of [this.logFile(agentId), this.subFile(agentId)]) {
       try { fs.rmSync(f, { force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* held open on Windows: harmless */ }
     }
@@ -1033,6 +1059,106 @@ class Activity {
   }
 
   /**
+   * v6 subagents.transcript: the subagent's conversation from its transcript file (M6 track A fills this in).
+   * @param {{agentId: string, subagentId?: string, before?: number, limit?: number}} p
+   * @returns {{lines: any[], more: boolean}}
+   */
+  subagentTranscript(p) {
+    const log = this.load(p.agentId);
+    if (!log.subagents.has(/** @type {string} */ (p.subagentId))) throw new RpcError(ERRORS.NOT_FOUND, `no subagent ${p.subagentId}`);
+    if (p.before !== undefined && p.before !== null && (typeof p.before !== 'number' || !Number.isFinite(p.before))) throw new RpcError(ERRORS.BAD_REQUEST, 'before must be a number');
+    if (p.limit !== undefined && p.limit !== null && (!Number.isInteger(p.limit) || p.limit < 1)) throw new RpcError(ERRORS.BAD_REQUEST, 'limit must be a whole number above 0');
+    const subId = /** @type {string} */ (p.subagentId);
+    let e = this.feeds.get(this.feedKey(p.agentId, subId));
+    if (!e) {
+      // After a core restart: find the file the way Claude names it (the hook payloads are gone).
+      const file = this.guessFeedFile(p.agentId, subId);
+      if (!file) return { lines: [], more: false };
+      e = this.addFeed(p.agentId, subId, file, true);
+    }
+    return e.feed.page({ before: typeof p.before === 'number' ? p.before : undefined, limit: p.limit || undefined });
+  }
+
+  /** @param {string} agentId @param {string} subId */
+  feedKey(agentId, subId) { return `${agentId}\u0000${subId}`; }
+
+  /** The subagent file of a subagent we have no hook payload for: from the session transcript's folder. @param {string} agentId @param {string} subId */
+  guessFeedFile(agentId, subId) {
+    const agent = this.core.agents.get(agentId);
+    if (!agent || !agent.sessionId) return '';
+    const rt = this.core.rt && this.core.rt.get(agentId);
+    const env = this.core.env || process.env;
+    const transcript = (rt && rt.transcriptPath)
+      || path.join(env.CLAUDE_CONFIG_DIR || path.join(require('os').homedir(), '.claude'), 'projects', String(agent.cwd).replace(/[^a-zA-Z0-9]/g, '-'), `${agent.sessionId}.jsonl`);
+    return subagentFilePath(transcript, agent.sessionId, subId);
+  }
+
+  /** @param {string} agentId @param {string} subId @param {string} file @param {boolean} done */
+  addFeed(agentId, subId, file, done) {
+    const e = { agentId, subId, feed: new SubagentFeed(file), done, quiet: 0 };
+    this.feeds.set(this.feedKey(agentId, subId), e);
+    if (!done) this.ensureFeedTimer();
+    return e;
+  }
+
+  /**
+   * (v6) A hook from a subagent: start (or revive) following its transcript file.
+   * @param {string} agentId @param {SessionLog} log @param {any} payload
+   */
+  trackFeed(agentId, log, payload) {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const sid = str(p.agent_id);
+    const sub = sid ? log.subagents.get(sid) : undefined;
+    if (!sub) return;
+    const given = str(p.agent_transcript_path);
+    const file = given || subagentFilePath(str(p.transcript_path), str(p.session_id), sid);
+    let e = this.feeds.get(this.feedKey(agentId, sid));
+    if (e && given && e.feed.file !== given) { this.feeds.delete(this.feedKey(agentId, sid)); e = undefined; }
+    if (!e) {
+      if (file) this.addFeed(agentId, sid, file, false);
+      return;
+    }
+    if (e.done && sub.state === 'running') { e.done = false; e.quiet = 0; this.ensureFeedTimer(); }
+  }
+
+  ensureFeedTimer() {
+    if (this.feedTimer || !this.started) return;
+    this.feedTimer = setInterval(() => this.pollFeeds(), this.feedMs);
+    this.feedTimer.unref();
+  }
+
+  stopFeedTimerIfIdle() {
+    if (!this.feedTimer) return;
+    for (const e of this.feeds.values()) if (!e.done) return;
+    clearInterval(this.feedTimer);
+    this.feedTimer = null;
+  }
+
+  /** Read the new lines of every followed subagent file; send subagent.output, and subagent.updated when usage / lastText changed. */
+  pollFeeds() {
+    for (const e of [...this.feeds.values()]) {
+      if (e.done) continue;
+      const log = this.logs.get(e.agentId);
+      const sub = log && log.subagents.get(e.subId);
+      if (!log || !sub) { this.feeds.delete(this.feedKey(e.agentId, e.subId)); continue; }
+      let r;
+      try { r = e.feed.poll(); } catch { continue; }
+      if (r.lines.length) this.core.broadcast('subagent.output', { agentId: e.agentId, subagentId: e.subId, lines: r.lines });
+      let changed = false;
+      if (r.usageChanged && e.feed.usage) { sub.usage = { ...e.feed.usage }; changed = true; }
+      if (r.lastTextChanged) { sub.lastText = e.feed.lastText; changed = true; }
+      if (changed) this.subagentsChanged(e.agentId, new Set([e.subId]), false);
+      if (sub.state !== 'running') {
+        e.quiet = r.lines.length ? 0 : e.quiet + 1;
+        if (e.quiet >= FEED_QUIET_POLLS) { e.done = true; e.feed.dropMemory(); }
+      } else {
+        e.quiet = 0;
+      }
+    }
+    this.stopFeedTimerIfIdle();
+  }
+
+  /**
    * @param {{agentId: string, subagentId?: string, before?: number, limit?: number}} p
    * @returns {{entries: ActivityEntry[], more: boolean}}
    */
@@ -1060,6 +1186,6 @@ class Activity {
 }
 
 module.exports = {
-  Activity, SessionLog, parseTaskNotification, metaPath, fileBase, typeLabel, toolFailed, parseLines,
+  Activity, SessionLog, parseTaskNotification, metaPath, subagentFilePath, fileBase, typeLabel, toolFailed, parseLines,
   DETAIL_MAX, TEXT_MAX, MEM_TAIL, MAX_SUBAGENTS, MAX_BYTES, KEEP_ON_ROTATE, FLUSH_MS, EVENT_MS, ERRORS,
 };

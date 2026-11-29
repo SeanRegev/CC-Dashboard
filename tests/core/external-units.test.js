@@ -374,7 +374,7 @@ test('a finished subagent whose files did not change is not read again; running 
     const meta = path.join(dir, 'agent-s1.meta.json');
     fs.writeFileSync(jsonl, JSON.stringify({ type: 'user', timestamp: '2026-01-01T00:00:00Z', message: { role: 'user', content: 'go' } }) + '\n');
     fs.writeFileSync(meta, JSON.stringify({ agentType: 'Explore', description: 'Look around' }));
-    const ext = new X.External(/** @type {any} */ ({}), { sys: {} });
+    const ext = new X.External(/** @type {any} */ ({ broadcast() {} }), { sys: {} });
     const rec = /** @type {any} */ ({ id: 'ext:x', subs: new Map(), st: newParseState() });
     // @ts-ignore counting wrappers
     fs.openSync = (/** @type {any} */ f, ...a) => { reads.push(String(f)); return realOpen(f, ...a); };

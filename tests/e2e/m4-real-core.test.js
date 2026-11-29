@@ -75,7 +75,7 @@ test('real core: a status line update moves the top-bar meter, the pane context 
   assert.equal(await app.evaluate(`!!document.getElementById('usage-meter')`), true);
 });
 
-test('real core: subagent cards with title and model show in the sidebar, the grid and the pane bar; a click opens the drawer on that subagent', { skip: skip || false, timeout: 120000 }, async (t) => {
+test('real core: subagent cards with title and model show in the sidebar, the grid and the pane bar; a click opens the subagent tab', { skip: skip || false, timeout: 120000 }, async (t) => {
   // background subagents stay up long enough to click on them
   const { rpc, space, app } = await setup(t, { CC_FAKE_SUBAGENT_MS: '25000' });
   await app.click(`.space[data-space=${q(space.id)}]`);
@@ -86,37 +86,36 @@ test('real core: subagent cards with title and model show in the sidebar, the gr
   const MODELS = [/Haiku 4\.5/, /Sonnet 4\.5/];
 
   /** Titles and models of the running cards under `scope`, in order. @param {string} scope */
-  const cards = (scope) => app.evaluate(`[...document.querySelectorAll(${q(`${scope} .sub-card.st-running`)})].map((c) => ({ id: c.dataset.sub, title: c.querySelector('.sub-card-title').textContent, model: (c.querySelector('.sub-card-model') || {}).textContent || '' }))`);
-  /** @param {string} scope */
+  const cards = (scope) => app.evaluate(`[...document.querySelectorAll(${q(scope.cards)})].map((c) => ({ id: c.dataset.sub, title: (c.querySelector(${q(scope.title)}) || {}).textContent, model: (c.querySelector(${q(scope.model)}) || {}).textContent || '' }))`);
+  /** @param {{cards: string, title: string, model: string}} scope */
   const check = async (scope) => {
-    await app.waitFor(`document.querySelectorAll(${q(`${scope} .sub-card.st-running .sub-card-model`)}).length === 2`, 30000);
+    await app.waitFor(`document.querySelectorAll(${q(`${scope.cards} ${scope.model}`)}).length === 2`, 30000);
     const list = await cards(scope);
     const by = new Map(list.map((/** @type {any} */ c) => [c.title, c.model]));
-    TITLES.forEach((title, i) => { assert.match(String(by.get(title)), MODELS[i], `${scope}: model of ${title}`); });
+    TITLES.forEach((title, i) => { assert.match(String(by.get(title)), MODELS[i], `${scope.cards}: model of ${title}`); });
     return list;
   };
 
   // grid tile row (the view we are in)
-  await check(`.tile[data-agent=${A}] .tile-subs`);
+  await check({ cards: `.tile.sub-tile.st-running[data-sub-agent=${A}]`, title: '.tile-name', model: '.sub-tile-model' });
   // sidebar child cards
-  const side = await check(`.sub-group[data-agent=${A}]`);
+  const side = await check({ cards: `.sub-group[data-agent=${A}] .sub-card.st-running`, title: '.sub-card-title', model: '.sub-card-model' });
   assert.equal(side.length, 2);
   // Terminals pane bar
   await app.click(`.agent-card[data-agent=${A}]`);
   await app.waitFor(`window.__cc.snapshot().view === 'terminals'`, 10000);
-  const pane = await check('.pane-sub');
+  const pane = await check({ cards: '.pane-sub .sub-card.st-running', title: '.sub-card-title', model: '.sub-card-model' });
 
-  // a click opens the drawer filtered to that subagent
+  // a click opens that subagent's tab (M6 B), not the drawer
   const target = pane.find((/** @type {any} */ c) => c.title === 'Find token call sites');
   assert.ok(target);
   await app.click(`.pane-sub .sub-card[data-sub=${q(target.id)}]`);
-  await app.waitFor(`!document.getElementById('activity-drawer').hidden`, 10000);
-  await app.waitFor(`document.querySelector('#activity-drawer .act-item.sub.on .act-item-title')`, 10000);
-  assert.equal(await app.evaluate(`document.querySelector('#activity-drawer .act-item.sub.on .act-item-title').textContent`), 'Find token call sites');
-  assert.equal(await app.evaluate(`document.querySelectorAll('#activity-drawer .act-item.sub.on').length`), 1);
+  await app.waitFor(`document.querySelector('.tab.sub-tab.active[data-subagent=${q(target.id)}]')`, 10000);
+  assert.equal(await app.evaluate(`document.querySelector('.pane-head .pane-title').textContent`), 'Find token call sites');
+  assert.equal(await app.evaluate(`document.getElementById('activity-drawer').hidden`), true, 'the drawer stays closed');
 
   // the same click from the sidebar picks the other subagent
   const other = side.find((/** @type {any} */ c) => c.title === 'Count files here');
   await app.click(`.sub-group[data-agent=${A}] .sub-card[data-sub=${q(other.id)}]`);
-  await app.waitFor(`(document.querySelector('#activity-drawer .act-item.sub.on .act-item-title') || {}).textContent === 'Count files here'`, 10000);
+  await app.waitFor(`document.querySelector('.tab.sub-tab.active[data-subagent=${q(other.id)}]') && document.querySelector('.pane-head .pane-title').textContent === 'Count files here'`, 10000);
 });

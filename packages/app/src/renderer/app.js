@@ -27,6 +27,9 @@ import { createTasksView } from './views/tasks.js';
 import { usageMeter, contextGauge, limitWarning } from './components/usage.js';
 import { formatCost } from './components/usage-logic.js';
 import { paneSubagentBar } from './components/subagent-cards.js';
+import { createSubagentView, subagentHeader, subagentFooter, parentInfo } from './components/subagent-view.js'; // M6 B
+import { isSubTab, parseSubTabId, subTabId, subTabValid, dotState } from './components/subagent-view-logic.js'; // M6 B
+import { subagentTitle, typeInfo } from './components/activity-logic.js';
 import { createUpdateBanner, initUpdates } from './components/update-banner.js'; // M5 D
 import { openSettingsDialog, openAgentEditDialog, applySettings, prepareNotification, appMenuButton } from './views/settings.js';
 
@@ -77,6 +80,8 @@ const S = {
 };
 /** @type {Set<(agentId: string, entries: any[]) => void>} v3: listeners for new activity lines */
 const activityListeners = new Set();
+/** @type {Set<(agentId: string, subagentId: string, lines: any[]) => void>} v6: listeners for new subagent transcript lines */
+const subOutputListeners = new Set();
 
 const client = new CoreClient({ getConnection: () => bridge.getConnection(), clientName: 'cc-dashboard-app' });
 
@@ -121,13 +126,15 @@ async function loadAll() {
   for (const id of [...S.subagents.keys()]) if (!sessionIds.has(id)) S.subagents.delete(id);
   Promise.all([...sessionIds].map(loadSubagents)).then(scheduleRender, () => {});
   if (S.activityFor && !S.entries.has(S.activityFor.agentId) && !S.external.some((x) => x.id === S.activityFor?.agentId)) S.activityFor = null;
+  // M6 B: a saved subagent tab needs its parent's subagent list to know whether it is still there.
+  if (!S.loaded) await loadSavedSubTabParents(loadUi());
   if (!S.loaded) {
     S.loaded = true;
     const ui = loadUi();
     if (ui && S.spaces.some((s) => s.id === ui.currentSpace)) S.currentSpace = ui.currentSpace;
     if (ui && typeof ui.view === 'string' && VIEW_NAMES.includes(ui.view)) setView(ui.view, { quiet: true });
-    const tabs = ui && Array.isArray(ui.tabs) ? ui.tabs.filter((/** @type {string} */ id) => S.entries.has(id)) : [];
-    for (const id of tabs) ensureView(id);
+    const tabs = ui && Array.isArray(ui.tabs) ? ui.tabs.filter((/** @type {string} */ id) => (isSubTab(id) ? subTabKept(id) : S.entries.has(id))) : [];
+    for (const id of tabs) { if (isSubTab(id)) ensureSubView(id); else ensureView(id); }
     if (ui && ui.layout && Array.isArray(ui.layout.panes)) {
       const panes = ui.layout.panes.slice(0, 2).map((/** @type {any} */ p) => (p && S.tabs.includes(p) ? p : null));
       S.layout = { panes: panes.length ? panes : [null], focused: Math.min(ui.layout.focused || 0, panes.length - 1) };
@@ -135,7 +142,7 @@ async function loadAll() {
     }
   } else {
     // after a reconnect: drop tabs whose agents are gone
-    for (const id of [...S.tabs]) if (!S.entries.has(id)) closeTab(id);
+    for (const id of [...S.tabs]) if (!isSubTab(id) && !S.entries.has(id)) closeTab(id); // subagent tabs: pruneSubTabs()
   }
   if (!S.currentSpace || !S.spaces.some((s) => s.id === S.currentSpace)) {
     const counts = spaceCounts(entriesArr());
@@ -151,7 +158,10 @@ async function loadSubagents(agentId) {
   try {
     const list = await client.call('subagents.list', { agentId });
     S.subagents.set(agentId, Array.isArray(list) ? list : []);
-  } catch { S.subagents.set(agentId, []); }
+  } catch {
+    // A failed read (e.g. a reconnect hiccup) keeps what we had: an empty list would make open subagent tabs look
+    // gone (pruneSubTabs closes them) and the cards vanish. Never loaded: stay unknown, not "none".
+  }
 }
 
 client.on('connection', (/** @type {any} */ st) => {
@@ -217,6 +227,11 @@ client.on('external.changed', (/** @type {any} */ d) => {
   for (const id of now) if (!before.has(id)) loadSubagents(id).then(scheduleRender);
   scheduleRender();
 });
+// ---- v6: subagent transcripts ----
+client.on('subagent.output', (/** @type {any} */ d) => {
+  if (!d || !d.agentId || !d.subagentId || !Array.isArray(d.lines)) return;
+  for (const fn of subOutputListeners) { try { fn(d.agentId, d.subagentId, d.lines); } catch (e) { console.error(e); } }
+});
 // ---- v5: tasks ----
 client.on('task.changed', (/** @type {any} */ d) => {
   if (!d || !d.task || !d.task.id) return;
@@ -278,6 +293,86 @@ function ensureView(id, opts = {}) {
   return v;
 }
 
+// ---------- M6 B: subagent tabs (id "sub:<agentId>/<subagentId>"); agent tabs never reach these ----------
+/** @type {Map<string, ReturnType<typeof createSubagentView>>} */
+const subViews = new Map();
+const parentExists = (/** @type {string} */ a) => S.entries.has(a) || S.external.some((x) => x.id === a);
+/** Is this saved/open subagent tab still valid (parent there, subagent in its loaded list)? @param {string} id */
+const subTabKept = (id) => subTabValid(id, parentExists, (a) => S.subagents.get(a));
+
+/** @param {any} ui the saved UI state */
+async function loadSavedSubTabParents(ui) {
+  const tabs = ui && Array.isArray(ui.tabs) ? ui.tabs : [];
+  const parents = new Set(tabs.map((/** @type {string} */ id) => parseSubTabId(id)).filter(Boolean).map((/** @type {any} */ p) => p.agentId));
+  await Promise.all([...parents].filter(parentExists).map(loadSubagents));
+}
+
+/** @param {string} id */
+function ensureSubView(id) {
+  const p = parseSubTabId(id);
+  if (!p) return null;
+  let v = subViews.get(id);
+  if (!v) { v = createSubagentView(ctx, p.agentId, p.subagentId); subViews.set(id, v); }
+  if (!S.tabs.includes(id)) S.tabs.push(id);
+  return v;
+}
+
+/** Open a subagent like an agent: tab + focused pane. Unknown to us (not listed yet): its activity drawer. @param {string} agentId @param {string} subagentId */
+function openSubagent(agentId, subagentId) {
+  const id = subTabId(agentId, subagentId);
+  if (!subTabKept(id)) { S.activityFor = { agentId, subagentId }; scheduleRender(); return; }
+  closeModal();
+  ensureSubView(id);
+  S.layout = showInPane(S.layout, id);
+  const space = parentInfo(ctx, agentId).spaceId;
+  if (space) S.currentSpace = space;
+  if (S.view !== 'terminals') setView('terminals', { quiet: true });
+  layoutPanes();
+  renderChrome();
+  saveUi();
+  focusTerminal();
+}
+
+/** Drop subagent tabs whose subagent or parent is gone. */
+function pruneSubTabs() {
+  for (const id of [...S.tabs]) if (isSubTab(id) && !subTabKept(id)) closeTab(id);
+}
+
+/** @param {string} id @param {number} i @param {string|null} focused @param {Set<string>} visible */
+function subTabEl(id, i, focused, visible) {
+  const p = parseSubTabId(id);
+  const s = p ? ctx.subagents(p.agentId).find((x) => x.id === p.subagentId) : null;
+  const st = s ? dotState(s) : 'stopped';
+  const title = s ? subagentTitle(s) : 'Subagent';
+  const parent = p ? parentInfo(ctx, p.agentId).name : '';
+  return h('div', {
+    class: `tab sub-tab st-${st}${id === focused ? ' active' : ''}${visible.has(id) && id !== focused ? ' shown' : ''}`,
+    role: 'tab', 'aria-selected': String(id === focused), tabindex: '-1',
+    title: `${title} · subagent of ${parent}${i < 9 ? `  (${MOD}+${i + 1})` : ''}`,
+    dataset: { agent: id, subagent: p ? p.subagentId : '' },
+    onmousedown: (/** @type {MouseEvent} */ ev) => { if (ev.button === 1) { ev.preventDefault(); closeTab(id); } },
+    onclick: () => selectTab(id),
+  },
+  h('span', { class: `dot st-${st}` }),
+  h('span', { class: 'sv-emoji', 'aria-hidden': 'true' }, typeInfo(s ? s.type : '').emoji),
+  h('span', { class: 'tab-name' }, title),
+  s && s.needsYou ? h('span', { class: 'tab-needs', title: 'Needs you' }, '◆') : null,
+  h('button', { class: 'tab-close', title: `Close tab (${MOD}+W)`, onclick: (/** @type {Event} */ ev) => { ev.stopPropagation(); closeTab(id); } }, icon('close')));
+}
+
+/** The pane header and footer of a subagent tab. @param {number} i @param {string} id @param {HTMLElement|null} closePane */
+function renderSubPaneChrome(i, id, closePane) {
+  const p = paneEl(i);
+  const sp = parseSubTabId(id);
+  if (!sp) return;
+  p.root.classList.remove('is-empty');
+  mount(p.head, subagentHeader(ctx, sp.agentId, sp.subagentId, closePane));
+  mount(p.sub);
+  mount(p.foot, subagentFooter(ctx, sp.agentId, sp.subagentId));
+  const sv = subViews.get(id);
+  if (sv) sv.update();
+}
+
 /** A view no longer shows this agent's terminal: detach it unless a tab or pane still uses it. @param {string} id */
 function releaseTerminal(id) {
   if (S.tabs.includes(id) || S.layout.panes.includes(id)) return;
@@ -308,6 +403,8 @@ function closeTab(id) {
   if (!v && !S.tabs.includes(id)) return;
   if (v) v.dispose();
   S.views.delete(id);
+  const sv = subViews.get(id); // M6 B
+  if (sv) { sv.dispose(); subViews.delete(id); }
   S.tabs = S.tabs.filter((t) => t !== id);
   S.layout = closeInLayout(S.layout, id, S.tabs);
   layoutPanes();
@@ -321,6 +418,9 @@ function selectTab(id) {
   S.layout = showInPane(S.layout, id);
   const e = S.entries.get(id);
   if (e) S.currentSpace = e.agent.spaceId;
+  const sp = parseSubTabId(id); // M6 B
+  const space = sp && parentInfo(ctx, sp.agentId).spaceId;
+  if (space) S.currentSpace = space;
   layoutPanes();
   renderChrome();
   saveUi();
@@ -336,6 +436,8 @@ function focusTerminal() {
     const id = focusedId();
     const v = id && S.views.get(id);
     if (v) v.focus();
+    const sv = id && subViews.get(id); // M6 B
+    if (sv) sv.focus();
   });
 }
 
@@ -390,8 +492,11 @@ function layoutPanes() {
     keep.push(p.root);
     const id = S.layout.panes[i];
     const v = id ? S.views.get(id) : null;
+    const sv = id ? subViews.get(id) : null; // M6 B: a subagent's conversation
     if (v) {
       if (v.el.parentElement !== p.host) p.host.replaceChildren(v.el);
+    } else if (sv) {
+      if (sv.el.parentElement !== p.host) p.host.replaceChildren(sv.el);
     } else {
       p.host.replaceChildren(emptyState());
     }
@@ -406,6 +511,8 @@ function layoutPanes() {
     for (const id of S.layout.panes) {
       const v = id && S.views.get(id);
       if (v) v.fit(true);
+      const sv = id && subViews.get(id);
+      if (sv) sv.show();
     }
   });
 }
@@ -458,6 +565,7 @@ const els = {
 let renderCount = 0;
 function renderChrome() {
   renderCount++;
+  pruneSubTabs(); // M6 B
   const visible = visibleIds();
   const focused = focusedId();
   const entries = entriesArr();
@@ -470,6 +578,7 @@ function renderChrome() {
 
   mount(els.tabs,
     ...S.tabs.map((id, i) => {
+      if (isSubTab(id)) return subTabEl(id, i, focused, visible); // M6 B
       const e = S.entries.get(id);
       const st = e && e.status ? e.status.state : 'stopped';
       const tab = h('div', {
@@ -593,6 +702,9 @@ const ctx = {
   onActivity: (fn) => { activityListeners.add(fn); return () => { activityListeners.delete(fn); }; },
   usage: () => S.usage,
   tasks: (spaceId) => [...S.tasks.values()].filter((t) => !spaceId || t.spaceId === spaceId),
+  onSubagentOutput: (fn) => { subOutputListeners.add(fn); return () => { subOutputListeners.delete(fn); }; },
+  // v6 (M6 B): open a subagent like an agent: a read-only conversation in a tab / pane
+  openSubagent: (agentId, subagentId) => openSubagent(agentId, subagentId),
 };
 
 // M5 D: core-version banner + update notice state
@@ -617,6 +729,7 @@ function renderPaneChrome(i, id) {
   const e = id ? S.entries.get(id) : null;
   const split = S.layout.panes.length > 1;
   const closePane = split ? h('button', { class: 'icon-btn small', title: `Close this pane (${MOD}+\\ unsplits)`, onclick: () => { S.layout = { panes: S.layout.panes.filter((_, j) => j !== i), focused: 0 }; layoutPanes(); renderChrome(); saveUi(); } }, icon('close')) : null;
+  if (id && isSubTab(id) && subViews.has(id)) { renderSubPaneChrome(i, id, closePane); return; } // M6 B
   if (!e) {
     p.root.classList.add('is-empty');
     mount(p.head, h('span', { class: 'pane-title muted' }, split ? `Pane ${i + 1}` : ''), h('span', { class: 'grow' }), closePane);
@@ -708,7 +821,14 @@ async function addSpace() {
 
 function quickSwitch() {
   if (modalKind() === 'quick-switch') { closeModal(); return; }
-  openQuickSwitcher({ entries: entriesArr(), spaces: S.spaces }, openAgent);
+  /** M6 B: subagents are listed after the agents. */
+  const subagents = [];
+  for (const [agentId, list] of S.subagents) {
+    if (!parentExists(agentId)) continue;
+    const parent = parentInfo(ctx, agentId);
+    for (const sub of list) subagents.push({ agentId, parentName: parent.name, spaceId: parent.spaceId, sub });
+  }
+  openQuickSwitcher({ entries: entriesArr(), spaces: S.spaces, subagents }, openAgent, openSubagent);
 }
 
 function openNextNeedy() {
@@ -726,7 +846,7 @@ function editTarget() {
   const at = document.activeElement && document.activeElement.closest('.tile[data-agent], .board-card[data-agent], .agent-card[data-agent], .inbox-row[data-agent], .term-slot[data-agent]');
   const id = at && /** @type {HTMLElement} */ (at).dataset.agent;
   if (id && S.entries.has(id)) return id;
-  if (S.view === 'terminals') return focusedId();
+  if (S.view === 'terminals') { const f = focusedId(); return f && S.entries.has(f) ? f : null; } // a subagent tab is not an agent
   // focus is on a list or the page, not on an agent: the selected Inbox row, the last focused Grid tile
   const sel = document.querySelector(S.view === 'inbox' ? '.inbox-row.sel' : S.view === 'grid' ? '.tile.focused' : '.none');
   const sid = sel && /** @type {HTMLElement} */ (sel).dataset.agent;
@@ -737,6 +857,15 @@ window.addEventListener('keydown', (ev) => {
   const sc = shortcutFor(ev, platform);
   if (!sc) return;
   const inTerminal = !!(document.activeElement && document.activeElement.closest('.term-slot'));
+  if ((sc.action === 'copy' || sc.action === 'paste') && !inTerminal && document.activeElement && document.activeElement.closest('.subagent-view')) {
+    // M6 B: a subagent's conversation is read-only text: Ctrl+Shift+C copies the selection, paste does nothing
+    ev.preventDefault();
+    ev.stopPropagation();
+    const sv = subViews.get(focusedId() || '');
+    const text = sc.action === 'copy' && sv ? sv.getSelection() : '';
+    if (text) navigator.clipboard.writeText(text).catch(() => {});
+    return;
+  }
   if (sc.action === 'copy' || sc.action === 'paste') {
     if (!inTerminal) return; // native copy/paste in inputs
     ev.preventDefault();
@@ -795,6 +924,9 @@ setInterval(scheduleRender, 20000);
   },
   /** Agents that have a TerminalView right now (tabs, panes and live grid tiles). */
   liveTerminals: () => [...S.views.keys()],
+  /** M6 B: tab ids of the subagent views alive right now. */
+  subViews: () => [...subViews.keys()],
+  openSubagent: (/** @type {string} */ a, /** @type {string} */ s) => ctx.openSubagent(a, s),
   /** How many times renderChrome ran (to catch render loops). */
   renders: () => renderCount,
   /** M3: what the activity drawer shows, and a way to open it for a session without a tile (tests). */

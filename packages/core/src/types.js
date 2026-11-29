@@ -65,6 +65,8 @@
  * @property {number} startedAt
  * @property {number} [endedAt]
  * @property {number} updatedAt
+ * @property {{total: number, context: number, model: string}} [usage]  (v6)
+ * @property {string} [lastText]    (v6)
  *
  * @typedef {Object} ActivityEntry  (v3) see protocol.js
  * @property {number} seq

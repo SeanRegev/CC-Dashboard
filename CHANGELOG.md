@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0
+
+- **Subagents look like agents.** Each subagent is a full card in the sidebar, under its session: its title, its type,
+  its model, its tokens, a context bar and its latest reply. A running one also shows what it is doing now.
+- **Grid tiles and the board.** A running, failed or stopped subagent gets a full-size tile in the project grid, right
+  after its parent, with its latest conversation lines. On the board it sits in its state's column, marked with its
+  parent.
+- **Open a subagent like an agent.** Click it (or press Enter or Space) to open it in a tab or a pane. The view is
+  read-only and live: the prompt, each tool call and its result, the replies and the final answer. **Load older** shows
+  earlier lines, **Jump to latest** goes back to the bottom, and **Open <parent>** goes to the session that runs it.
+- **No typing into a subagent.** Claude Code runs subagents inside their session, so there is no input and no stop for
+  one subagent alone. The bar at the bottom says that its parent runs it.
+- **Quick switcher.** Ctrl+K lists subagents as well as agents.
+- **Finished subagents fold away.** Done ones leave the grid and the board and fold into "✓ N done" under their
+  session. **Show finished** brings them back for that session. Failed and stopped ones stay until they are dismissed
+  or their session ends.
+- **Outside sessions.** Subagents of sessions started outside the app get the same cards, tiles and read-only view.
+- **Their own numbers.** Tokens, context and model come from each subagent's own transcript.
+- **Protocol v6.** `Subagent.usage` and `Subagent.lastText`, the `subagents.transcript` method and the
+  `subagent.output` event.
+- **Fix:** finished tiles and the working state keep 4.5:1 contrast in the light theme.
+- **Fix:** a subagent with a long transcript opens on its newest lines first.
+
 ## 0.5.0
 
 - **Tasks** (Ctrl+Shift+K). Write down work as a task: a title, details, and a difficulty from ◆1 (trivial) to ◆5

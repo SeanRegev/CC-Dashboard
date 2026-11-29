@@ -85,8 +85,14 @@ test('background subagents: working "N subagents running" after Stop, idle when 
   // No "done" notification while subagents still ran; the first comes after both ended.
   await waitFor(() => seen.some((e) => e.event === 'notify' && e.data.kind === 'done'), { what: 'done notification' });
   const firstDone = seen.findIndex((e) => e.event === 'notify' && e.data.kind === 'done');
-  const doneUpdates = seen.map((e, i) => (e.event === 'subagent.updated' && e.data.subagent.state === 'done' ? i : -1)).filter((i) => i >= 0);
-  assert.ok(doneUpdates.length >= 2 && doneUpdates.every((i) => i < firstDone), 'done notification after the subagents ended');
+  // Each subagent's FIRST "done" must come before the notification. (Since v6 a finished subagent may send more
+  // subagent.updated events later, when its usage or last reply is read from its transcript.)
+  /** @type {Map<string, number>} */
+  const firstDoneOf = new Map();
+  seen.forEach((e, i) => {
+    if (e.event === 'subagent.updated' && e.data.subagent.state === 'done' && !firstDoneOf.has(e.data.subagent.id)) firstDoneOf.set(e.data.subagent.id, i);
+  });
+  assert.ok(firstDoneOf.size >= 2 && [...firstDoneOf.values()].every((i) => i < firstDone), 'done notification after the subagents ended');
   const before = seen.slice(0, firstDone).filter((e) => e.event === 'agent.status').map((e) => e.data);
   assert.ok(before.some((x) => x.state === 'working' && x.detail === '2 subagents running'));
 });

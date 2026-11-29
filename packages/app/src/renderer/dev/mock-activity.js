@@ -11,6 +11,8 @@
  *   landing-copy     1 subagent:  "Check headline lengths" (general, running)
  *   outside sessions ext:…-vscode (cc-dashboard, working, VS Code, 1 subagent), ext:…-cli (cc-dashboard, idle, cli),
  *                    ext:…-notes (a folder that is no space, idle)
+ * v6: each subagent has usage, lastText and a transcript (subagents.transcript); running ones add a line per tick
+ *     (subagent.output).
  * v4: each subagent has a model (Explore → Haiku, Plan → Opus, general → its session's model).
  * Without MOCK_STATIC, running subagents and the working outside session log a new tool every tick.
  */
@@ -147,6 +149,34 @@ function activityMethods(ctx) {
     logs.set(x.id, seedLog(x.id, x.lastPrompt, subs, x.startedAt));
   }
 
+  // ---- v6: subagent transcripts and usage ----
+  /** @type {Map<string, any[]>} "<agentId>/<subagentId>" → TranscriptLine[] */
+  const transcripts = new Map();
+  const tkey = (/** @type {string} */ a, /** @type {string} */ s) => `${a}/${s}`;
+  /** @param {string} agentId @param {any} s */
+  function seedTranscript(agentId, s) {
+    const lines = [];
+    let seq = 0;
+    let t = (s.startedAt || now - 20 * 60e3);
+    const add = (/** @type {any} */ l) => { t += 2500 + (seq % 4) * 900; lines.push({ seq: ++seq, at: t, ...l }); };
+    add({ kind: 'prompt', text: `${s.title}. Report back with what you found and anything that looks wrong. Keep it short.` });
+    add({ kind: 'text', text: `I'll start by looking at the relevant files.` });
+    const tools = TOOLS[s.type] || TOOLS['general-purpose'];
+    for (let i = 0; i < 4; i++) {
+      const [tool, detail] = tools[i % tools.length];
+      add({ kind: 'tool', tool, detail });
+      const failed = s.state === 'failed' && i === 3;
+      add({ kind: failed ? 'tool_error' : 'tool_result', tool, detail, text: failed ? 'Exit code 1\n  1 failing\n  cart.spec.js:88  expected 18, got 20' : tool === 'Bash' ? '42 passing (3s)' : tool === 'Grep' ? 'src/middleware/auth.js:12\nsrc/routes/login.js:40\nsrc/routes/admin.js:7' : `(${12 + i * 31} lines)` });
+    }
+    if (s.state === 'running') add({ kind: 'text', text: 'Looking at one more place before I sum up.' });
+    else add({ kind: 'text', text: s.summary || 'Done.' });
+    transcripts.set(tkey(agentId, s.id), lines);
+    const h = [...s.title].reduce((x, ch) => (x * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    s.usage = { total: 3000 + (h % 60000), context: 8000 + (h % 90000), model: s.model || 'claude-haiku-4-5-20251001' };
+    s.lastText = String(lines[lines.length - 1].text || '').slice(0, 300);
+  }
+  for (const [agentId, subs] of subagents) for (const s of subs) seedTranscript(agentId, s);
+
   const subsOf = (/** @type {string} */ agentId) => subagents.get(agentId) || [];
   /** @param {any} p */
   function needKnown(p) {
@@ -158,6 +188,14 @@ function activityMethods(ctx) {
 
   const methods = {
     'subagents.list': (/** @type {any} */ p) => subsOf(needKnown(p)).map((s) => ({ ...s })),
+    'subagents.transcript': (/** @type {any} */ p) => {
+      const id = needKnown(p);
+      if (!subsOf(id).some((s) => s.id === p.subagentId)) throw ctx.fail(ctx.ERRORS.NOT_FOUND, `no subagent ${p.subagentId}`);
+      let lines = transcripts.get(tkey(id, p.subagentId)) || [];
+      if (typeof p.before === 'number') lines = lines.filter((l) => l.seq < p.before);
+      const limit = Math.max(1, Math.min(1000, Number(p.limit) || 300));
+      return { lines: lines.slice(-limit), more: lines.length > limit };
+    },
     'activity.list': (/** @type {any} */ p) => {
       const id = needKnown(p);
       let log = logs.get(id) || [];
@@ -198,6 +236,14 @@ function activityMethods(ctx) {
         if (s.tool) out.push(push(agentId, { kind: 'tool_done', subagentId: s.id, tool: s.tool, detail: s.detail, ms: s.tool === 'Bash' ? 3800 : 25 }));
         out.push(push(agentId, { kind: 'tool', subagentId: s.id, tool, detail }));
         Object.assign(s, { tool, detail, updatedAt: Date.now(), counts: { ...s.counts, tools: s.counts.tools + 1 } });
+        // v6: the subagent's own conversation grows too
+        const tl = transcripts.get(tkey(agentId, s.id)) || [];
+        transcripts.set(tkey(agentId, s.id), tl);
+        const next = (tl.length ? tl[tl.length - 1].seq : 0) + 1;
+        const fresh = [{ seq: next, at: Date.now(), kind: 'tool', tool, detail }, { seq: next + 1, at: Date.now(), kind: 'tool_result', tool, detail, text: '(ok)' }];
+        tl.push(...fresh);
+        if (s.usage) s.usage = { ...s.usage, total: s.usage.total + 600, context: s.usage.context + 900 };
+        ctx.broadcast('subagent.output', { agentId, subagentId: s.id, lines: fresh });
         ctx.broadcast('subagent.updated', { agentId, subagent: { ...s } });
       }
       if (out.length) ctx.broadcast('activity', { agentId, entries: out });
@@ -210,7 +256,7 @@ function activityMethods(ctx) {
     }
   }
 
-  return { methods, step, subagents, logs, external: () => external, push };
+  return { methods, step, subagents, logs, transcripts, external: () => external, push };
 }
 
 module.exports = { activityMethods };

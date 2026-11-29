@@ -100,8 +100,11 @@ test('core: the agent starts with --mcp-config before its prompt; nothing for a 
   await core.client.call('agents.create', { spaceId: plain.id, name: 'p', prompt: 'hello' });
   await core.client.call('agents.create', { spaceId: withIdx.id, name: 'i', prompt: 'hello' });
   await waitFor(() => argvLog(core.home).length === 2, { what: 'both launched' });
-  const [a, b] = argvLog(core.home);
-  assert.equal(a.some((x) => x.startsWith('--mcp-config')), false);
+  // The two agents start in parallel: their launch order (and so the log order) is not fixed.
+  const logs = argvLog(core.home);
+  const withFlag = logs.filter((l) => l.some((x) => x.startsWith('--mcp-config')));
+  assert.equal(withFlag.length, 1, 'only the indexed space gets --mcp-config');
+  const b = withFlag[0];
   const flag = b.find((x) => x.startsWith('--mcp-config='));
   assert.ok(flag, JSON.stringify(b));
   assert.equal(b[b.length - 1], 'hello', 'the prompt stays last');
