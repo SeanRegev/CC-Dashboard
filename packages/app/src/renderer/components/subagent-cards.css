@@ -68,7 +68,7 @@
 .sub-card.full { gap: 3px; padding: 7px 9px; border-radius: 10px; font-size: 12px; }
 .sub-card.full .sub-card-top { gap: 7px; }
 .sub-card.full .sub-card-meta { padding-left: 0; gap: 6px; flex-wrap: wrap; overflow: visible; white-space: normal; }
-.sub-card.full .sub-card-time { margin-left: auto; color: var(--faint); font-size: 11px; }
+.sub-card.full .sub-card-time { margin-left: auto; color: var(--muted); font-size: 11px; }
 .sub-card.full .sub-card-tool { flex: none; max-width: 100%; display: block; font-size: 11px; }
 .sub-card-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11.5px; }
 .sub-card.needs .sub-card-text { color: var(--needs-text); }
@@ -96,9 +96,9 @@
 .sub-line-icon { flex: none; width: 1.2em; text-align: center; }
 .sub-line-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub-line.k-text .sub-line-text { color: var(--text); font-family: var(--ui); }
-.sub-line.k-prompt .sub-line-text { color: var(--faint); }
+.sub-line.k-prompt .sub-line-text { color: var(--muted); }
 .sub-line.k-error { color: var(--danger-text); }
-.sub-line.empty { color: var(--faint); font-family: var(--ui); }
+.sub-line.empty { color: var(--muted); font-family: var(--ui); }
 .sub-tile-foot .sub-tile-tool { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
 .sub-tile-foot .sub-usage { margin-left: 0; }
 .sub-tile-foot .sub-card-time { font-variant-numeric: tabular-nums; }
@@ -108,8 +108,8 @@
 .sub-board-card.st-failed { border-left-color: var(--danger-text); }
 .sub-board-card .bc-activity.is-needs { color: var(--needs-text); }
 .sub-board-card .bc-foot .sub-usage { margin-left: 0; }
-.sub-board-card .bc-top .sub-card-time { color: var(--faint); font-size: 11px; }
-.sub-of { color: var(--muted); }
+.sub-board-card .bc-top .sub-card-time { color: var(--muted); font-size: 11px; }
+.sub-board-card .sub-of { color: var(--muted); }
 .board-finished { margin-left: auto; }
 .board-finished + .board-count { margin-left: 0; }
 .board-finished.on { background: var(--tint-2); }
