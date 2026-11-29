@@ -81,9 +81,9 @@ test(`M4 contrast: meter, Usage view, gauges, limit warning and subagent cards, 
 
     // grid: tile gauges and the subagent row, plus the sidebar cards and the (low) meter
     await app.click('.space[data-space="cc-dashboard"]');
-    await app.waitFor(`window.__cc.snapshot().view === 'grid' && document.querySelector('.tile-ctx .gauge-pct') && document.querySelector('.tile-subs .sub-card')`, 15000);
+    await app.waitFor(`window.__cc.snapshot().view === 'grid' && document.querySelector('.tile-ctx .gauge-pct') && document.querySelector('.tile.sub-tile')`, 15000);
     await app.waitFor(`document.querySelector('#usage-meter.lvl-low')`);
-    await audit(app, `${theme}-grid`, '.tile-subs .sub-card .sub-card-model');
+    await audit(app, `${theme}-grid`, '.tile.sub-tile .sub-tile-model');
     assert.ok(await app.evaluate(`!!document.querySelector('.sub-group .sub-card')`), 'sidebar cards are audited too');
 
     // Terminals: the pane footer gauge and the subagent bar
