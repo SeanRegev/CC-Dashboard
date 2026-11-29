@@ -220,7 +220,9 @@ class SubagentFeed {
       const fd = fs.openSync(this.file, 'r');
       try {
         const size = fs.fstatSync(fd).size;
-        const len = Math.min(size, MAX_FILE_PAGE, this.tail.offset || size);
+        // the whole file (to its last whole line): seq are line numbers, so lines the tail has not reached yet (a big
+        // file is read in chunks) get the same seq it will give them. Never just up to tail.offset: that is the first chunk.
+        const len = Math.min(size, MAX_FILE_PAGE);
         const buf = Buffer.alloc(len);
         const got = fs.readSync(fd, buf, 0, len, 0);
         const end = buf.subarray(0, got).lastIndexOf(0x0a) + 1;

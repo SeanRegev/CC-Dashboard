@@ -111,3 +111,19 @@ test('feed: a rewritten (shorter) file starts over without reusing seq', (t) => 
   assert.deepEqual(r.lines.map((l) => l.seq), [4]);
   assert.deepEqual(feed.page().lines.map((l) => l.seq), [4]);
 });
+
+test('feed: a big file read in chunks (a fresh feed, e.g. after a core restart) still pages the newest lines first', (t) => {
+  const { dir, file } = tmpFile();
+  t.after(() => rmrf(dir));
+  let text = '';
+  for (let i = 1; i <= 400; i++) text += reply(i, `line ${i}`);
+  fs.writeFileSync(file, text);
+  const feed = new SubagentFeed(file, { memLines: 10, readChunk: 4096 }); // the file is many chunks
+  const last = feed.page({ limit: 3 }); // asked before the feed ever caught up
+  assert.deepEqual(last.lines.map((l) => l.seq), [398, 399, 400], 'the end of the conversation, not the end of the first chunk');
+  assert.equal(last.more, true);
+  // and the feed's own seq agree with the pages when it catches up and a line is added
+  for (let i = 0; i < 100; i++) feed.poll();
+  fs.appendFileSync(file, reply(401, 'line 401'));
+  assert.deepEqual(feed.poll().lines.map((l) => l.seq), [401]);
+});
