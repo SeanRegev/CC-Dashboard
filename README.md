@@ -31,6 +31,7 @@ demo projects, captured by [`scripts/readme-screenshots.js`](scripts/readme-scre
 - **Answer prompts where you see them (0.2).** Allow, Always or Deny from the sidebar, grid, board or Inbox, without opening the terminal.
 - **Board, Library and Dashboards (0.2).** A board of your agents by state, your plugins and skills in one place, and the dashboards your tools ship.
 - **Subagents and an activity log (0.3).** See each helper agent a session starts, with its title and what it is doing. A full log of what each session does, built without spending tokens.
+- **Subagents look like agents (0.6).** Each helper agent is a card, a grid tile and a board card of its own. Open one to watch its conversation live, read-only.
 - **Sessions started outside the app (0.3).** Claude Code sessions from your terminal or editor show up as view-only tiles. **Take over** moves one into the app and keeps its conversation.
 - **Usage meter and Usage tables (0.4).** Your 5-hour and weekly limits in the top bar, in colours that get warmer as you near them, and cost and tokens per agent, space and day.
 - **Exact context use (0.4).** Each agent shows its context as `98k / 1M (10%)`, with the window size Claude really uses, and which model it runs.
@@ -268,17 +269,32 @@ use Claude Code on a subscription, you pay your plan, not these amounts. The Usa
 ### Subagents and the activity log
 
 When Claude hands work to a helper agent (a subagent), the helper appears under its session with a title, such as
-"Find token call sites", and with what it is doing now.
+"Find token call sites", and with what it is doing now. A subagent looks and acts like an agent:
 
-- **Subagent cards (0.4).** Each subagent is a card with its title, its type, its model, its state and what it is
-  doing now. In the sidebar the cards sit under their session, and you can collapse them; finished ones fold into
-  "✓ N done". Each grid tile shows a row of the subagent cards under it, and the Terminals view shows them in a bar
-  under each pane header. The approval card says *asked by* the subagent when one of its tools needs permission.
-- Click a subagent card to open the activity drawer on that subagent. Open the **activity drawer** with `Ctrl+Shift+Y`
-  (`Cmd+Shift+Y` on macOS), or from **Activity** in an agent's menu.
+- **Cards in the sidebar.** Each subagent is a card under its session, with its title, its type, its model, its tokens,
+  a context bar and its latest reply. You can collapse the cards. Finished ones fold into "✓ N done"; **Show finished**
+  brings them back for that session.
+- **Tiles in the grid and cards on the board.** A running, failed or stopped subagent is a full-size tile right after
+  its parent, with its latest conversation lines. On the board it sits in its state's column, marked with its parent.
+  The Terminals view shows a compact bar under each pane header. `Ctrl+K` lists subagents too.
+- **Open it like an agent.** Click a subagent (or press Enter or Space) to open it in a tab or a pane. The view is
+  live and read-only: the prompt, each tool call and its result, the replies and the final answer. **Load older**
+  shows earlier lines, **Jump to latest** goes back to the bottom, and **Open <parent>** goes to the session that runs
+  it.
+- **No typing into a subagent, and no stop for just one.** Claude Code runs subagents inside their session, and it
+  offers no way to talk to or stop one of them alone. So the view has no input. The bar at its bottom says that the
+  parent runs it. To act on the subagent, use **Open <parent>**.
+
+Subagents of sessions started outside the app get the same cards, tiles and read-only view. The approval card says
+*asked by* the subagent when one of its tools needs permission.
+
+The **activity drawer** is still there. Open it with `Ctrl+Shift+Y` (`Cmd+Shift+Y` on macOS), or from **Activity** in an
+agent's menu.
+
 - The drawer lists the **Session** first, then each subagent. Its type shows as an icon: 🔧 General, 🔭 Explore,
   📐 Plan, 🤖 anything else. Its state is running, ✓ done, ✗ failed or ■ stopped.
 - Click a subagent to show only its lines. The feed updates live. **Load older** shows earlier lines.
+- The **"✓ N done"** pill under a session counts the finished subagents that are folded away.
 
 The log records what a session and its subagents do: prompts, each tool call with its command or file and how long
 it took, errors, permission prompts, and when each subagent starts and ends. It comes from Claude Code's hook
@@ -488,6 +504,7 @@ Every push also runs [CI](.github/workflows/ci.yml) on Windows and Linux, and ke
 
 ## Roadmap
 
+- **Done (0.6):** subagents as agents: full cards in the sidebar, grid tiles and board cards, a read-only live view of each subagent's conversation, Ctrl+K lists them, and finished ones fold away with Show finished.
 - **Done (0.5):** tasks with ◆1–◆5 routing, git worktrees per agent with merge and discard, the review gate (a fresh reviewer and your test command), space settings, the Code index in Loadout, the View ▾ menu, coloured usage gauges, and the update notice.
 - **Done (0.4):** exact context use from the status line, the usage meter and Usage tables, subagent cards.
 - **Done (0.3):** subagents and the activity log, sessions started outside the app, Take over.
