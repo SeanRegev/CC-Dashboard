@@ -21,10 +21,16 @@ let app;
 const q = (/** @type {string} */ sel) => JSON.stringify(sel);
 const text = (/** @type {string} */ sel) => app.evaluate(`(document.querySelector(${q(sel)}) || {}).textContent || ''`);
 const count = (/** @type {string} */ sel) => app.evaluate(`document.querySelectorAll(${q(sel)}).length`);
-// ctx.openSubagent opens the drawer until track B's tab lands, then a "sub:<agent>/<sub>" tab: accept either.
+// ctx.openSubagent opens a "sub:<agent>/<sub>" tab (drawer only for a subagent not listed yet): accept either.
 const drawerFor = () => app.evaluate(`(() => { const a = window.__cc.activityFor(); if (a) return a; const t = window.__cc.snapshot().tabs.filter((x) => String(x).startsWith('sub:')).pop(); if (!t) return null; const [agentId, subagentId] = String(t).slice(4).split('/'); return { agentId, subagentId }; })()`);
 const OPENED = `window.__cc.activityFor() || window.__cc.snapshot().tabs.some((x) => String(x).startsWith('sub:'))`;
-const closeOpened = async () => { await app.evaluate(`(() => { const c = document.querySelector('.act-close'); if (c && !document.getElementById('activity-drawer').hidden) c.click(); })()`); await sleep(150); };
+const VIEW_KEYS = { grid: ['G', 'KeyG'], board: ['B', 'KeyB'], terminals: ['T', 'KeyT'] };
+// Closes what a click opened: the drawer and any subagent tab (the tab switches the window to Terminals), then goes back to `view`.
+const closeOpened = async (/** @type {string} [view] */ view) => {
+  await app.evaluate(`(() => { const c = document.querySelector('.act-close'); if (c && !document.getElementById('activity-drawer').hidden) c.click(); for (const x of document.querySelectorAll('.tab.sub-tab .tab-close')) x.click(); })()`);
+  await sleep(150);
+  if (view) { await app.press(VIEW_KEYS[view][0], { ctrl: true, shift: true, code: VIEW_KEYS[view][1] }); await app.waitFor(`window.__cc.snapshot().view === ${q(view)}`); }
+};
 const RA_SUB2 = 'a1f0c2e9d1b7a0002'; // refactor-auth: "Update middleware tests" (general-purpose, running, needs you)
 const FF = 'fix-flaky-tests'; // "Map checkout fixtures" (Explore, running), "Plan the retry fix" (Plan, done), one failed
 const FF_SUB1 = 'b2e1d3f0c2a8b0001';
@@ -188,13 +194,13 @@ test('grid: clicking or pressing Enter on a subagent tile opens that subagent; t
   await app.click(SUBTILE);
   await app.waitFor(OPENED);
   assert.deepEqual(await drawerFor(), { agentId: FF, subagentId: FF_SUB1 });
-  assert.equal((await app.evaluate('window.__cc.snapshot()')).view, 'grid');
-  await closeOpened();
+  assert.equal((await app.evaluate('window.__cc.snapshot()')).view, 'terminals', 'opening a subagent shows its tab');
+  await closeOpened('grid');
   await app.evaluate(`document.querySelector(${q(SUBTILE)}).focus()`);
   await app.press('Enter');
   await app.waitFor(OPENED);
   assert.deepEqual(await drawerFor(), { agentId: FF, subagentId: FF_SUB1 });
-  await closeOpened();
+  await closeOpened('grid');
   await app.click(`${FFSEL} .tile-subs .sub-pill.done`);
   await app.waitFor(`window.__cc.activityFor()`);
   assert.deepEqual(await app.evaluate('window.__cc.activityFor()'), { agentId: FF }, 'the done pill opens the whole log');
@@ -231,7 +237,7 @@ test('board: running and failed subagents are cards in their column, marked with
   await app.click(`.sub-board-card[data-sub="${FF_SUB1}"]`);
   await app.waitFor(OPENED);
   assert.deepEqual(await drawerFor(), { agentId: FF, subagentId: FF_SUB1 });
-  await closeOpened();
+  await closeOpened('grid');
 });
 
 test('grid: a new subagent gets a tile at once, its elapsed time ticks, and finishing folds it away', async () => {
