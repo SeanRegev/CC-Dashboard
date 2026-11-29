@@ -158,7 +158,10 @@ async function loadSubagents(agentId) {
   try {
     const list = await client.call('subagents.list', { agentId });
     S.subagents.set(agentId, Array.isArray(list) ? list : []);
-  } catch { S.subagents.set(agentId, []); }
+  } catch {
+    // A failed read (e.g. a reconnect hiccup) keeps what we had: an empty list would make open subagent tabs look
+    // gone (pruneSubTabs closes them) and the cards vanish. Never loaded: stay unknown, not "none".
+  }
 }
 
 client.on('connection', (/** @type {any} */ st) => {

@@ -214,6 +214,8 @@ async function startMockCore(opts = {}) {
   const inputs = [];
   /** @type {Array<{method:string, params:any}>} */
   const calls = [];
+  /** @type {Map<string, number>} method → how many next calls fail (failNext, tests) */
+  const failNext = new Map();
   /** @type {Array<{id:string, key:string}>} keys pressed by agents.approve / agents.deny */
   const presses = [];
   /** @type {Set<import('ws').WebSocket>} */
@@ -525,7 +527,8 @@ async function startMockCore(opts = {}) {
       try { msg = JSON.parse(String(raw)); } catch { return; }
       if (!msg || typeof msg.id !== 'number') return;
       calls.push({ method: msg.method, params: msg.params });
-      const fn = methods[msg.method];
+      const fn = failNext.get(msg.method) ? null : methods[msg.method];
+      if (failNext.get(msg.method)) failNext.set(msg.method, /** @type {number} */ (failNext.get(msg.method)) - 1);
       try {
         if (!fn) throw fail(ERRORS.BAD_REQUEST, `unknown method ${msg.method}`);
         const result = await fn(msg.params || {}, ws);
@@ -579,6 +582,8 @@ async function startMockCore(opts = {}) {
     setStatus, output, broadcast,
     /** Close every client socket (simulates a core restart for reconnect tests). */
     dropClients() { for (const ws of sockets) ws.terminate(); },
+    /** The next n calls of a method fail with an internal error (tests). @param {string} method @param {number} [n] */
+    failNext(method, n = 1) { failNext.set(method, n); },
     async close() {
       for (const t of timers) clearInterval(t);
       for (const ws of sockets) ws.terminate();

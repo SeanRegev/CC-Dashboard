@@ -231,3 +231,16 @@ test('a subagent whose parent is removed loses its tab', async () => {
   await app.waitFor(`!window.__cc.snapshot().tabs.some((t) => t.startsWith('sub:${FF}/'))`);
   assert.equal(await count(`.subagent-view[data-agent="${FF}"]`), 0);
 });
+
+test('a reconnect whose subagents.list fails keeps the open subagent tab and its cards', async () => {
+  await open(RA, RA_SUB1);
+  const tab = tabOf(RA, RA_SUB1);
+  await app.waitFor(`document.querySelector('.subagent-view[data-sub="${RA_SUB1}"] .sv-line')`);
+  mock.failNext('subagents.list', 50); // every reload of every session's list fails
+  mock.dropClients();
+  await app.waitFor(`window.__cc.snapshot().conn === 'open'`, 15000);
+  await new Promise((r) => setTimeout(r, 1500)); // the background reloads have answered (with errors)
+  assert.ok((await snap()).tabs.includes(tab), 'the subagent tab is still open');
+  assert.equal(await count(`.tab.sub-tab[data-agent=${q(tab)}]`), 1);
+  mock.failNext('subagents.list', 0);
+});
