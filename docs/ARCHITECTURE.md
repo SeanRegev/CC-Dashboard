@@ -31,6 +31,8 @@ Every agent is a real `claude` process in a real terminal; CC-Dashboard never re
 | Updates | `packages/app/src/main/updates.js` (update notice), `renderer/components/update-banner.js` (core version banner) | Shell (milestone 5, 0.5) |
 | Insight | `packages/core/src/insight` (usage, loadout, timeline) | Insight (milestone 3) |
 | Activity and outside sessions | `packages/core/src/activity.js`, `external.js`, `transcript.js` | Core (milestone 3, 0.3) |
+| Subagent transcripts | `packages/core/src/subagent-transcript.js` | Core (milestone 6, 0.6) |
+| Subagent view and cards | `packages/app/src/renderer/components/subagent-view.js`, `subagent-cards.js` | Shell (milestone 6, 0.6) |
 | Status line and usage | `packages/core/src/statusline.js`, `statusline-relay.js`, `usage.js` | Core (milestone 4, 0.4) |
 | Tests, CI, installers | `tests/`, `.github/workflows`, `electron-builder.yml` | QA & Release |
 
@@ -232,6 +234,49 @@ own core, and nothing resumes by itself. A newer core gets a warning only.
 `tasks.cancel`, `tasks.retry`, `tasks.merge`. Event: `task.changed`. Types: `Task`, `DifficultyRow`. Constants:
 `TASK_STATES`, `DEFAULT_DIFFICULTY`, `MODEL_RANK`. Errors: `conflict`, `dirty`, `unmerged`, `not_ready`.
 
+## Subagents as agents (0.6)
+
+Claude Code writes each subagent's conversation to its own file. M6 reads those files, so a subagent can be shown like
+an agent: a card, a grid tile, a board card and a read-only view. A subagent still runs inside its session. The app
+cannot type into one or stop just one.
+
+**Where the transcript is.** `activity.js` uses `agent_transcript_path` from the hook payload when Claude sends it.
+Otherwise it uses `<dir>/<sessionId>/subagents/agent-<agentId>.jsonl`, next to the session transcript
+(`subagentFilePath()`). After a core restart, with no payload left, `guessFeedFile()` builds the same path from the
+session's transcript. Outside sessions have the same layout, read by `external.js`.
+
+**`SubagentFeed` (`core/src/subagent-transcript.js`).** One feed per subagent file.
+
+- It tails the file from a byte offset, at most 1 MB per read (`READ_CHUNK`). A last line without its newline waits for
+  the next read.
+- `parseSubagentLine` turns each user and assistant line into `TranscriptLine`s. Thinking blocks and progress lines are
+  dropped. Detail, text and results are capped.
+- It keeps the last 2000 lines in memory (`MEM_LINES`). It also keeps `usage` (from `UsageReader`, as the session
+  does) and `lastText`, the start of the latest reply (300 characters).
+- `seq` is the line number in the file. An older page is read from the file again from byte 0, so the numbers agree
+  after a restart. A page holds 300 lines by default and at most 1000.
+
+**Feeding the app (`activity.js`, `external.js`).** Each subagent file is polled every 200 ms while the subagent runs
+(`CC_SUBAGENT_POLL_MS` for tests). New lines go out as one `subagent.output` event per poll, in seq order. When `usage`
+or `lastText` change, a `subagent.updated` event carries the subagent. After a subagent stops running, its feed polls until
+two polls bring no new lines, then it stops following the file and drops its memory.
+
+**Methods, fields and events.**
+
+- `subagents.transcript { agentId, subagentId, before?, limit? } → { lines, more }`. The server routes an `ext:` id to
+  `external.subagentTranscript`, and any other id to `activity.subagentTranscript`. An unknown subagent is `not_found`.
+  `before` is a line number: the page holds the lines below it.
+- `Subagent.usage` (`{ total, context, model }`) and `Subagent.lastText`, from the subagent's own transcript.
+- `subagent.output { agentId, subagentId, lines }`, batched.
+
+**The app.** A subagent opens in a tab or pane with the id `sub:<agentId>/<subagentId>` (`subTabId()` in
+`renderer/components/subagent-view-logic.js`). `ctx.openSubagent(agentId, subagentId)` opens one. `subagent-view.js`
+renders the read-only conversation and takes new lines from `ctx.onSubagentOutput`. The cards, tiles and board cards in
+`subagent-cards.js` open it through the same call. Ctrl+W closes it like any tab.
+
+**Contract v6 (`packages/shared/protocol.js`, `PROTOCOL_VERSION` 6).** Adds `Subagent.usage`, `Subagent.lastText`, the
+`TranscriptLine` type, the `subagents.transcript` method and the `subagent.output` event. Nothing is removed.
+
 ## Milestones
 
 1. **It runs:** core + window + sidebar + one real Claude you type into; Windows installer from CI.
@@ -242,3 +287,5 @@ own core, and nothing resumes by itself. A newer core gets a warning only.
 5. **Tasks and review (0.5):** tasks with ◆1–◆5 routing, worktrees per agent with merge and discard, the review gate (a
    fresh reviewer and the space's tests), space settings, Loadout (the codegraph Code index as an opt-in), the View ▾
    menu with coloured usage gauges, and the update notice (`docs/M5.md`).
+6. **Subagents as agents (0.6):** subagent transcripts read from their own files, full cards in the sidebar, grid tiles
+   and board cards, a read-only live view in tabs and panes, and Ctrl+K listing them (`docs/M6.md`, contract v6).
