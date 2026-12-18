@@ -346,6 +346,7 @@ Press `Ctrl+,` (or use the ⋯ menu) for Settings. Changes apply at once.
 
 - **Appearance:** Dark, Light or System, and the terminal font and size.
 - **Notifications:** all of them, only when an agent needs you, or off. Turn the sound on or off too.
+- **Use my Claude subscription** (on by default): agents use your claude.ai login instead of `ANTHROPIC_API_KEY`, so they bill your subscription and `/rc` works. It applies to agents started from now on. Turn it off to keep using the API key. It has no effect when you are not logged in to claude.ai, or when a gateway (`ANTHROPIC_BASE_URL`, Bedrock or Vertex) is set.
 - **Updates:** the daily update check (on or off) and **Check for updates** (see [Updates](#updates)).
 - **Quit and stop all agents** ends the background service and every agent. Closing the window does not.
 

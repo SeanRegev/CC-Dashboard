@@ -66,7 +66,8 @@ test('agent env: CC_AGENT_ID / CC_CORE_URL / CC_TOKEN set; ELECTRON_RUN_AS_NODE 
     CC_AGENT_ID: agent.id, CC_CORE_URL: `http://127.0.0.1:${core.info.port}`, CC_TOKEN: core.info.token,
     ELECTRON_RUN_AS_NODE: null, CLAUDECODE: null,
     CLAUDE_CODE_CHILD_SESSION: null, CLAUDE_CODE_SESSION_ID: null, CLAUDE_PID: null, CLAUDE_CODE_ENTRYPOINT: null,
-    ANTHROPIC_API_KEY: 'sk-test', CLAUDE_CODE_USE_BEDROCK: '1',
+    // a gateway (Bedrock) is set, so the login keys are never dropped, whatever the login says
+    ANTHROPIC_API_KEY: 'sk-test', ANTHROPIC_AUTH_TOKEN: null, CLAUDE_CODE_USE_BEDROCK: '1',
   });
 });
 

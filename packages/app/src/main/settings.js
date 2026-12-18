@@ -22,6 +22,8 @@ const DEFAULTS = Object.freeze({
   terminalFontFamily: DEFAULT_FONT,
   notifications: 'all',
   sound: true,
+  // Agents use the claude.ai login instead of ANTHROPIC_API_KEY (see core.js agentEnv). Needed for /rc.
+  useSubscription: true,
 });
 
 /**
@@ -29,7 +31,7 @@ const DEFAULTS = Object.freeze({
  * when given, so a bad patch value keeps the value that was set before).
  * @param {any} input
  * @param {Record<string, any>} [base]
- * @returns {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean}}
+ * @returns {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean}}
  */
 function validateSettings(input, base = DEFAULTS) {
   const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
@@ -46,7 +48,8 @@ function validateSettings(input, base = DEFAULTS) {
   }
   const notifications = NOTIFICATIONS.includes(src.notifications) ? src.notifications : fb.notifications;
   const sound = typeof src.sound === 'boolean' ? src.sound : fb.sound;
-  return { theme, terminalFontSize: size, terminalFontFamily: family, notifications, sound };
+  const useSubscription = typeof src.useSubscription === 'boolean' ? src.useSubscription : fb.useSubscription;
+  return { theme, terminalFontSize: size, terminalFontFamily: family, notifications, sound, useSubscription };
 }
 
 /** @param {string} home */

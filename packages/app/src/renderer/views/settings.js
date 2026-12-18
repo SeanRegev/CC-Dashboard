@@ -12,11 +12,11 @@ import { roleOf, isMain } from '../roles.js';
 import { updateInfo } from '../components/update-banner.js';
 
 /**
- * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean}} UiSettings
+ * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean}} UiSettings
  */
 
 /** @type {UiSettings} */
-const DEFAULTS = { theme: 'dark', terminalFontSize: 13, terminalFontFamily: TERMINAL_FONT, notifications: 'all', sound: true };
+const DEFAULTS = { theme: 'dark', terminalFontSize: 13, terminalFontFamily: TERMINAL_FONT, notifications: 'all', sound: true, useSubscription: true };
 /** @type {UiSettings} */
 let current = { ...DEFAULTS };
 let subscribed = false;
@@ -267,6 +267,9 @@ export function openSettingsDialog(ctx) {
   const sound = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'set-sound', checked: s0.sound }));
   sound.addEventListener('change', () => { change({ sound: sound.checked }); if (sound.checked) chime(); });
 
+  const subscription = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'set-subscription', checked: s0.useSubscription }));
+  subscription.addEventListener('change', () => { change({ useSubscription: subscription.checked }); });
+
   const conn = st.conn === 'open' ? 'connected' : st.conn === 'connecting' ? 'connecting…' : 'not connected';
   const running = [...(/** @type {Map<string, any>} */ (st.entries)).values()].filter((e) => e.running).length;
   const quitBtn = h('button', { type: 'button', class: 'btn danger-outline', id: 'set-quit-all', onclick: () => { confirmQuitAll(ctx); } }, 'Quit and stop all agents');
@@ -284,6 +287,9 @@ export function openSettingsDialog(ctx) {
         preview),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Notifications'), notif,
         h('label', { class: 'check' }, sound, h('span', null, 'Play a sound with notifications'))),
+      h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Claude login'),
+        h('label', { class: 'check' }, subscription, h('span', null, 'Use my Claude subscription')),
+        h('div', { class: 'hint' }, 'Agents use your claude.ai login instead of ANTHROPIC_API_KEY. Needed for /rc. Applies to agents started from now on.')),
       updatesSection(ctx),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'About'),
         h('div', { class: 'about', id: 'set-about' },

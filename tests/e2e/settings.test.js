@@ -98,6 +98,19 @@ test('settings persist across an app restart', async () => {
   await app.press('Escape');
 });
 
+test('Use my Claude subscription: on by default, saved when turned off and on again', async () => {
+  await app.press(',', comma);
+  await app.waitFor(`document.querySelector('[data-modal="settings"]')`);
+  assert.equal(await app.evaluate(`document.getElementById('set-subscription').checked`), true);
+  assert.match(await app.evaluate(`document.querySelector('[data-modal="settings"]').textContent`), /Agents use your claude\.ai login instead of ANTHROPIC_API_KEY\. Needed for \/rc\./);
+  await app.evaluate(`document.getElementById('set-subscription').click()`);
+  await until(() => (savedSettings() || {}).useSubscription === false);
+  await app.evaluate(`document.getElementById('set-subscription').click()`);
+  await until(() => (savedSettings() || {}).useSubscription === true);
+  await app.press('Escape');
+  await app.waitFor(`!document.querySelector('[data-modal]')`);
+});
+
 test('F2 renames the focused agent and changes its role', async () => {
   await app.click('.agent-card[data-agent="docs-pass"]');
   await app.waitFor(`document.querySelector('.tab[data-agent="docs-pass"].active')`);

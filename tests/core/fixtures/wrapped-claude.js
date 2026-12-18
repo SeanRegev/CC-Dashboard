@@ -7,15 +7,19 @@
 const fs = require('fs');
 const path = require('path');
 
-fs.appendFileSync(path.join(process.env.CC_HOME || '.', 'argv.log'), JSON.stringify(process.argv.slice(2)) + '\n');
-const pick = (k) => (k in process.env ? process.env[k] : null);
-fs.appendFileSync(path.join(process.env.CC_HOME || '.', 'env.log'), JSON.stringify({
-  CC_AGENT_ID: pick('CC_AGENT_ID'), CC_CORE_URL: pick('CC_CORE_URL'), CC_TOKEN: pick('CC_TOKEN'),
-  ELECTRON_RUN_AS_NODE: pick('ELECTRON_RUN_AS_NODE'), CLAUDECODE: pick('CLAUDECODE'),
-  CLAUDE_CODE_CHILD_SESSION: pick('CLAUDE_CODE_CHILD_SESSION'), CLAUDE_CODE_SESSION_ID: pick('CLAUDE_CODE_SESSION_ID'),
-  CLAUDE_PID: pick('CLAUDE_PID'), CLAUDE_CODE_ENTRYPOINT: pick('CLAUDE_CODE_ENTRYPOINT'),
-  ANTHROPIC_API_KEY: pick('ANTHROPIC_API_KEY'), CLAUDE_CODE_USE_BEDROCK: pick('CLAUDE_CODE_USE_BEDROCK'),
-}) + '\n');
+// `claude auth status` (the core's login check) is not an agent launch: it is logged by fake-claude.js (auth.log).
+if (process.argv[2] !== 'auth') {
+  fs.appendFileSync(path.join(process.env.CC_HOME || '.', 'argv.log'), JSON.stringify(process.argv.slice(2)) + '\n');
+  const pick = (k) => (k in process.env ? process.env[k] : null);
+  fs.appendFileSync(path.join(process.env.CC_HOME || '.', 'env.log'), JSON.stringify({
+    CC_AGENT_ID: pick('CC_AGENT_ID'), CC_CORE_URL: pick('CC_CORE_URL'), CC_TOKEN: pick('CC_TOKEN'),
+    ELECTRON_RUN_AS_NODE: pick('ELECTRON_RUN_AS_NODE'), CLAUDECODE: pick('CLAUDECODE'),
+    CLAUDE_CODE_CHILD_SESSION: pick('CLAUDE_CODE_CHILD_SESSION'), CLAUDE_CODE_SESSION_ID: pick('CLAUDE_CODE_SESSION_ID'),
+    CLAUDE_PID: pick('CLAUDE_PID'), CLAUDE_CODE_ENTRYPOINT: pick('CLAUDE_CODE_ENTRYPOINT'),
+    ANTHROPIC_API_KEY: pick('ANTHROPIC_API_KEY'), ANTHROPIC_AUTH_TOKEN: pick('ANTHROPIC_AUTH_TOKEN'),
+    CLAUDE_CODE_USE_BEDROCK: pick('CLAUDE_CODE_USE_BEDROCK'),
+  }) + '\n');
+}
 /**
  * The terminal size right now. process.stdout.getWindowSize() is a cached value that Node refreshes
  * on a resize signal; on Windows that signal only comes with raw-mode console input (as a real TUI

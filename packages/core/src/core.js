@@ -15,7 +15,8 @@ const { EventEmitter } = require('events');
 const { ERRORS, PROTOCOL_VERSION, ROLES } = require('../../shared/protocol');
 const { newStatus, newRuntime, applyEvent, withState, restingStatus } = require('./status');
 const { UsageReader } = require('./usage');
-const { StateStore } = require('./store');
+const { StateStore, readJson } = require('./store');
+const { LoginCheck, hasLoginKeys, gatewayInUse, LOGIN_KEYS } = require('./login');
 const { ensureSettings } = require('./hooks-settings');
 const { AgentTerminal, Scrollback } = require('./terminal');
 const { baseCommand, claudeArgs, spawnSpec } = require('./command');
@@ -170,6 +171,8 @@ class Core extends EventEmitter {
     this.promptTimers = new Map();
     /** @type {Map<string, {at: number, tool: string, input: any}>} last PermissionRequest per agent */
     this.lastPermission = new Map();
+    /** Whether a claude.ai login exists (login.js); asked once in the background, see checkLogin(). */
+    this.login = new LoginCheck({ env: this.env, command: () => baseCommand(this.env) });
   }
 
   /** Load saved state. Agents whose process is gone (all of them, after a restart) become stopped. */
@@ -199,6 +202,7 @@ class Core extends EventEmitter {
     this.worktrees.start();
     this.review.start();
     this.tasks.start();
+    this.checkLogin();
   }
 
   /** @param {string} url @param {string} token */
@@ -715,6 +719,7 @@ class Core extends EventEmitter {
       : fs.existsSync(defaultTranscriptPath(agent.cwd, agent.sessionId, this.env)) ? defaultTranscriptPath(agent.cwd, agent.sessionId, this.env) : '';
     // Resume only with a transcript; otherwise (e.g. closed on a setup screen) start fresh with the same id and resend the task.
     const resume = opts.resume && Boolean(transcript);
+    this.checkLogin();
     const sl = this.statusLineLaunch(agent);
     const args = claudeArgs(agent, { resume, settingsPath: sl.settingsPath, prompt: resume ? '' : agent.prompt });
     try {
@@ -767,6 +772,20 @@ class Core extends EventEmitter {
     try { return this.statusline.merge(id, u); } catch { return u; }
   }
 
+  /** "Use my Claude subscription" from <CC_HOME>/ui-settings.json. A missing file or key means on. */
+  subscriptionOn() {
+    const s = readJson(path.join(this.home, 'ui-settings.json'));
+    return !(s && typeof s === 'object' && s.useSubscription === false);
+  }
+
+  /**
+   * Ask (in the background, never awaited) whether a claude.ai login exists, when a login key is set and no
+   * gateway replaces Claude's login. LoginCheck runs one check at a time and keeps a known login.
+   */
+  checkLogin() {
+    if (hasLoginKeys(this.env) && !gatewayInUse(this.env)) this.login.refresh();
+  }
+
   /** @param {Agent} agent @param {Record<string, string>} [extra] (v4) the status-line relay's env */
   agentEnv(agent, extra = {}) {
     /** @type {NodeJS.ProcessEnv} */
@@ -774,8 +793,14 @@ class Core extends EventEmitter {
     // Started from inside a Claude Code session (e.g. the app opened from a Claude Code terminal):
     // drop what that session sets for its own children, or every agent would think it is a
     // nested child session (no transcript, so no resume and no usage). User settings such as
-    // ANTHROPIC_API_KEY or CLAUDE_CODE_USE_BEDROCK pass through untouched.
+    // Other user settings such as CLAUDE_CODE_USE_BEDROCK pass through untouched.
     for (const k of PARENT_SESSION_VARS) delete env[k];
+    // "Use my Claude subscription" (on by default): with a claude.ai login, the API key and auth token would make
+    // Claude bill the API and disable /rc, so they are dropped. Not behind a gateway, and not without a login
+    // (then the key is the only login, and it stays). The setting is read on every launch.
+    if (this.subscriptionOn() && !gatewayInUse(this.env) && this.login.loggedIn === true) {
+      for (const k of LOGIN_KEYS) delete env[k];
+    }
     // The installed core runs on Electron with ELECTRON_RUN_AS_NODE=1. Claude must not inherit
     // it (it would break any Electron app Claude starts); the hook launcher sets it for hook.js.
     delete env.ELECTRON_RUN_AS_NODE;

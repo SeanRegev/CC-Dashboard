@@ -51,6 +51,18 @@ const path = require('path');
 const readline = require('readline');
 
 const args = process.argv.slice(2);
+// `claude auth status` (the core's login check, core/login.js): answers with CC_FAKE_AUTH (the JSON to print;
+// "error" exits 1 with no output; unset = logged out) and exits. Logs the login keys it got to CC_HOME/auth.log
+// (the keys' names only, never their values), so tests can see the check ran without them.
+if (args[0] === 'auth') {
+  const keys = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'].filter((k) => process.env[k]);
+  fs.appendFileSync(path.join(process.env.CC_HOME || path.join(require('os').tmpdir(), 'cc-fake'), 'auth.log'),
+    JSON.stringify({ args, keys }) + '\n');
+  const out = process.env.CC_FAKE_AUTH === undefined ? JSON.stringify({ loggedIn: false }) : process.env.CC_FAKE_AUTH;
+  if (out === 'error') process.exit(1);
+  process.stdout.write(out, () => process.exit(0));
+  return;
+}
 const flagWithValue = new Set(['--settings', '--session-id', '--resume', '--model', '--effort', '--permission-mode']);
 const get = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
 let prompt = '';
