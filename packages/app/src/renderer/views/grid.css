@@ -40,9 +40,9 @@
 }
 .tile-badge { flex: none; display: inline-flex; }
 .tile-name { font-weight: 600; flex: 0 1 auto; min-width: 3ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile-activity { flex: 1 1 0; min-width: 0; color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-activity { flex: 1 1 0; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile.st-needs_you .tile-activity { color: var(--needs-text); }
-.tile-time { flex: none; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tile-time { flex: none; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 /* Allow / Always / Deny get their own row under the header, so the name keeps its room. */
 .tile-approval { order: 10; flex: 1 1 100%; display: flex; padding: 0 0 7px; }
 .tile-approval .approval.compact { margin-top: 0; }
@@ -75,12 +75,12 @@
 .grid-empty[hidden] { display: none; }
 
 /* ---------- sidebar: cards, grouping, mode toggle ---------- */
-.agent-card .card-row { gap: 8px; }
-.agent-card .agent-name { flex: 1 1 0; }
-.agent-card .card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 16px; }
-.agent-card .card-meta .card-activity { padding-left: 0; flex: 1 1 0; min-width: 0; }
-.agent-card .card-meta .needs-badge { font-size: 10px; padding: 0 5px; line-height: 16px; }
-.agent-card .card-meta .role-badge { height: 17px; }
+:is(.agent-card, .sub-card.full) .card-row { gap: 8px; }
+:is(.agent-card, .sub-card.full) .agent-name { flex: 1 1 0; }
+:is(.agent-card, .sub-card.full) .card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 16px; }
+:is(.agent-card, .sub-card.full) .card-meta .card-activity { padding-left: 0; flex: 1 1 0; min-width: 0; }
+:is(.agent-card, .sub-card.full) .card-meta .needs-badge { font-size: 10px; padding: 0 5px; line-height: 16px; }
+:is(.agent-card, .sub-card.full) .card-meta .role-badge { height: 17px; }
 .seg-mini { flex: none; display: flex; gap: 2px; padding: 2px; margin: 0 0 6px; border-radius: 8px; background: var(--panel); }
 .seg-mini button { flex: 1; height: 22px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; }
 .seg-mini button:hover { color: var(--text); }

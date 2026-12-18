@@ -407,7 +407,7 @@ kbd {
 
 .agent-list { overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; margin: 0 -4px; padding: 0 4px 6px; }
 .agent-list > li, .space-list > li { min-width: 0; }
-.agent-card {
+:is(.agent-card, .sub-card.full) {
   width: 100%; min-width: 0; text-align: left;
   display: flex; flex-direction: column; align-items: stretch; gap: 3px;
   padding: 9px 10px 9px 11px;
@@ -416,30 +416,30 @@ kbd {
   border: 1px solid transparent;
   position: relative;
 }
-.agent-card { cursor: pointer; box-sizing: border-box; }
-.agent-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.agent-card:hover { background: var(--tint-1); border-color: var(--line-soft); }
-.agent-card.open { background: var(--tint-1); }
-.agent-card.visible { background: var(--card); border-color: var(--line); }
-.agent-card.visible::before {
+:is(.agent-card, .sub-card.full) { cursor: pointer; box-sizing: border-box; }
+:is(.agent-card, .sub-card.full):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:is(.agent-card, .sub-card.full):hover { background: var(--tint-1); border-color: var(--line-soft); }
+:is(.agent-card, .sub-card.full).open { background: var(--tint-1); }
+:is(.agent-card, .sub-card.full).visible { background: var(--card); border-color: var(--line); }
+:is(.agent-card, .sub-card.full).visible::before {
   content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0;
   background: var(--accent);
 }
-.agent-card.st-needs_you { background: rgba(var(--needs-rgb), .06); border-color: rgba(var(--needs-rgb), .26); }
-.agent-card.st-needs_you.visible { background: rgba(var(--needs-rgb), .1); }
-.agent-card.st-needs_you.visible::before { background: var(--needs); }
+:is(.agent-card, .sub-card.full).st-needs_you { background: rgba(var(--needs-rgb), .06); border-color: rgba(var(--needs-rgb), .26); }
+:is(.agent-card, .sub-card.full).st-needs_you.visible { background: rgba(var(--needs-rgb), .1); }
+:is(.agent-card, .sub-card.full).st-needs_you.visible::before { background: var(--needs); }
 .card-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .agent-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; color: var(--text); }
-.card-time { flex: none; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.card-time { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card-activity {
   display: block; min-width: 0;
   padding-left: 16px;
   font-size: 12px; color: var(--muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.agent-card.st-needs_you .card-activity { color: var(--needs-text); }
-.agent-card.st-stopped .agent-name, .agent-card.st-exited .agent-name { color: var(--muted); }
-.agent-card.st-stopped .card-activity, .agent-card.st-exited .card-activity { color: var(--faint); }
+:is(.agent-card, .sub-card.full).st-needs_you .card-activity { color: var(--needs-text); }
+:is(.agent-card, .sub-card.full).st-stopped .agent-name, :is(.agent-card, .sub-card.full).st-exited .agent-name { color: var(--muted); }
+:is(.agent-card, .sub-card.full).st-stopped .card-activity, :is(.agent-card, .sub-card.full).st-exited .card-activity { color: var(--faint); }
 
 .sb-empty {
   margin: 4px 0 8px; padding: 14px; border-radius: var(--radius-sm);

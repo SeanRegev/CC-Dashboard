@@ -23,11 +23,24 @@ export function splitSubagents(subs) {
 /** The model to show: "Haiku 4.5", or '' when the subagent has none (the UI leaves it out). @param {{model?: string}} s */
 export function subModelLabel(s) { return s && s.model ? modelLabel(s.model) : ''; }
 
-/** What a running subagent is doing: "needs you", or its tool and detail. @param {any} s */
-export function subDoing(s) {
-  if (s.needsYou) return 'needs you';
+/** The tool a running subagent is using, with its detail: "Bash npm test", or ''. @param {any} s */
+export function subTool(s) {
   if (s.state === 'running' && s.tool) return s.detail ? `${s.tool} ${clip(s.detail, 28)}` : s.tool;
   return '';
+}
+
+/** What a running subagent is doing: "needs you", or its tool and detail. @param {any} s */
+export function subDoing(s) {
+  return s.needsYou ? 'needs you' : subTool(s);
+}
+
+/**
+ * The activity line of a card, like an agent's: its tool, else its last reply, else its summary, else its state.
+ * Never empty, so a subagent's card has the same lines as an agent's.
+ * @param {any} s
+ */
+export function subActivity(s) {
+  return subTool(s) || (s.lastText && String(s.lastText).replace(/\s+/g, ' ').trim()) || (s.summary && String(s.summary).replace(/\s+/g, ' ').trim()) || stateInfo(s.state).label;
 }
 
 /** The time on a card: running → since it started (ticks), finished → how long it took. @param {any} s @param {number} [now] */

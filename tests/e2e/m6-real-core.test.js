@@ -55,11 +55,10 @@ test('real core: subagents are cards, tiles with live lines and a conversation t
   const group = `.sub-group[data-agent=${A}]`;
   await app.waitFor(`document.querySelectorAll('${group} .sub-card').length === 2`, 20000);
   const card = `${group} .sub-card[aria-label*="${T1}"]`;
-  await app.waitFor(`document.querySelector(${q(`${card} .sub-tokens`)})`, 15000);
+  await app.waitFor(`/tokens used by this subagent/.test(document.querySelector(${q(card)}).title)`, 15000);
   assert.match(await app.evaluate(`document.querySelector(${q(card)}).textContent`), /Count files here/);
-  assert.match(await app.evaluate(`document.querySelector(${q(`${card} .sub-card-model`)}).textContent`), /Haiku/);
-  assert.match(await app.evaluate(`document.querySelector(${q(`${card} .sub-tokens`)}).textContent`), /\d.* tok/);
-  assert.equal(await app.evaluate(`document.querySelectorAll(${q(`${card} .gauge-bar`)}).length`), 1, 'a context bar');
+  assert.match(await app.evaluate(`document.querySelector(${q(card)}).title`), /Model: Haiku/, 'the model and the numbers sit in the tooltip of an agent-style card');
+  assert.match(await app.evaluate(`document.querySelector(${q(card)}).title`), /\d.* tokens used/);
 
   // grid: a running subagent is a tile right after its parent, with live transcript lines
   await app.waitFor(`document.querySelectorAll('.tile.sub-tile.st-running[data-sub-agent=${A}]').length === 2`, 15000);
@@ -137,7 +136,7 @@ test('real core: an outside session\'s subagent opens read-only (conversation, l
   const sub = `.ext-block .sub-group .sub-card[data-sub=${q(SID)}]`;
   await app.waitFor(`document.querySelector(${q(sub)})`, 20000);
   assert.match(await app.evaluate(`document.querySelector(${q(sub)}).textContent`), /Collect review threads/);
-  await app.waitFor(`document.querySelector(${q(`${sub} .sub-tokens`)})`, 10000);
+  await app.waitFor(`/tokens used by this subagent/.test(document.querySelector(${q(sub)}).title)`, 10000);
   await app.click(sub);
   const tab = `sub:${ext}/${SID}`;
   await app.waitFor(`document.querySelector('.tab.sub-tab[data-agent=${q(tab)}].active') && document.querySelector('.subagent-view .sv-line')`, 10000);

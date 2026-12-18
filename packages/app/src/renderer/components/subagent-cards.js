@@ -13,9 +13,10 @@
  * Data: ctx.subagents(agentId) → Subagent[] (protocol.js; v4 model, v6 usage + lastText), ctx.onSubagentOutput.
  */
 import { h, mount } from '../dom.js';
+import { ROLES } from '../roles.js';
 import { typeInfo, subagentTitle, stateInfo } from './activity-logic.js';
 import {
-  splitSubagents, subModelLabel, subDoing, subElapsed, cardLabel, summaryLine, subUsage, transcriptRow, mergeLines,
+  splitSubagents, subModelLabel, subDoing, subActivity, subElapsed, cardLabel, summaryLine, subUsage, transcriptRow, mergeLines,
 } from './subagent-cards-logic.js';
 
 const COLLAPSE_KEY = 'cc.sidebar.subagentsCollapsed';
@@ -59,33 +60,61 @@ function stateDot(s) {
   return h('span', { class: `dot st-${dotState(s)}${s.state === 'failed' ? ' sub-failed' : ''}`, 'aria-hidden': 'true', title: stateInfo(s.state).label });
 }
 
-/** The type badge, shaped like a role badge: "🔭 Explore". @param {string} [type] */
+/**
+ * The role a subagent type wears: CC-Dashboard's own subagents (cc-worker-3, cc-tests, ...) get the colour of the
+ * role of the same name, every other type (Explore, Plan, a plugin's agent) the neutral one.
+ * @param {string} [type]
+ */
+export function typeRoleId(type) {
+  const m = /^cc-(.+?)(?:-\d+)?$/.exec(type || '');
+  return m && ROLES.some((r) => r.id === m[1]) ? m[1] : 'custom';
+}
+
+/** The type badge: the role badge of an agent ("🔭 Explore"), same markup, same CSS. @param {string} [type] */
 export function typeBadge(type) {
   const info = typeInfo(type);
-  return h('span', { class: 'role-badge sub-type', title: `${info.emoji} ${info.label} subagent`, dataset: { type: type || '' } },
+  return h('span', { class: `role-badge role-${typeRoleId(type)} sub-type`, title: `${info.emoji} ${info.label} subagent`, dataset: { type: type || '' } },
     h('span', { class: 'role-emoji', 'aria-hidden': 'true' }, info.emoji), h('span', { class: 'role-label' }, info.label));
 }
 
-/** The small context bar with its tokens: "12k tok ▰▰▱▱ ~6%". @param {any} s @returns {HTMLElement|null} */
-export function usageBits(s) {
+/**
+ * The context bar with its tokens: "12k tok ▰▰▱▱ ~6%". `cls` is the agent's own class for the same thing in that
+ * view ("tile-ctx" in the grid, "bc-ctx" on the board), so it is laid out like an agent's.
+ * @param {any} s @param {string} [cls] @returns {HTMLElement|null}
+ */
+export function usageBits(s, cls = '') {
   const u = subUsage(s);
   if (!u) return null;
-  return h('span', { class: 'sub-usage', title: u.title, dataset: { pct: String(u.pct) } },
+  return h('span', { class: `sub-usage ${cls}`.trim(), title: u.title, dataset: { pct: String(u.pct) } },
     h('span', { class: 'sub-tokens' }, `${u.tokens} tok`),
     h('span', { class: `gauge-bar lvl-${u.level}`, 'aria-hidden': 'true' }, h('span', { class: 'gauge-fill', style: { width: `${u.pct}%` } })),
-    h('span', { class: 'sub-ctx-pct' }, u.text));
+    h('span', { class: 'gauge-pct sub-ctx-pct' }, u.text));
 }
 
 /** The elapsed time; running ones tick. @param {any} s */
-function timeEl(s) {
+function timeEl(s, cls = 'card-time') {
   const time = subElapsed(s);
   ensureTicker();
-  return time ? h('span', { class: 'sub-card-time', dataset: s.state === 'running' && s.startedAt ? { since: String(s.startedAt) } : {} }, time) : null;
+  return time ? h('span', { class: `${cls} sub-card-time`.trim(), dataset: s.state === 'running' && s.startedAt ? { since: String(s.startedAt) } : {} }, time) : null;
+}
+
+/** The tooltip of a card: type, title, summary, then the model and the numbers that don't fit the card. @param {any} s */
+function cardTitle(s) {
+  const info = typeInfo(s.type);
+  const model = subModelLabel(s);
+  const u = subUsage(s);
+  return [`${info.label}: ${subagentTitle(s)}${s.summary ? `\n${s.summary}` : ''}`, model ? `Model: ${model}` : '', u ? u.title : ''].filter(Boolean).join('\n');
+}
+
+/** Click, Enter and Space on a div that acts as a button (like an agent's card). @param {HTMLElement} el @param {() => void} open */
+function actAsButton(el, open) {
+  el.addEventListener('click', (ev) => { ev.stopPropagation(); open(); });
+  el.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === el) { ev.preventDefault(); ev.stopPropagation(); open(); } });
 }
 
 /**
- * One card. `full` (sidebar): an agent-style card (dot, title, time / type badge, model, tokens, context bar /
- * tool or "needs you" / latest reply). Compact (pane bar): the M4 two-line card. A real button either way.
+ * One card. `full` (sidebar): the agent's own card, same markup and classes (dot, name, time / type badge, needs
+ * badge, activity); the model and the token numbers sit in its tooltip. Compact (pane bar): the M4 two-line card.
  * @param {import('../context.js').ViewContext} ctx @param {string} agentId @param {any} s @param {boolean} [full]
  */
 function card(ctx, agentId, s, full = false) {
@@ -93,27 +122,37 @@ function card(ctx, agentId, s, full = false) {
   const st = stateInfo(s.state);
   const model = subModelLabel(s);
   const doing = subDoing(s);
-  const attrs = {
-    class: `sub-card st-${s.state}${s.needsYou ? ' needs' : ''}${full ? ' full' : ''}`, type: 'button', dataset: { sub: s.id, state: s.state },
-    'aria-label': cardLabel(s), title: `${info.label}: ${subagentTitle(s)}${s.summary ? `\n${s.summary}` : ''}`,
-    onclick: (/** @type {Event} */ ev) => { ev.stopPropagation(); ctx.openSubagent(agentId, s.id); },
-  };
+  const open = () => ctx.openSubagent(agentId, s.id);
   if (!full) {
-    return h('button', attrs,
-      h('span', { class: 'sub-card-top' },
-        h('span', { class: `sub-card-state st-${s.state}`, 'aria-hidden': 'true', title: st.label }, s.state === 'running' ? h('span', { class: 'act-spin' }) : st.glyph),
-        h('span', { class: 'sub-card-emoji', 'aria-hidden': 'true' }, info.emoji),
-        h('span', { class: 'sub-card-title' }, subagentTitle(s))),
-      h('span', { class: 'sub-card-meta' },
-        model ? h('span', { class: 'sub-card-model' }, model) : null,
-        doing ? h('span', { class: `sub-card-tool${s.needsYou ? ' is-needs' : ''}` }, s.needsYou ? '◆ needs you' : doing) : null,
-        timeEl(s)));
+    return h('button', {
+      class: `sub-card st-${s.state}${s.needsYou ? ' needs' : ''}`, type: 'button', dataset: { sub: s.id, state: s.state },
+      'aria-label': cardLabel(s), title: cardTitle(s), onclick: (/** @type {Event} */ ev) => { ev.stopPropagation(); open(); },
+    },
+    h('span', { class: 'sub-card-top' },
+      h('span', { class: `sub-card-state st-${s.state}`, 'aria-hidden': 'true', title: st.label }, s.state === 'running' ? h('span', { class: 'act-spin' }) : st.glyph),
+      h('span', { class: 'sub-card-emoji', 'aria-hidden': 'true' }, info.emoji),
+      h('span', { class: 'sub-card-title' }, subagentTitle(s))),
+    h('span', { class: 'sub-card-meta' },
+      model ? h('span', { class: 'sub-card-model' }, model) : null,
+      doing ? h('span', { class: `sub-card-tool${s.needsYou ? ' is-needs' : ''}` }, s.needsYou ? '◆ needs you' : doing) : null,
+      timeEl(s, '')));
   }
-  return h('button', attrs,
-    h('span', { class: 'sub-card-top' }, stateDot(s), h('span', { class: 'sub-card-title' }, subagentTitle(s)), timeEl(s)),
-    h('span', { class: 'sub-card-meta' }, typeBadge(s.type), model ? h('span', { class: 'sub-card-model' }, model) : null, usageBits(s)),
-    doing ? h('span', { class: `sub-card-tool${s.needsYou ? ' is-needs' : ''}` }, s.needsYou ? '◆ needs you' : `⚙ ${doing}`) : null,
-    s.lastText && !s.needsYou ? h('span', { class: 'sub-card-text', title: s.lastText }, s.lastText) : null);
+  let tabs = /** @type {string[]} */ ([]);
+  try { tabs = ctx.state().tabs || []; } catch { /* no state: not open */ }
+  const el = h('div', {
+    class: `sub-card full st-${s.state}${s.needsYou ? ' st-needs_you needs' : ''}${tabs.includes(`sub:${agentId}/${s.id}`) ? ' open' : ''}`,
+    role: 'button', tabindex: '0', dataset: { sub: s.id, state: s.state },
+    'aria-label': cardLabel(s), title: cardTitle(s),
+  },
+  // line 1: the dot, the name, the time (an agent's card-row)
+  h('span', { class: 'card-row' }, stateDot(s), h('span', { class: 'agent-name sub-card-title' }, subagentTitle(s)), timeEl(s)),
+  // line 2: type badge, needs badge, activity (an agent's card-meta)
+  h('span', { class: 'card-meta' },
+    typeBadge(s.type),
+    s.needsYou ? h('span', { class: 'needs-badge' }, '◆ needs you') : null,
+    h('span', { class: 'card-activity sub-card-tool', title: subActivity(s) }, subActivity(s))));
+  actAsButton(el, open);
+  return el;
 }
 
 /** @param {import('../context.js').ViewContext} ctx @param {string} agentId @returns {HTMLElement|null} */
@@ -186,28 +225,27 @@ export function renderGridFold(ctx, slot, agentId) {
 }
 
 /**
- * A board card for one subagent: like an agent's card, marked with its parent. Read-only; a click opens it.
+ * A board card for one subagent: an agent's board card (same markup and classes), marked with its parent. Read-only; a click opens it.
  * @param {import('../context.js').ViewContext} ctx @param {string} agentId @param {string} parentName @param {any} s
  */
 export function subagentBoardCard(ctx, agentId, parentName, s) {
-  const model = subModelLabel(s);
-  const doing = subDoing(s);
-  return h('button', {
-    class: `sub-board-card st-${s.state}${s.needsYou ? ' needs' : ''}`, type: 'button', dataset: { sub: s.id, subAgent: agentId, state: s.state },
-    'aria-label': `${cardLabel(s)}, subagent of ${parentName}`, title: `${subagentTitle(s)} · subagent of ${parentName}`,
-    onclick: () => ctx.openSubagent(agentId, s.id),
+  const el = h('div', {
+    class: `sub-board-card st-${s.state}${s.needsYou ? ' st-needs_you needs' : ''}`, role: 'button', tabindex: '0',
+    dataset: { sub: s.id, subAgent: agentId, state: s.state },
+    'aria-label': `${cardLabel(s)}, subagent of ${parentName}`, title: `${cardTitle(s)}\nsubagent of ${parentName}`,
   },
-  h('span', { class: 'bc-top' }, stateDot(s), h('span', { class: 'bc-name' }, subagentTitle(s)), timeEl(s)),
-  h('span', { class: 'bc-meta' }, typeBadge(s.type), model ? h('span', { class: 'sub-card-model' }, model) : null),
-  h('span', { class: 'bc-space sub-of' }, `↳ subagent of ${parentName}`),
-  doing ? h('span', { class: `bc-activity${s.needsYou ? ' is-needs' : ''}` }, s.needsYou ? '◆ needs you' : `⚙ ${doing}`) : (s.lastText ? h('span', { class: 'bc-activity', title: s.lastText }, s.lastText) : null),
-  h('span', { class: 'bc-foot' }, usageBits(s)));
+  h('div', { class: 'bc-top' }, stateDot(s), h('span', { class: 'bc-name' }, subagentTitle(s)), timeEl(s, 'bc-time')),
+  h('div', { class: 'bc-meta' }, typeBadge(s.type), h('span', { class: 'bc-space sub-of' }, `↳ subagent of ${parentName}`)),
+  h('div', { class: 'bc-activity', title: subActivity(s) }, subActivity(s)),
+  h('div', { class: 'bc-foot' }, usageBits(s, 'bc-ctx')));
+  actAsButton(el, () => ctx.openSubagent(agentId, s.id));
+  return el;
 }
 
 /**
  * @typedef {Object} SubTile
  * @property {HTMLElement} root @property {HTMLElement} dot @property {HTMLElement} title @property {HTMLElement} model
- * @property {HTMLElement} state @property {HTMLElement} of @property {HTMLElement} body @property {HTMLElement} tool
+ * @property {HTMLElement} state @property {HTMLElement} of @property {HTMLElement} body @property {HTMLElement} activity
  * @property {HTMLElement} time @property {HTMLElement} usage @property {HTMLElement} badgeSlot
  * @property {string} badgeKey @property {string} linesKey
  */
@@ -260,49 +298,49 @@ export function createSubagentTiles(ctx) {
 
   /** @param {string} agentId @param {any} s */
   function make(agentId, s) {
+    // the agent tile's own parts: head (dot, badge, name, activity, time), the body, the foot (state, task slot, context)
     const dot = h('span', { class: 'dot' });
     const badgeSlot = h('span', { class: 'tile-badge' });
     const title = h('span', { class: 'tile-name' });
-    const model = h('span', { class: 'sub-card-model sub-tile-model' });
-    const state = h('span', { class: 'tile-state sub-tile-state' });
-    const head = h('div', { class: 'tile-head' }, dot, badgeSlot, title, model, h('span', { class: 'grow' }), state);
+    const activity = h('span', { class: 'tile-activity' });
+    const time = h('span', { class: 'tile-time sub-card-time' });
+    const head = h('div', { class: 'tile-head' }, dot, badgeSlot, title, activity, time);
     const of = h('div', { class: 'sub-tile-of' });
-    const body = h('ul', { class: 'sub-tile-body', 'aria-label': 'Latest conversation (read only)' });
-    const tool = h('span', { class: 'sub-tile-tool' });
-    const time = h('span', { class: 'sub-card-time' });
+    const body = h('ul', { class: 'tile-term sub-tile-body', 'aria-label': 'Latest conversation (read only)' });
+    const state = h('span', { class: 'tile-state' });
+    const model = h('span', { class: 'tile-task sub-tile-model sub-card-model' });
     const usage = h('span', { class: 'sub-tile-usage' });
-    const foot = h('div', { class: 'tile-foot sub-tile-foot' }, tool, h('span', { class: 'grow' }), usage, time);
+    const foot = h('div', { class: 'tile-foot sub-tile-foot' }, state, model, h('span', { class: 'grow' }), usage);
     const root = h('article', { class: 'tile sub-tile', tabindex: '0', role: 'button', dataset: { sub: s.id, subAgent: agentId } }, head, of, body, foot);
     const open = () => ctx.openSubagent(agentId, s.id);
     root.addEventListener('click', open);
     root.addEventListener('keydown', (ev) => {
       if (ev.target === root && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); open(); }
     });
-    return { root, dot, title, model, state, of, body, tool, time, usage, badgeSlot, badgeKey: '', linesKey: '\0' };
+    return { root, dot, title, activity, model, state, of, body, time, usage, badgeSlot, badgeKey: '', linesKey: '\0' };
   }
 
   /** @param {SubTile} t @param {string} parentName @param {any} s */
   function fill(t, parentName, s) {
-    t.root.className = `tile sub-tile st-${s.state}${s.needsYou ? ' needs' : ''}`;
+    t.root.className = `tile sub-tile st-${s.state}${s.needsYou ? ' st-needs_you needs' : ''}`;
     t.root.setAttribute('aria-label', `${cardLabel(s)}, subagent of ${parentName}`);
     t.dot.className = `dot st-${dotState(s)}${s.state === 'failed' ? ' sub-failed' : ''}`;
     const bkey = s.type || '';
     if (bkey !== t.badgeKey) { t.badgeKey = bkey; mount(t.badgeSlot, typeBadge(s.type)); }
     t.title.textContent = subagentTitle(s);
-    t.title.title = `${subagentTitle(s)}${s.summary ? `\n${s.summary}` : ''}`;
+    t.title.title = cardTitle(s);
+    const act = subActivity(s);
+    t.activity.textContent = act;
+    t.activity.title = act;
     const model = subModelLabel(s);
     t.model.textContent = model;
     t.model.hidden = !model;
     t.state.textContent = s.needsYou ? '◆ needs you' : stateInfo(s.state).label;
-    t.state.className = `tile-state sub-tile-state${s.needsYou ? ' is-needs' : ''}`;
     t.of.textContent = `↳ subagent of ${parentName}`;
     t.of.title = t.of.textContent;
-    const doing = subDoing(s);
-    t.tool.textContent = s.needsYou ? '' : doing;
-    t.tool.title = doing;
     t.time.textContent = subElapsed(s);
     if (s.state === 'running' && s.startedAt) t.time.dataset.since = String(s.startedAt); else delete t.time.dataset.since;
-    mount(t.usage, usageBits(s));
+    mount(t.usage, usageBits(s, 'tile-ctx'));
     ensureTicker();
   }
 

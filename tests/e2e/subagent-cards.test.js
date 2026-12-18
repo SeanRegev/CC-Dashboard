@@ -85,7 +85,8 @@ test('sidebar: child cards under the session with emoji, title, model, tool, tim
   assert.equal(await count(`${group} .sub-card`), 1, 'the running one; the done one is folded');
   assert.match(await text(`${group} .sub-card`), /🔧/);
   assert.match(await text(`${group} .sub-card .sub-card-title`), /Update middleware tests/);
-  assert.match(await text(`${group} .sub-card .sub-card-tool`), /needs you/);
+  assert.match(await text(`${group} .sub-card .needs-badge`), /needs you/, 'the needs-you badge of an agent card');
+  assert.match(await text(`${group} .sub-card .card-activity`), /Bash npm install/, 'the activity line: its tool');
   assert.match(await text(`${group} .sub-card .sub-card-time`), /\d/);
   assert.equal(await count(`${group} .sub-card.needs`), 1, 'needs-you stands out');
   assert.equal(await text(`${group} .sub-done-toggle`), '▸ ✓ 1 done');
@@ -94,7 +95,7 @@ test('sidebar: child cards under the session with emoji, title, model, tool, tim
   assert.equal(await app.evaluate(`document.querySelector(${q(group)}).previousElementSibling.dataset.agent`), 'refactor-auth');
   // models: Explore -> Haiku 4.5 (running one of fix-flaky-tests), general -> the session's model
   const ff = `.sub-group[data-agent="${FF}"]`;
-  assert.equal(await text(`${ff} .sub-card.st-running .sub-card-model`), 'Haiku 4.5');
+  assert.match(await app.evaluate(`document.querySelector(${q(`${ff} .sub-card.st-running`)}).title`), /Model: Haiku 4\.5/, 'the model sits in the tooltip');
   assert.equal(await count(`${ff} .sub-card.st-failed`), 1, 'a failed subagent keeps its card');
 });
 
@@ -132,9 +133,10 @@ test('clicking a sidebar card opens that subagent (ctx.openSubagent), not the ag
   await closeOpened();
 });
 
-test('cards are real buttons with a readable label, reachable by keyboard', async () => {
+test('cards act as buttons (like an agent card) with a readable label, reachable by keyboard', async () => {
   const sel = '.sub-group[data-agent="refactor-auth"] .sub-card';
-  assert.equal(await app.evaluate(`document.querySelector(${q(sel)}).tagName`), 'BUTTON');
+  assert.equal(await app.evaluate(`document.querySelector(${q(sel)}).getAttribute('role')`), 'button');
+  assert.equal(await app.evaluate(`document.querySelector(${q(sel)}).tabIndex`), 0);
   const label = await app.evaluate(`document.querySelector(${q(sel)}).getAttribute('aria-label')`);
   assert.match(label, /^General subagent: Update middleware tests, running, model Opus 4.1, needs you, /);
   await app.evaluate(`document.querySelector(${q(sel)}).focus()`);
@@ -145,14 +147,15 @@ test('cards are real buttons with a readable label, reachable by keyboard', asyn
   await closeOpened();
 });
 
-test('sidebar card: type badge, tokens and a context bar, last reply line, dot like an agent', async () => {
+test('sidebar card: type badge, tokens and context in the tooltip, last reply line, dot like an agent', async () => {
   const card = `.sub-group[data-agent="${FF}"] .sub-card.st-running`;
   assert.equal(await count(`${card} .role-badge.sub-type`), 1);
   assert.match(await text(`${card} .role-badge.sub-type`), /Explore/);
-  assert.match(await text(`${card} .sub-tokens`), /\d.* tok/);
-  assert.equal(await count(`${card} .sub-usage .gauge-bar`), 1);
+  assert.match(await app.evaluate(`document.querySelector(${q(card)}).title`), /\d.* tokens used by this subagent.*Context about \d+% full/s, 'the numbers that do not fit the card');
   assert.equal(await count(`${card} .dot.st-working`), 1);
-  assert.ok((await text(`${card} .sub-card-text`)).length > 3, 'the last reply shows as the activity line');
+  assert.equal(await count(`${card} .card-row`), 1, 'the agent card lines');
+  assert.equal(await count(`${card} .card-meta`), 1);
+  assert.ok((await text(`${card} .card-activity`)).length > 3, 'the activity line shows what it does');
 });
 
 const FFSEL = `.tile[data-agent="${FF}"]`;
@@ -171,7 +174,7 @@ test('grid: running and failed subagents are full tiles right after their parent
   // looks like an agent tile
   assert.match(await text(`${SUBTILE} .tile-head .role-badge`), /Explore/);
   assert.match(await text(`${SUBTILE} .tile-name`), /Map checkout fixtures/);
-  assert.equal(await text(`${SUBTILE} .sub-tile-model`), 'Haiku 4.5');
+  assert.equal(await text(`${SUBTILE} .tile-foot .sub-tile-model`), 'Haiku 4.5', 'the model sits in the foot, where an agent shows its task');
   assert.match(await text(`${SUBTILE} .sub-tile-of`), /subagent of fix-flaky-tests/);
   assert.equal(await count(`${SUBTILE} .tile-foot .sub-usage .gauge-bar`), 1);
   await app.waitFor(`document.querySelectorAll(${q(`${SUBTILE} .sub-line`)}).length >= 4`, 8000);
@@ -293,7 +296,7 @@ test('outside sessions show their subagents in the sidebar too', async () => {
   await app.evaluate(`document.querySelector('.space[data-space="cc-dashboard"]').click()`);
   await app.waitFor(`document.querySelector('.ext-block .sub-group .sub-card')`, 10000);
   assert.match(await text('.ext-block .sub-group .sub-card .sub-card-title'), /Collect review threads/);
-  assert.equal(await text('.ext-block .sub-group .sub-card .sub-card-model'), 'Haiku 4.5');
+  assert.match(await app.evaluate(`document.querySelector('.ext-block .sub-group .sub-card').title`), /Model: Haiku 4\.5/);
   await app.click('.ext-block .sub-group .sub-card');
   await app.waitFor(OPENED);
   const f = await drawerFor();
