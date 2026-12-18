@@ -15,6 +15,8 @@
 - **New agent** closes as soon as you press Start. If the start fails, it comes back with what you typed.
 - **Cheaper difficulty table.** ◆1 and ◆2 use Haiku, ◆3 Sonnet, ◆4 and ◆5 Opus, and you review ◆5 yourself.
 - **Fix:** removing a running agent that has its own worktree could crash the core on Windows, and every agent with it.
+- **Fix:** when two subagents asked for permission at once, the app could show one command while **Allow** approved the
+  other. The buttons now show the command that is on screen, and the questions come up one after the other.
 - **Protocol v7.** `codeburn.suggestions` and `codeburn.dismiss`.
 
 ## 0.6.0

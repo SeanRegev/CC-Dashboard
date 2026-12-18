@@ -50,6 +50,15 @@ function clean(line) {
   return s.trim();
 }
 
+/**
+ * A header without what Claude draws after it: " · from the cc-docs agent" (a subagent asks) and, on the
+ * right, "ctrl+x r to report unwanted prompt" and "1 of 2" (more prompts wait). @param {string} s cleaned line
+ */
+function headerText(s) {
+  return s.replace(/\s{2,}(?:ctrl\+x r to report unwanted prompt)?(?:\s*·\s*)?(?:\d+ of \d+)?$/i, '')
+    .replace(/\s+·\s+from the \S+ agent$/i, '');
+}
+
 /** A horizontal rule (or a box's top/bottom edge). @param {string} s cleaned line */
 function isRule(s) {
   return s.length >= 3 && /^[─-╿\s]+$/.test(s) && (s.match(/[─-╿]/g) || []).length >= 3;
@@ -140,7 +149,7 @@ function fallbackFits(tool, question) {
 /**
  * Parse the permission prompt at the bottom of the screen.
  * @param {string} screen   the visible screen text, lines separated by "\n"
- * @param {{salt?: string, fallback?: {tool: string, detail: string}}} [opts]  salt: mixed into the
+ * @param {{salt?: string, fallback?: {tool: string, detail: string, others?: string[]}}} [opts]  salt: mixed into the
  *   fingerprint (the core passes agent id + when the PermissionRequest arrived, so an identical prompt
  *   asked again, or by another agent, gets another id). fallback: tool and detail from the last
  *   PermissionRequest hook, used only when the options and question are on screen but the header is not.
@@ -207,7 +216,7 @@ function parsePrompt(screen, opts = {}) {
     const s = lines[i];
     if (!s) continue;
     if (/^Do you want\b/i.test(s)) return null;
-    header = HEADERS.find((x) => x.re.test(s));
+    header = HEADERS.find((x) => x.re.test(headerText(s)));
     if (header) { hi = i; break; }
   }
   /** @type {string} */
@@ -227,6 +236,7 @@ function parsePrompt(screen, opts = {}) {
     // The header scrolled off (a short tile): only the hook's payload can say what is asked.
     const fb = opts.fallback;
     if (!fb || !fb.tool || !fb.detail || !fallbackFits(fb.tool, question)) return null;
+    if ((fb.others || []).some((t) => fallbackFits(t, question))) return null; // it could be another waiting prompt
     hi = qStart; // the fingerprinted region starts at the question
     tool = fb.tool;
     d = { detail: fb.detail };

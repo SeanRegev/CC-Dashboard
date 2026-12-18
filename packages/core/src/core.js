@@ -172,8 +172,10 @@ class Core extends EventEmitter {
     this.loadout = new Loadout(this);
     /** @type {Map<string, NodeJS.Timeout>} pending screen reads for status.prompt */
     this.promptTimers = new Map();
-    /** @type {Map<string, {at: number, tool: string, input: any}>} last PermissionRequest per agent */
+    /** @type {Map<string, {at: number, tool: string, input: any, payload: any}>} the PermissionRequest the status shows, per agent */
     this.lastPermission = new Map();
+    /** @type {Map<string, Array<{sid: string, key: string, payload: any, answered?: boolean}>>} permission prompts, oldest first; answered: in the app, its tool has not ended yet */
+    this.waiting = new Map();
     /** Whether a claude.ai login exists (login.js); asked once in the background, see checkLogin(). */
     this.login = new LoginCheck({ env: this.env, command: () => baseCommand(this.env) });
   }
@@ -301,10 +303,9 @@ class Core extends EventEmitter {
     try { this.tasks.onHook(id, event, payload); } catch { /* v5 (track B): tasks never break status */ }
     try { this.review.onHook(id, event, payload); } catch { /* v5 (track C): the review gate never breaks status */ }
     this.update(id, (s, r) => {
-      const out = applyEvent(s, r, event, payload, Date.now(), ctx);
+      const out = this.applyHook(id, s, r, event, payload, ctx);
       out.rt.stuck = false;
       if (event === 'Stop') out.rt.turnStartedAt = 0;
-      if (event === 'PermissionRequest') this.rememberPermission(id, out.rt.permAt, payload);
       const u = out.rt.transcriptPath ? this.readUsage(id, out.rt.transcriptPath) : null;
       if (u) out.status.usage = u;
       // Keep the turn start for alert(), which reads it from the "before" runtime.
@@ -349,6 +350,7 @@ class Core extends EventEmitter {
         && this.promptGone(term)) {
         // Answered inside the terminal (e.g. Esc): no hook fires for that.
         const subs = this.activity.onPromptGone(id);
+        this.waiting.delete(id);
         this.update(id, (st, rt) => ({ status: restingStatus(st, subs, now), rt: { ...rt, answeredAt: now, turnStartedAt: 0 } }));
       } else if (scanUsage && r.transcriptPath && s.state === 'working') {
         const u = this.readUsage(id, r.transcriptPath);
@@ -379,16 +381,60 @@ class Core extends EventEmitter {
     return parsePrompt(term.screenText(), { salt: `${id}:${(r && r.permAt) || 0}`, fallback: this.hookPromptFallback(id, r) });
   }
 
+  /**
+   * applyEvent, plus the order of permission prompts. Subagents can ask at the same time: Claude shows
+   * the oldest prompt and queues the rest, and sends no new hook when the next one comes up. So the status
+   * stays on the first, and the next takes its place once that one is answered, or when Claude's "needs your
+   * permission" notice says a prompt is still up.
+   * @param {string} id @param {AgentStatus} s @param {Runtime} r @param {string} event @param {any} payload @param {any} ctx
+   */
+  applyHook(id, s, r, event, payload, ctx) {
+    const now = Date.now();
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const sid = typeof p.agent_id === 'string' ? p.agent_id : '';
+    const key = `${sid}\n${p.tool_name || ''}\n${JSON.stringify(p.tool_input) || ''}`;
+    let list = this.waiting.get(id) || [];
+    const before = list.length;
+    if (event === 'PermissionRequest') list = [...list.filter((w) => w.key !== key), { sid, key, payload: p }];
+    else if (event === 'PostToolUse') list = list.filter((w) => w.key !== key);
+    else if (event === 'SubagentStop') list = list.filter((w) => w.sid !== sid);
+    else if (event === 'Stop') list = list.filter((w) => w.sid);
+    else if (event === 'SessionStart' || event === 'SessionEnd') list = [];
+    this.waiting.set(id, list);
+
+    if (event === 'PermissionRequest' && s.state === 'needs_you' && s.permission && (s.askedBy || '') !== sid) {
+      return { status: { ...s, ...(ctx.subagents ? { subagents: ctx.subagents } : {}), updatedAt: now }, rt: { ...r, hookSinceLaunch: true } };
+    }
+    let out = applyEvent(s, r, event, p, now, ctx);
+    if (event === 'PermissionRequest') this.rememberPermission(id, out.rt.permAt, p);
+    const notice = event === 'Notification' && /permission/i.test(p.message || '');
+    const up = list.find((w) => !w.answered);
+    if (up && out.status.state !== 'needs_you' && (notice || list.length < before)) {
+      const next = up.payload;
+      out = applyEvent(out.status, out.rt, 'PermissionRequest', next, now, ctx);
+      this.rememberPermission(id, out.rt.permAt, next);
+    }
+    return out;
+  }
+
+  /** The prompt the status shows was answered in the app. @param {string} id */
+  markAnswered(id) {
+    const h = this.lastPermission.get(id);
+    for (const w of this.waiting.get(id) || []) if (h && w.payload === h.payload) w.answered = true;
+  }
+
   /** Keep the last PermissionRequest payload (see hookPromptFallback). @param {string} id @param {number} at @param {any} payload */
   rememberPermission(id, at, payload) {
     const p = payload && typeof payload === 'object' ? payload : {};
-    this.lastPermission.set(id, { at, tool: String(p.tool_name || ''), input: p.tool_input });
+    this.lastPermission.set(id, { at, tool: String(p.tool_name || ''), input: p.tool_input, payload });
   }
 
   /**
    * Tool and detail from the last PermissionRequest hook, for a screen whose header scrolled away.
-   * Only while that request is the current one (r.permAt).
-   * @param {string} id @param {Runtime} r @returns {{tool: string, detail: string}|undefined}
+   * Only while that request is the current one (r.permAt). `others`: the tools of the other prompts waiting,
+   * so the parser refuses when the one on screen could be one of them ("Allow" would approve a command the
+   * user never saw).
+   * @param {string} id @param {Runtime} r @returns {{tool: string, detail: string, others: string[]}|undefined}
    */
   hookPromptFallback(id, r) {
     const h = this.lastPermission.get(id);
@@ -396,7 +442,8 @@ class Core extends EventEmitter {
     const ti = h.input && typeof h.input === 'object' ? h.input : {};
     const key = ['command', 'file_path', 'notebook_path', 'url'].find((k) => typeof ti[k] === 'string' && ti[k]);
     const detail = key ? ti[key] : '';
-    return detail ? { tool: h.tool, detail: String(detail).slice(0, 2000) } : undefined;
+    const others = (this.waiting.get(id) || []).filter((w) => !w.answered && w.payload !== h.payload).map((w) => String(w.payload.tool_name || ''));
+    return detail ? { tool: h.tool, detail: String(detail).slice(0, 2000), others } : undefined;
   }
 
   /** s with prompt (and permission) set from the screen, or prompt removed. Returns s itself when nothing changes. */
@@ -884,6 +931,7 @@ class Core extends EventEmitter {
     if (r && r.transcriptPath) this.usage.forget(r.transcriptPath);
     this.rt.delete(agent.id);
     this.lastPermission.delete(agent.id);
+    this.waiting.delete(agent.id);
     this.scrollbacks.delete(agent.id);
     this.sizes.delete(agent.id);
     const promoted = this.fixRoles();
@@ -972,6 +1020,7 @@ class Core extends EventEmitter {
     if (!this.permissionPending(id)) throw new RpcError(ERRORS.NO_PERMISSION_PENDING, 'no permission prompt is waiting');
     const answered = () => {
       const now = Date.now();
+      this.markAnswered(id);
       this.update(id, (s, r) => ({ status: withState(s, 'working', {}, now), rt: { ...r, answeredAt: now } }));
       return true;
     };
@@ -996,6 +1045,7 @@ class Core extends EventEmitter {
     if (!this.permissionPending(id)) throw new RpcError(ERRORS.NO_PERMISSION_PENDING, 'no permission prompt is waiting');
     const denied = () => {
       const now = Date.now();
+      this.markAnswered(id);
       // Esc ends the turn; background subagents go on (the session stays working while they run).
       const subs = this.activity.onPromptGone(id);
       this.update(id, (s, r) => ({ status: restingStatus(s, subs, now), rt: { ...r, answeredAt: now, turnStartedAt: 0 } }));

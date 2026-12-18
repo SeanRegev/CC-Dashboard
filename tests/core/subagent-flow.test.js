@@ -214,3 +214,74 @@ test('typed subagent lines work too, and activity.list pages with before', async
   const older = await log(core, agent.id, { before: page.entries[0].seq, limit: 5 });
   assert.deepEqual(older.entries, all.slice(-10, -5));
 });
+
+/** A session with two running subagents, s1 and s2, whose screen shows a prompt without its header. */
+async function twoAsking(t) {
+  const core = await startCore();
+  t.after(() => core.dispose());
+  const space = await core.space();
+  const agent = await core.client.call('agents.create', { spaceId: space.id, name: 'two', prompt: 'layout:bash-headerless' });
+  await core.waitStatus(agent.id, (x) => x.state === 'needs_you' && x.prompt, 'the prompt is read');
+  const hook = (event, payload) => postHook(core, agent.id, event, payload);
+  await hook('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'npm test' } });
+  const ask = { s1: { agent_id: 's1', tool_name: 'Bash', tool_input: { command: 'node one.js' } }, s2: { agent_id: 's2', tool_name: 'Bash', tool_input: { command: 'node two.js' } } };
+  await hook('SubagentStart', { agent_id: 's1', agent_type: 'cc-worker-1' });
+  await hook('SubagentStart', { agent_id: 's2', agent_type: 'cc-docs' });
+  await hook('PermissionRequest', ask.s1);
+  return { core, id: agent.id, hook, ask };
+}
+const needs = async (core, id) => (await subs(core, id)).filter((x) => x.needsYou).map((x) => x.id);
+
+test('two subagents ask at once: no guessed command, and the first one asked is the one shown', async (t) => {
+  const { core, id, hook, ask } = await twoAsking(t);
+  let s = await core.status(id);
+  assert.equal(s.prompt && s.prompt.detail, 'node one.js', 'one waiting: the hook says what is asked');
+  await hook('PermissionRequest', ask.s2);
+  await core.waitStatus(id, (x) => !x.prompt, 'two waiting: the app must not guess which one is on screen');
+  s = await core.status(id);
+  assert.deepEqual([s.state, s.askedBy, s.message], ['needs_you', 's1', 'Wants to use Bash: node one.js']);
+  assert.deepEqual(await needs(core, id), ['s1']);
+
+  // The first is answered and its tool ran: the second is on screen now.
+  await hook('PostToolUse', ask.s1);
+  s = await core.waitStatus(id, (x) => x.state === 'needs_you' && x.askedBy === 's2');
+  assert.equal(s.message, 'Wants to use Bash: node two.js');
+  assert.equal(s.prompt && s.prompt.detail, 'node two.js');
+  assert.deepEqual(await needs(core, id), ['s2']);
+  await hook('PostToolUse', ask.s2);
+  await core.waitStatus(id, (x) => x.state === 'working');
+});
+
+test('the first of two prompts is allowed in the app: Claude\'s notice brings up the second', async (t) => {
+  const { core, id, hook, ask } = await twoAsking(t);
+  await hook('PermissionRequest', ask.s2);
+  await core.client.call('agents.approve', { id });
+  assert.equal((await core.status(id)).state, 'working');
+  await hook('Notification', { message: 'Claude needs your permission' });
+  const s = await core.waitStatus(id, (x) => x.state === 'needs_you');
+  assert.deepEqual([s.askedBy, s.message], ['s2', 'Wants to use Bash: node two.js']);
+});
+
+test('the first of two prompts is allowed in the app: the second comes up as soon as the first tool ran', async (t) => {
+  const { core, id, hook, ask } = await twoAsking(t);
+  await hook('PermissionRequest', ask.s2);
+  await core.client.call('agents.approve', { id });
+  await hook('PostToolUse', ask.s1);
+  const s = await core.status(id);
+  assert.deepEqual([s.state, s.askedBy, s.message], ['needs_you', 's2', 'Wants to use Bash: node two.js']);
+});
+
+test('a tool that ran beside a waiting prompt: Claude\'s notice brings the prompt back', async (t) => {
+  const { core, id, hook, ask } = await twoAsking(t);
+  await hook('PostToolUse', ask.s1);
+  const read = (/** @type {string} */ file_path) => ({ tool_name: 'Read', tool_input: { file_path } });
+  await hook('PermissionRequest', read('/outside/a.md'));
+  await hook('PostToolUse', read('README.md'));
+  await hook('Notification', { message: 'Claude needs your permission' });
+  const s = await core.waitStatus(id, (x) => x.state === 'needs_you');
+  assert.equal(s.message, 'Wants to use Read: /outside/a.md');
+  // Answered: a late notice changes nothing.
+  await hook('PostToolUse', read('/outside/a.md'));
+  await hook('Notification', { message: 'Claude needs your permission' });
+  assert.equal((await core.status(id)).state, 'working');
+});

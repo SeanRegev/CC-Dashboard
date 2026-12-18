@@ -616,11 +616,14 @@ class SessionLog {
 
   /**
    * The permission prompt on screen now is from `askedBy` ('' = the session, null = none):
-   * every other subagent's needsYou goes. @param {string|null} askedBy @param {number} [now] @returns {Set<string>}
+   * that subagent needs you, and no other. @param {string|null} askedBy @param {number} [now] @returns {Set<string>}
    */
   syncAsked(askedBy, now = Date.now()) {
     const out = { changed: new Set() };
-    for (const s of this.subagents.values()) if (s.needsYou && s.id !== askedBy) this.touch(s, out, now, { needsYou: false });
+    for (const s of this.subagents.values()) {
+      const needsYou = s.id === askedBy && s.state === 'running';
+      if (s.needsYou !== needsYou) this.touch(s, out, now, { needsYou });
+    }
     return /** @type {Set<string>} */ (out.changed);
   }
 

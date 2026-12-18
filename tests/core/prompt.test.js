@@ -205,3 +205,18 @@ test('header scrolled off: the fingerprint changes with the hook payload, the op
   assert.equal(full.tool, 'Bash');
   assert.equal(full.detail, 'npm test 2>&1 | tail -80');
 });
+
+test('a subagent\'s prompt: the header names the agent, and the command on screen wins over the hook\'s', () => {
+  const fallback = { tool: 'Bash', detail: 'another subagent\'s command' };
+  const p = parsePrompt(screen('bash-subagent'), { fallback });
+  assert.ok(p);
+  assert.equal(p.tool, 'Bash');
+  assert.equal(p.detail, 'cd "C:/code/tip-calculator" && node tip.js && git status --short');
+  assert.deepEqual(kinds(p), ['1:allow', '2:allow_always', '3:allow_other', '4:deny']);
+  // The same without the agent, or without the hint on the right.
+  for (const head of [' Bash command          ctrl+x r to report unwanted prompt', ' Bash command · from the cc-docs agent', ' Bash command          2 of 2']) {
+    const q = parsePrompt(screen('bash-subagent').replace(/^ Bash command.*$/m, head), { fallback });
+    assert.ok(q, head);
+    assert.equal(q.detail, p.detail, head);
+  }
+});
