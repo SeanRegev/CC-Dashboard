@@ -120,10 +120,12 @@ export function openNewAgentDialog(s, onCreate) {
       createBtn)));
 
   const submit = async () => {
+    if (createBtn.disabled) return; // a create is already running: Ctrl+Enter again must not start a second agent
     if (!spaceSel.value) { err.textContent = 'Add a space first.'; return; }
     const role = rolePicker.get();
     if (!role) { err.textContent = 'Give the custom role a label.'; return; }
     createBtn.disabled = true;
+    createBtn.replaceChildren('Starting…'); // the core can take a while (git worktree, shell lookup): show it is working
     err.textContent = '';
     try {
       await onCreate({
@@ -140,6 +142,7 @@ export function openNewAgentDialog(s, onCreate) {
     } catch (e) {
       err.textContent = /** @type {any} */ (e).message || 'Could not start the agent';
       createBtn.disabled = false;
+      createBtn.replaceChildren('Start agent', kbd(s.mod, '↵'));
     }
   };
   form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
