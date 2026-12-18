@@ -104,12 +104,12 @@ test('the last suggestion gone closes the card', async () => {
   });
 });
 
-test('X counts as "Not now" for the three shown, the rest stay for later', async () => {
+test('X closes the card: "Not now" for every suggestion', async () => {
   await run({ codeburn: FIVE }, async ({ app, mock }) => {
     await app.waitFor(`${pop}`);
     await app.click('[data-act="close"]');
-    await until(async () => (await ids(app)).join() === 'd,e');
-    assert.deepEqual(dismissals(mock), ['a', 'b', 'c'].map((id) => ({ id, forever: false })));
+    await until(async () => !(await app.evaluate(`!!${pop}`)));
+    assert.deepEqual(dismissals(mock), ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, forever: false })));
   });
 });
 
@@ -142,6 +142,22 @@ test('"Let Claude do it" starts a Sonnet agent in the current space, default per
     await app.waitFor(`document.querySelector('.tab.active[data-agent="codeburn-trim-mcp-servers"]') || document.querySelector('.tab.active')`);
     await until(async () => (await ids(app)).join() === 'b');
     assert.deepEqual(dismissals(mock), [{ id: 'a', forever: false }]);
+  });
+});
+
+test('keyboard focus stays on the same suggestion while agents change and the card redraws', async () => {
+  await run({ codeburn: FIVE }, async ({ app, mock }) => {
+    await app.waitFor(`${pop}`);
+    const focused = () => app.evaluate(`(() => { const a = document.activeElement; const i = a && a.closest('.cb-item'); return i ? i.dataset.id + ':' + a.dataset.act : ''; })()`);
+    await app.evaluate(`document.querySelector('.cb-item[data-id="c"] [data-act="do"]').focus()`);
+    mock.setStatus('docs-pass', { state: 'needs_you', message: 'x' }); // any status change renders the app again
+    await app.waitFor(`document.querySelector('.agent-card[data-agent="docs-pass"]').classList.contains('st-needs_you')`);
+    assert.equal(await focused(), 'c:do');
+    await app.click('.cb-item[data-id="a"] [data-act="later"]'); // the card itself redraws
+    await app.evaluate(`document.querySelector('.cb-item[data-id="c"] [data-act="later"]').focus()`);
+    await app.evaluate(`document.querySelector('.cb-item[data-id="b"] [data-act="later"]').click()`);
+    await until(async () => (await ids(app)).join() === 'c,d,e');
+    assert.equal(await focused(), 'c:later');
   });
 });
 

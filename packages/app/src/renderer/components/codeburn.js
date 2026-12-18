@@ -5,7 +5,7 @@
  * main screen with the top 3 and an "N more" toggle. It is not a modal: no backdrop, it never takes focus, and it
  * waits until no dialog is open. Per suggestion: "Let Claude do it" (starts an agent that checks it and asks before
  * each change), "Not now" (until the next daily run), "Don't show again". X or Escape (while focus is in the card)
- * counts as "Not now" for everything shown.
+ * counts as "Not now" for every suggestion.
  *
  *   createCodeburnPopup(ctx)  -> { start(hello), update() }   start: once per app run, from the core's "ready"
  */
@@ -26,6 +26,8 @@ export function createCodeburnPopup(ctx) {
   let list = [];
   let shown = false;
   let expanded = false;
+  let drawnCanStart = false;
+  const canStartNow = () => !!ctx.state().currentSpace;
   /** @type {Set<string>} suggestions whose agent is being started */
   const busy = new Set();
   /** @type {any} */
@@ -66,7 +68,8 @@ export function createCodeburnPopup(ctx) {
     tick();
   }
 
-  function update() { if (shown) draw(); }
+  /** Called on every render of the app: redraw only when a space appeared or went, or a click could land on a button being replaced. */
+  function update() { if (shown && canStartNow() !== drawnCanStart) draw(); }
 
   /** Hide the card for good (this run). */
   function hide() {
@@ -81,12 +84,11 @@ export function createCodeburnPopup(ctx) {
     if (!list.length) hide(); else draw();
   }
 
-  /** X or Escape: "Not now" for everything on the card. */
+  /** X or Escape: "Not now" for every suggestion, also the ones behind "N more". */
   function closeAll() {
-    const { top, rest } = split(list);
-    for (const s of expanded ? [...top, ...rest] : top) ctx.client.call('codeburn.dismiss', { id: s.id, forever: false }).catch(() => {});
-    list = expanded ? [] : rest;
-    if (!list.length) hide(); else { expanded = false; draw(); }
+    for (const s of list) ctx.client.call('codeburn.dismiss', { id: s.id, forever: false }).catch(() => {});
+    list = [];
+    hide();
   }
 
   /** @param {import('./codeburn-logic.js').Suggestion} s */
@@ -124,8 +126,10 @@ export function createCodeburnPopup(ctx) {
 
   function draw() {
     if (!list.length) { hide(); return; }
-    const focusAct = el && el.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement).dataset.act : null;
-    const canStart = !!ctx.state().currentSpace;
+    const active = /** @type {HTMLElement|null} */ (el && el.contains(document.activeElement) ? document.activeElement : null);
+    const focusAct = active && active.dataset.act;
+    const focusItem = /** @type {HTMLElement|null} */ (active && active.closest('.cb-item'));
+    const canStart = drawnCanStart = canStartNow();
     const { top, rest } = split(list);
     const visible = expanded ? list : top;
     if (!el) {
@@ -144,7 +148,12 @@ export function createCodeburnPopup(ctx) {
       h('div', { class: 'cb-list' }, visible.map((s) => item(s, canStart))),
       rest.length ? h('button', { type: 'button', class: 'btn small ghost cb-more', dataset: { act: 'more' }, 'aria-expanded': String(expanded), onclick: () => { expanded = !expanded; draw(); } }, expanded ? 'Show fewer' : `${rest.length} more`) : null,
       h('div', { class: 'cb-foot' }, 'Savings are estimates. Nothing changes until you press "Let Claude do it", and Claude asks before each change.'));
-    if (focusAct) { const again = /** @type {HTMLElement|null} */ (el.querySelector(`[data-act="${focusAct}"]`)); if (again) again.focus(); }
+    // Focus goes back to the same button of the same suggestion, never to another one (Enter would start the wrong agent).
+    if (focusAct) {
+      const from = focusItem ? [...el.querySelectorAll('.cb-item')].find((n) => /** @type {HTMLElement} */ (n).dataset.id === focusItem.dataset.id) : el;
+      const again = /** @type {HTMLElement|null} */ (from && from.querySelector(`[data-act="${focusAct}"]`));
+      (again || /** @type {HTMLElement} */ (el.querySelector('[data-act="close"]'))).focus();
+    }
   }
 
   return { start, update };

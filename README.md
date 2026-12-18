@@ -261,7 +261,7 @@ It is off by default. The trial behind it is in [docs/INDEXER.md](docs/INDEXER.m
 When the app opens, a small card in the bottom-right corner can offer tips from [CodeBurn](https://www.npmjs.com/package/codeburn) (it must be installed: `npm i -g codeburn`). Once a day the core runs `codeburn optimize --json`: it reads your local session files, changes nothing and uses no tokens. The card shows the top 3 tips (an "N more" button shows the rest) with an estimate of what each could save.
 
 - **Let Claude do it** starts a Sonnet agent in the current space that first checks the tip makes sense, shows you the exact change and the files it touches, and asks before every change. It never runs `codeburn optimize --apply`.
-- **Not now** hides a tip until the next daily run. **Don't show again** hides it for good. The X (or Esc, with focus in the card) is "Not now" for everything shown.
+- **Not now** hides a tip until the next daily run. **Don't show again** hides it for good. The X (or Esc, with focus in the card) is "Not now" for all of them.
 - The card never takes the keyboard from your terminal and waits until no dialog is open.
 - Turn it off in Settings: **Show CodeBurn suggestions when the app opens**. Then CodeBurn is not run at all.
 
