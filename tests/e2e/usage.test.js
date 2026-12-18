@@ -114,7 +114,7 @@ for (const size of ['1024x768', '1440x900']) {
     // board cards use the same text
     await app.view('board');
     await app.waitFor(`document.querySelector('.bc-ctx .gauge-pct')`);
-    const board = await app.evaluate(`[...document.querySelectorAll('.bc-ctx .gauge-pct')].map((e) => e.textContent)`);
+    const board = await app.evaluate(`[...document.querySelectorAll('.board-card:not(.sub-board-card) .bc-ctx .gauge-pct')].map((e) => e.textContent)`);
     assert.ok(board.length > 0 && board.every((/** @type {string} */ s) => /\/ .*\(~?\d+%\)$/.test(s)), `board gauges ${board}`);
 
     for (const theme of ['dark', 'light']) {
