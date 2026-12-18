@@ -64,12 +64,16 @@ export function segmented(name, options, value) {
   return wrap;
 }
 
+/** Brings back a New agent form whose create failed while another dialog was open. @type {(() => () => void) | null} */
+let failedForm = null;
+
 /**
  * New-agent dialog.
  * @param {{spaces:any[], entries:any[], spaceId:string|null, mod:string, prompt?:string, warning?:HTMLElement|null}} s  warning (v4): shown above the form error
  * @param {(params:{spaceId:string, name:string, prompt:string, model:string, mode:string, worktree:boolean, role?:{id:string,label:string,emoji:string}}) => Promise<void>} onCreate
  */
 export function openNewAgentDialog(s, onCreate) {
+  if (failedForm && !s.prompt) return failedForm();
   const spaceId = s.spaceId || (s.spaces[0] && s.spaces[0].id) || '';
   /** The space's current Main agent, if any. @param {string} sid */
   const mainOf = (sid) => s.entries.find((e) => e.agent.spaceId === sid && e.agent.role && e.agent.role.id === 'main');
@@ -145,10 +149,14 @@ export function openNewAgentDialog(s, onCreate) {
     } catch (e) {
       const msg = /** @type {any} */ (e).message || 'Could not start the agent';
       busy = false;
-      if (isModalOpen()) { toast(msg, 'error'); return; } // never replace another dialog
       err.textContent = msg;
-      close = openModal('new-agent', form); // same form: everything typed is kept
-      prompt.focus();
+      const reopen = () => { // same form: everything typed is kept
+        failedForm = null;
+        close = openModal('new-agent', form);
+        prompt.focus();
+        return close;
+      };
+      if (isModalOpen()) { failedForm = reopen; toast(msg, 'error'); } else reopen(); // never replace another dialog
     }
   };
   form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });

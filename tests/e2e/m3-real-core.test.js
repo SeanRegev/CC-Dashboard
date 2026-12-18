@@ -54,7 +54,7 @@ test('real core: subagents show in the tile strip, the sidebar badge and the dra
   const titles = await app.evaluate(`[...document.querySelectorAll('.tile.sub-tile[data-sub-agent=${A}] .tile-name')].map((n) => n.textContent).sort()`);
   assert.deepEqual(titles, ['Count files here', 'Find token call sites']);
   // the strip shows the tool a subagent is running right now
-  await app.waitFor(`[...document.querySelectorAll('.tile.sub-tile[data-sub-agent=${A}] .sub-tile-tool')].some((n) => /Bash/.test(n.textContent))`, 10000);
+  await app.waitFor(`[...document.querySelectorAll('.tile.sub-tile[data-sub-agent=${A}] .tile-activity')].some((n) => /Bash/.test(n.textContent))`, 10000);
   await app.waitFor(`document.querySelector('.agent-card[data-agent=${A}] .sub-badge') && /2 running/.test(document.querySelector('.agent-card[data-agent=${A}] .sub-badge').textContent)`, 10000);
   assert.equal(await app.evaluate(`window.__cc.snapshot().view`), 'grid');
 

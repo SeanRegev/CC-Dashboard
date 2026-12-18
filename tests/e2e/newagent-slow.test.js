@@ -1,8 +1,8 @@
 // @ts-check
 'use strict';
 /**
- * New-agent dialog while agents.create is slow (REAL core, fake Claude): the dialog must show that it is working
- * and a second Ctrl+Enter must not start a second agent. Temp CC_HOME, never the real claude.
+ * New-agent dialog while agents.create is slow (REAL core, fake Claude): the dialog closes at once, a failed create
+ * brings it back with what was typed, and a second Ctrl+Enter must not start a second agent. Temp CC_HOME, never the real claude.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -53,6 +53,25 @@ test('the dialog closes at submit; a slow create opens the terminal when it answ
   await app.evaluate(`document.getElementById('na-create').click()`); // second try, on the reopened dialog
   await app.waitFor(`!document.querySelector('[data-modal]')`, 1000);
   await app.waitFor(`document.querySelectorAll('.tab').length === 1`, 10000);
+  // the create fails while another dialog is open: that dialog stays, and the next New agent brings the typed text back
+  await app.evaluate('window.__fail = true');
+  await open();
+  await app.evaluate(`document.getElementById('na-prompt').value = 'kept prompt'`);
+  await app.press('Enter', { ctrl: true });
+  await app.waitFor(`!document.querySelector('[data-modal]')`, 1000);
+  await app.press('k', { ctrl: true });
+  await app.waitFor(`document.querySelector('[data-modal="quick-switch"]')`, 1500);
+  await app.waitFor(`document.querySelector('.toast.error')`, 10000);
+  assert.ok(await app.evaluate(`!!document.querySelector('[data-modal="quick-switch"]')`));
+  await app.press('Escape');
+  await open();
+  assert.equal(await app.evaluate(`document.getElementById('na-prompt').value`), 'kept prompt');
+  await app.press('Escape');
+  await app.waitFor(`!document.querySelector('[data-modal]')`, 2000);
+  await open();
+  assert.equal(await app.evaluate(`document.getElementById('na-prompt').value`), '', 'brought back once only');
+  await app.press('Escape');
+  await app.evaluate('window.__fail = false');
   // slow create + double Ctrl+Enter in one tick: dialog gone at once, one agent, focus in its terminal
   const before = await app.evaluate('window.__creates');
   await open();
