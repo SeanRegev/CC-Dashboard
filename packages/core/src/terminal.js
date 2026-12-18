@@ -63,6 +63,7 @@ class AgentTerminal extends EventEmitter {
     this.screen = new Headless({ cols: this.cols, rows: this.rows, scrollback: 0, allowProposedApi: true });
     this.bracketedPaste = false;
     this.running = true;
+    this.killed = false;
     /** @type {number|null} */
     this.exitCode = null;
     /** @type {Promise<void>} */
@@ -134,8 +135,10 @@ class AgentTerminal extends EventEmitter {
     return lines.join('\n');
   }
 
+  /** Once only: node-pty frees its native console on a kill, and a second one corrupts the heap (Windows). */
   kill() {
-    if (!this.running) return;
+    if (!this.running || this.killed) return;
+    this.killed = true;
     try { this.proc.kill(); } catch { /* already gone */ }
   }
 

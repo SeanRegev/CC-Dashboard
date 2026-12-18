@@ -186,6 +186,19 @@ test('remove: unmerged work needs discard; discard removes worktree and branch',
   assert.ok(!sh(repo, 'worktree', 'list').includes('r3'));
 });
 
+test('removing a running agent with a worktree does not crash the core', async (t) => {
+  // dropWorktree stops the agent, then agents.remove kills its terminal again: a second native kill corrupted the
+  // heap on Windows and took the whole core (and every agent) down.
+  const { core, space } = await setup(t);
+  const other = await core.client.call('agents.create', { spaceId: space.id, name: 'bystander' });
+  const a = await mk(core, space, 'gone');
+  assert.equal(await core.client.call('agents.remove', { id: a.id, discard: true }), true);
+  await waitFor(() => core.proc.exitCode !== null || !fs.existsSync(a.worktree), { what: 'worktree gone', timeout: 70000 });
+  assert.equal(core.proc.exitCode, null, 'the core is still running');
+  const rows = await core.client.call('agents.list');
+  assert.ok(rows.find((r) => r.agent.id === other.id).running);
+});
+
 test('worktree.* on an agent without a worktree', async (t) => {
   const { core, space } = await setup(t);
   const plain = await core.client.call('agents.create', { spaceId: space.id, name: 'plain' });
