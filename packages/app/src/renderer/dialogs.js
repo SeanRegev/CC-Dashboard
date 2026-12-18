@@ -119,37 +119,43 @@ export function openNewAgentDialog(s, onCreate) {
       h('button', { type: 'button', class: 'btn ghost', onclick: () => close() }, 'Cancel'),
       createBtn)));
 
+  let busy = false;
   const submit = async () => {
-    if (createBtn.disabled) return; // a create is already running: Ctrl+Enter again must not start a second agent
+    if (busy) return; // a create is already running: Ctrl+Enter again must not start a second agent
     if (!spaceSel.value) { err.textContent = 'Add a space first.'; return; }
     const role = rolePicker.get();
     if (!role) { err.textContent = 'Give the custom role a label.'; return; }
-    createBtn.disabled = true;
-    createBtn.replaceChildren('Starting…'); // the core can take a while (git worktree, shell lookup): show it is working
     err.textContent = '';
+    const params = {
+      // sent only when it differs from the default, which the core applies anyway
+      ...(role.id !== defaultRole(spaceSel.value) ? { role } : {}),
+      spaceId: spaceSel.value,
+      name: name.value.trim() || name.placeholder,
+      prompt: prompt.value.trim(),
+      model: model.dataset.value || '',
+      mode: mode.dataset.value || '',
+      worktree: worktree.checked,
+    };
+    busy = true;
+    // Close at once: the core can be slow (git worktree, shell lookup) and has already announced the agent.
+    close();
+    toast(`Starting ${params.name}…`);
     try {
-      await onCreate({
-        // sent only when it differs from the default, which the core applies anyway
-        ...(role.id !== defaultRole(spaceSel.value) ? { role } : {}),
-        spaceId: spaceSel.value,
-        name: name.value.trim() || name.placeholder,
-        prompt: prompt.value.trim(),
-        model: model.dataset.value || '',
-        mode: mode.dataset.value || '',
-        worktree: worktree.checked,
-      });
-      close();
+      await onCreate(params);
     } catch (e) {
-      err.textContent = /** @type {any} */ (e).message || 'Could not start the agent';
-      createBtn.disabled = false;
-      createBtn.replaceChildren('Start agent', kbd(s.mod, '↵'));
+      const msg = /** @type {any} */ (e).message || 'Could not start the agent';
+      busy = false;
+      if (isModalOpen()) { toast(msg, 'error'); return; } // never replace another dialog
+      err.textContent = msg;
+      close = openModal('new-agent', form); // same form: everything typed is kept
+      prompt.focus();
     }
   };
   form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
   form.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
   });
-  const close = openModal('new-agent', form);
+  let close = openModal('new-agent', form); // reassigned when a failed create reopens the form
   prompt.focus();
   return close;
 }

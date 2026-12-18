@@ -798,7 +798,7 @@ function newAgent(preset = {}) {
     if (p.mode) params.mode = p.mode;
     if (p.worktree) params.worktree = true;
     if (p.role) params.role = p.role;
-    const agent = await client.call('agents.create', params);
+    const agent = await client.call('agents.create', params, { timeout: 60000 }); // slow launches (worktree, shell lookup) must not time out and get retried into a duplicate
     if (!S.entries.has(agent.id)) {
       S.entries.set(agent.id, { agent, status: { agentId: agent.id, state: 'starting', counts: { tools: 0, turns: 0, errors: 0, subagents: 0 }, files: [], usage: { total: 0, context: 0, contextPct: 0, model: agent.model || '' }, history: [], updatedAt: Date.now() }, running: true });
     }
