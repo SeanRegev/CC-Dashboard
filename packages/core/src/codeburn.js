@@ -183,8 +183,8 @@ class CodeBurn {
   async refresh() {
     const base = this.command();
     if (!base) return; // not installed: nothing to remember, a later launch may find it
-    const s = this.load();
     const out = await this.run(base);
+    const s = this.load(); // after the run: a choice made meanwhile is kept
     s.lastRun = this.now(); // a failure counts too: no retry before tomorrow
     s.snoozed = []; // "Not now" lasts until the next daily run
     if (out !== null) {

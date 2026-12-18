@@ -143,7 +143,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * @property {string} sessionId     uuid passed as --session-id / --resume
  * @property {string} [model]       haiku | sonnet | opus | full model id | '' (default)
  * @property {string} [effort]      low | medium | high | xhigh | max | ''
- * @property {string} [mode]        '' | acceptEdits | plan   (Claude --permission-mode)
+ * @property {string} [mode]        '' | default | acceptEdits | plan   (Claude --permission-mode)
  * @property {string} [prompt]      first message, if any
  * @property {string} [worktree]    absolute worktree path, if it has its own
  * @property {string} [branch]

@@ -11,7 +11,7 @@
  */
 import { h, icon } from '../dom.js';
 import { isModalOpen } from '../dialogs.js';
-import { cleanList, split, agentName, buildPrompt, savingsText } from './codeburn-logic.js';
+import { cleanList, split, agentName, buildPrompt, savingsText, maybeStarted } from './codeburn-logic.js';
 
 /** The first core version that has codeburn.suggestions (protocol v7). */
 const MIN_PROTOCOL = 7;
@@ -101,6 +101,11 @@ export function createCodeburnPopup(ctx) {
       await ctx.createAgent({ spaceId, name: agentName(s), prompt: buildPrompt(s), model: 'sonnet', mode: 'default' });
     } catch (e) {
       busy.delete(s.id);
+      if (maybeStarted(e)) {
+        ctx.toast('The agent is taking long to start. Look for it in the side panel.');
+        dismiss(s, false);
+        return;
+      }
       ctx.toast(`Could not start the agent: ${/** @type {any} */ (e).message}`, 'error');
       draw();
       return;

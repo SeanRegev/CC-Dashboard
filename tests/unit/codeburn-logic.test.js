@@ -68,3 +68,10 @@ test('savingsText: estimates only, nothing when unknown', async () => {
   assert.match(savingsText(S('a', { savings: { tokens: 160, usd: 0.00004 } })), /<\$0\.01/);
   assert.match(savingsText(S('a', { savings: { tokens: 12_400, usd: 0 } })), /~12k tokens/);
 });
+
+test('maybeStarted: only a timeout leaves open whether the agent started', async () => {
+  const L = await load();
+  assert.equal(L.maybeStarted(Object.assign(new Error('x'), { code: 'timeout' })), true);
+  assert.equal(L.maybeStarted(Object.assign(new Error('x'), { code: 'bad_request' })), false);
+  assert.equal(L.maybeStarted(undefined), false);
+});

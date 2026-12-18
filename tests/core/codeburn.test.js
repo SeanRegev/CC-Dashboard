@@ -112,6 +112,13 @@ test('only one run at a time: parallel calls share it', async (t) => {
   assert.equal(s.calls().length, 1);
 });
 
+test('a choice made while the daily run is going is kept', async (t) => {
+  const s = setup(t, [F('a'), F('b')]);
+  const list = s.cb.suggestions(); // the run has started and takes a moment
+  await s.cb.dismiss({ id: 'a', forever: true });
+  assert.deepEqual((await list).map((x) => x.id), ['b']);
+});
+
 test('"Not now" hides until the next daily run; "Don\'t show again" for good', async (t) => {
   const s = setup(t, [F('a'), F('b'), F('c')]);
   assert.equal((await s.cb.suggestions()).length, 3);

@@ -44,6 +44,12 @@ export function split(list) {
   return { top: list.slice(0, SHOW_TOP), rest: list.slice(SHOW_TOP) };
 }
 
+/**
+ * After a failed "Let Claude do it": may the agent be running anyway? A timeout only means that the answer was late,
+ * so offering the button again could start a second agent. @param {any} e
+ */
+export const maybeStarted = (e) => !!e && e.code === 'timeout';
+
 /** The new agent's name. @param {Suggestion} s */
 export function agentName(s) {
   const t = s.title.replace(/\s+/g, ' ').trim();
