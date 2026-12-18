@@ -156,8 +156,22 @@ test('8. Terminals: an agent opened from the sidebar has exactly one terminal, w
   }
 });
 
-test('9. everything still works after the core connection drops and comes back', async () => {
+test('the terminal you type in keeps the keyboard when the core connection drops and comes back', async () => {
+  const inTerminal = `!!document.activeElement.closest('.term-slot[data-agent="docs-pass"]')`;
+  await app.evaluate(`document.querySelector('.term-slot[data-agent="docs-pass"] textarea').focus()`);
+  assert.equal(await app.evaluate(inTerminal), true);
+  const loads = calls('agents.list').length;
   mock.dropClients();
+  await until(() => calls('agents.list').length > loads, 15000); // the app loads everything again...
+  await sleep(500); // ...and draws it
+  assert.equal(await app.evaluate(inTerminal), true);
+});
+
+test('9. everything still works after the core connection drops and comes back', async () => {
+  const loads = calls('agents.list').length;
+  mock.dropClients();
+  // Right after the drop the app can still say 'open' for the old connection: wait until it loads over the new one.
+  await until(() => calls('agents.list').length > loads, 15000);
   await app.waitFor(`window.__cc.snapshot().conn === 'open'`, 15000);
   // the open terminal got its replay again and still takes keys
   await until(async () => /README/.test(await app.evaluate(`window.__cc.termText('docs-pass') || ''`)), 10000);

@@ -150,7 +150,10 @@ async function loadAll() {
     const needy = S.spaces.find((s) => counts[s.id] && counts[s.id].needs);
     S.currentSpace = (S.spaces[0] && (needy || S.spaces[0]).id) || null;
   }
+  // After a reconnect the panes are put back on the page, which drops the keyboard focus: keep it where you type.
+  const typing = /** @type {HTMLElement|null} */ (workspace.contains(document.activeElement) ? document.activeElement : null);
   layoutPanes();
+  if (typing && typing.isConnected && document.activeElement !== typing) typing.focus({ preventScroll: true });
   renderChrome();
 }
 

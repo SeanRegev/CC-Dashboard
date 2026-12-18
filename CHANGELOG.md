@@ -18,6 +18,7 @@
 - **Fix:** when two subagents asked for permission at once, the app could show one command while **Allow** approved the
   other. The buttons now show the command that is on screen, and the questions come up one after the other.
 - **Fix:** an agent with a long permission prompt in a small tile was marked Done while it still waited for you.
+- **Fix:** the terminal you type in keeps the keyboard when the connection to the core drops and comes back.
 - **Fix:** in split view, the Allow, Always and Deny buttons no longer cover Stop and the close button.
 - **Protocol v7.** `codeburn.suggestions` and `codeburn.dismiss`.
 
