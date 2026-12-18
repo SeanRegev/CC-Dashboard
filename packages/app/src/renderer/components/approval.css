@@ -11,6 +11,9 @@
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0;
 }
 .approval .appr-btn { flex: none; }
+/* Two panes: the prompt gets its own row under the pane's name, so no button covers another. */
+.workspace.split .pane-head:has(.approval) { height: auto; flex-wrap: wrap; row-gap: 5px; padding-top: 6px; padding-bottom: 6px; }
+.workspace.split .pane-head .approval { order: 1; flex: 1 1 100%; }
 /* Theme tokens only (styles.css defines them for dark and light). */
 .approval .appr-allow { background: rgba(var(--working-rgb), .16); border-color: rgba(var(--working-rgb), .5); color: var(--text); }
 .approval .appr-allow:hover:not(:disabled) { background: rgba(var(--working-rgb), .28); }

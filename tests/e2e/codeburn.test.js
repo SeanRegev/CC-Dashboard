@@ -57,6 +57,14 @@ test('shows the top 3 with an "N more" toggle, titles, short explanation and est
   });
 });
 
+test('three suggestions or fewer: no "more" button and nothing in its place', async () => {
+  await run({ codeburn: FIVE.slice(0, 3) }, async ({ app }) => {
+    await app.waitFor(`${pop}`);
+    assert.deepEqual(await ids(app), ['a', 'b', 'c']);
+    assert.doesNotMatch(await app.evaluate(`${pop}.textContent`), /null|more/);
+  });
+});
+
 test('nothing is shown when CodeBurn has nothing (the default mock) and nothing is asked twice', async () => {
   await run({}, async ({ app, mock }) => {
     await until(() => mock.calls.some((c) => c.method === 'codeburn.suggestions'));

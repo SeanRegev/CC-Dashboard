@@ -213,6 +213,9 @@ test('a subagent\'s prompt: the header names the agent, and the command on scree
   assert.equal(p.tool, 'Bash');
   assert.equal(p.detail, 'cd "C:/code/tip-calculator" && node tip.js && git status --short');
   assert.deepEqual(kinds(p), ['1:allow', '2:allow_always', '3:allow_other', '4:deny']);
+  const ps = parsePrompt(screen('bash-subagent').replace('Bash command', 'PowerShell command'), { fallback });
+  assert.ok(ps);
+  assert.deepEqual([ps.tool, ps.detail], ['PowerShell', p.detail]);
   // The same without the agent, or without the hint on the right.
   for (const head of [' Bash command          ctrl+x r to report unwanted prompt', ' Bash command · from the cc-docs agent', ' Bash command          2 of 2']) {
     const q = parsePrompt(screen('bash-subagent').replace(/^ Bash command.*$/m, head), { fallback });

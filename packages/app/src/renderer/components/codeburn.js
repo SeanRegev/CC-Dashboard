@@ -9,7 +9,7 @@
  *
  *   createCodeburnPopup(ctx)  -> { start(hello), update() }   start: once per app run, from the core's "ready"
  */
-import { h, icon } from '../dom.js';
+import { h, icon, mount } from '../dom.js';
 import { isModalOpen } from '../dialogs.js';
 import { cleanList, split, agentName, buildPrompt, savingsText, maybeStarted } from './codeburn-logic.js';
 
@@ -143,7 +143,7 @@ export function createCodeburnPopup(ctx) {
       document.body.append(el);
     }
     const n = list.length;
-    el.replaceChildren(
+    mount(el,
       h('div', { class: 'cb-head' },
         h('span', { class: 'cb-icon' }, icon('bolt')),
         h('div', { class: 'cb-head-text' },

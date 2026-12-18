@@ -17,6 +17,8 @@
 - **Fix:** removing a running agent that has its own worktree could crash the core on Windows, and every agent with it.
 - **Fix:** when two subagents asked for permission at once, the app could show one command while **Allow** approved the
   other. The buttons now show the command that is on screen, and the questions come up one after the other.
+- **Fix:** an agent with a long permission prompt in a small tile was marked Done while it still waited for you.
+- **Fix:** in split view, the Allow, Always and Deny buttons no longer cover Stop and the close button.
 - **Protocol v7.** `codeburn.suggestions` and `codeburn.dismiss`.
 
 ## 0.6.0

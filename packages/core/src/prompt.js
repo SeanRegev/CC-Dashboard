@@ -27,6 +27,7 @@ const crypto = require('crypto');
  */
 const HEADERS = [
   { re: /^Bash command$/i, tool: 'Bash', question: /^Do you want to proceed\?$/i, detail: 'command' },
+  { re: /^PowerShell command$/i, tool: 'PowerShell', question: /^Do you want to proceed\?$/i, detail: 'command' },
   { re: /^Edit file$/i, tool: 'Edit', question: /^Do you want to make this edit to (.+)\?$/i, detail: 'path' },
   { re: /^(?:Create|Write|Overwrite) file$/i, tool: 'Write', question: /^Do you want to (?:create|write to|write|overwrite) (.+)\?$/i, detail: 'path' },
   { re: /^Edit notebook$/i, tool: 'NotebookEdit', question: /^Do you want to (?:make this edit to|edit) (.+)\?$/i, detail: 'path' },

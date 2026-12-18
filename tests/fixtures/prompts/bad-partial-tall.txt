@@ -1,0 +1,6 @@
+      commands in C:\code\weather-cli
+   3. Yes, and switch to auto mode · auto mode
+      handles these prompts for you
+   4. No
+ ↑ 12 more lines
+ tab to amend · esc to cancel

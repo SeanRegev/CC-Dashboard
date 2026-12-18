@@ -61,7 +61,8 @@ const roleOf = (/** @type {string} */ id) => /** @type {Role} */ (normalizeRole(
 /** Set by a running Claude Code session for the processes it starts; never meant for our agents. */
 const PARENT_SESSION_VARS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_PID', 'CLAUDE_CODE_SSE_PORT'];
 const STUCK_MESSAGE = 'Claude is showing a screen that needs you. Open it to check.';
-const PROMPT_MARKERS = ['Esc to cancel', 'Do you want'];
+/** In lower case: Claude has written both "Esc" and "esc". */
+const PROMPT_MARKERS = ['esc to cancel', 'do you want'];
 /** After terminal output, read the prompt this much later (output comes in bursts). */
 const PROMPT_READ_MS = 40;
 const APPROVE_CHOICES = ['allow', 'allow_always'];
@@ -496,7 +497,7 @@ class Core extends EventEmitter {
 
   /** @param {AgentTerminal} term */
   promptGone(term) {
-    const screen = term.screenText();
+    const screen = term.screenText().toLowerCase();
     return Boolean(screen.trim()) && !PROMPT_MARKERS.some((m) => screen.includes(m));
   }
 

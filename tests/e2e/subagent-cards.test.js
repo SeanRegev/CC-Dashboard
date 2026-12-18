@@ -139,9 +139,12 @@ test('cards act as buttons (like an agent card) with a readable label, reachable
   assert.equal(await app.evaluate(`document.querySelector(${q(sel)}).tabIndex`), 0);
   const label = await app.evaluate(`document.querySelector(${q(sel)}).getAttribute('aria-label')`);
   assert.match(label, /^General subagent: Update middleware tests, running, model Opus 4.1, needs you, /);
-  await app.evaluate(`document.querySelector(${q(sel)}).focus()`);
-  assert.equal(await app.evaluate(`document.activeElement.className.includes('sub-card')`), true);
-  await app.press('Enter');
+  // The sidebar can redraw (a new card, without focus) between two calls: focus again and retry.
+  for (let i = 0; i < 5 && !(await app.evaluate(`!!(${OPENED})`)); i++) {
+    assert.equal(await app.evaluate(`(() => { document.querySelector(${q(sel)}).focus(); return document.activeElement.className.includes('sub-card'); })()`), true);
+    await app.press('Enter');
+    await app.waitFor(OPENED, 1000).catch(() => {});
+  }
   await app.waitFor(OPENED);
   assert.deepEqual(await drawerFor(), { agentId: 'refactor-auth', subagentId: RA_SUB2 });
   await closeOpened();

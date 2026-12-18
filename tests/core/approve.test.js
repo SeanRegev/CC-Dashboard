@@ -285,6 +285,16 @@ test('in-process: a screen that cannot be brought up to date is never answered',
   core.shutdown();
 });
 
+test('a prompt taller than its tile (no question or first option on screen) still needs you', async (t) => {
+  const core = await startCore({ env: { CC_PROMPT_GONE_MS: '300' } });
+  t.after(() => core.dispose());
+  const { agent } = await promptAgent(core, 'bash-4opt,bad-partial-tall');
+  await core.client.call('agents.input', { id: agent.id, data: '~' });
+  await screenHas(core, agent, '12 more lines');
+  await new Promise((r) => setTimeout(r, 2500));
+  assert.equal((await core.status(agent.id)).state, 'needs_you');
+});
+
 test('header scrolled off the tile: tool and detail come from the PermissionRequest hook; a changed screen is still refused', async (t) => {
   const core = await startCore();
   t.after(() => core.dispose());
