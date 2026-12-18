@@ -74,6 +74,15 @@ test('typing reaches the core, and Ctrl+C reaches the terminal', async () => {
   await until(() => mock.inputs.includes('\x03'));
 });
 
+test('Shift+Enter sends one newline to the agent and no carriage return', async () => {
+  assert.equal(await focusTerm('docs-pass'), true);
+  const before = mock.inputs.length;
+  await app.press('Enter', { shift: true });
+  await until(() => mock.inputs.slice(before).join('').includes('\n'));
+  await sleep(300);
+  assert.equal(mock.inputs.slice(before).join(''), '\n');
+});
+
 test('status changes update the sidebar card and mark the tab', async () => {
   mock.setStatus('docs-pass', { state: 'needs_you', message: 'Pick a heading style' });
   await app.waitFor(`document.querySelector('.agent-card[data-agent="docs-pass"]').classList.contains('st-needs_you')`);

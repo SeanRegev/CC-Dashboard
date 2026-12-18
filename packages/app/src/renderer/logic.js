@@ -187,6 +187,17 @@ export const VIEW_KEYS = Object.freeze({
   KeyT: 'terminals', KeyG: 'grid', KeyB: 'board', KeyA: 'inbox', KeyL: 'library', KeyD: 'dashboards', KeyU: 'usage', KeyK: 'tasks',
 });
 
+/**
+ * True for a plain Shift+Enter (no Ctrl, Alt or Meta) that is not part of an IME composition.
+ * An agent terminal sends "\n" for it, which Claude Code reads as a new line.
+ * @param {{key?:string, code?:string, shiftKey?:boolean, ctrlKey?:boolean, altKey?:boolean, metaKey?:boolean, isComposing?:boolean}} ev
+ */
+export function shiftEnterNewline(ev) {
+  const enter = ev.key === 'Enter' || ev.code === 'Enter' || ev.code === 'NumpadEnter';
+  return !!enter && !!ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.isComposing;
+}
+
+/** @param {{key?:string, code?:string, ctrlKey?:boolean, shiftKey?:boolean, altKey?:boolean, metaKey?:boolean}} ev */
 export function shortcutFor(ev, platform = 'win32') {
   // F2: rename / change role of the focused agent (no modifier; Claude Code doesn't use F2).
   if ((ev.key === 'F2' || ev.code === 'F2') && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.shiftKey) return { action: 'editAgent' };

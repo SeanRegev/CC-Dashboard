@@ -378,6 +378,7 @@ On macOS use `Cmd` where it says `Ctrl`.
 | `Ctrl+1` … `Ctrl+9` | Go to tab 1 … 9 |
 | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste in the terminal (`Ctrl+C` stays Claude's interrupt) |
 | `Ctrl+Enter` | Start the agent (in the New agent dialog) |
+| `Shift+Enter` | New line in an agent's prompt (`Enter` sends it) |
 | `Ctrl+Shift+T` | Terminals (the split panes) |
 | `Ctrl+Shift+G` | Grid of the project's agents |
 | `Ctrl+Shift+B` | Board |

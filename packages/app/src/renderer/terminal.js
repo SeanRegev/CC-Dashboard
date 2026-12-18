@@ -3,7 +3,7 @@
  * One xterm.js terminal attached to one agent. Lives as long as its tab; moved between panes.
  * xterm.js and the fit addon are loaded as UMD scripts in index.html (globalThis.Terminal / FitAddon).
  */
-import { shortcutFor } from './logic.js';
+import { shortcutFor, shiftEnterNewline } from './logic.js';
 
 export const TERMINAL_FONT = '"Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace';
 
@@ -99,7 +99,15 @@ export class TerminalView {
     this.term.open(this.el);
 
     // App shortcuts are not sent to the terminal; everything else (Ctrl+C included) is.
-    this.term.attachCustomKeyEventHandler((/** @type {KeyboardEvent} */ ev) => !shortcutFor(ev, this.platform));
+    this.term.attachCustomKeyEventHandler((/** @type {KeyboardEvent} */ ev) => {
+      // Agent terminals: Shift+Enter is a new line ("\n"), not a submit ("\r"). Terminal dashboards keep the old behaviour.
+      if (!this.backend && shiftEnterNewline(ev)) {
+        if (ev.type === 'keydown') this.client.send(this.inputMethod, { id: this.id, data: '\n' });
+        ev.preventDefault();
+        return false;
+      }
+      return !shortcutFor(ev, this.platform);
+    });
     this.term.onData((/** @type {string} */ data) => this.client.send(this.inputMethod, { id: this.id, data }));
     this.term.onBinary((/** @type {string} */ data) => this.client.send(this.inputMethod, { id: this.id, data }));
     this.term.onResize((/** @type {{cols:number, rows:number}} */ s) => this.sendSize(s.cols, s.rows));

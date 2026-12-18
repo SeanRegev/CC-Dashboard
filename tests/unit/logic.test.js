@@ -242,3 +242,16 @@ test('split layout: toggle, show, close', async () => {
   // showing in an empty layout
   assert.deepEqual(L.showInPane({ panes: [null], focused: 0 }, 'x'), { panes: ['x'], focused: 0 });
 });
+
+test('shiftEnterNewline: only plain Shift+Enter, not during IME composition', async () => {
+  const L = await load();
+  const ev = (key, m = {}) => ({ key, code: m.code || (key === 'Enter' ? 'Enter' : undefined), shiftKey: !!m.shift, ctrlKey: !!m.ctrl, altKey: !!m.alt, metaKey: !!m.meta, isComposing: !!m.composing });
+  assert.equal(L.shiftEnterNewline(ev('Enter', { shift: true })), true);
+  assert.equal(L.shiftEnterNewline(ev('Enter', { shift: true, code: 'NumpadEnter' })), true);
+  assert.equal(L.shiftEnterNewline(ev('Enter')), false);
+  assert.equal(L.shiftEnterNewline(ev('Enter', { ctrl: true, shift: true })), false);
+  assert.equal(L.shiftEnterNewline(ev('Enter', { alt: true, shift: true })), false);
+  assert.equal(L.shiftEnterNewline(ev('Enter', { meta: true, shift: true })), false);
+  assert.equal(L.shiftEnterNewline(ev('Enter', { shift: true, composing: true })), false);
+  assert.equal(L.shiftEnterNewline(ev('a', { shift: true })), false);
+});
