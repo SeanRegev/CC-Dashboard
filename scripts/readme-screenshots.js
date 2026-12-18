@@ -46,8 +46,8 @@ const AGENTS = [
   { space: 'landing-page', name: 'headline', prompt: 'Suggest three sharper headlines for the h1 in index.html, one line each. Do not edit any file.', want: 'idle' },
 ];
 
-/** Freeze animations so status dots are captured at full colour. */
-const FREEZE = `(() => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'; document.head.append(s); })()`;
+/** Freeze animations so status dots are captured at full colour. Your own Claude sessions (Other folders) stay out of the pictures. */
+const FREEZE = `(() => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{animation:none!important;transition:none!important} .sb-other{display:none!important}'; document.head.append(s); })()`;
 
 function makeProjects() {
   if (fs.existsSync(DEMO) && !fs.existsSync(path.join(DEMO, MARKER))) {
@@ -104,6 +104,7 @@ async function captureViews(d, shot, o) {
   await shot('inbox');
 
   await open('board');
+  await d.click('#board-space'); // this space only: your own sessions are listed under All spaces
   await ready(`document.querySelectorAll('.view-board .board-card').length >= 3`);
   await shot('board');
 
@@ -138,7 +139,7 @@ async function main() {
     const spaces = /** @type {Record<string, any>} */ ({});
     for (const name of Object.keys(PROJECTS)) spaces[name] = await rpc.call('spaces.add', { path: path.join(DEMO, name), name });
     for (const a of AGENTS) {
-      const agent = await rpc.call('agents.create', { spaceId: spaces[a.space].id, name: a.name, model: 'haiku', prompt: a.prompt });
+      const agent = await rpc.call('agents.create', { spaceId: spaces[a.space].id, name: a.name, model: 'haiku', mode: 'acceptEdits', prompt: a.prompt });
       ids[a.name] = agent.id;
     }
     // New folders open on Claude's "Do you trust this folder?" screen; the core reports that as
@@ -204,6 +205,8 @@ async function main() {
     // 3. Ctrl+K: jump to any agent in any space.
     await page.keyboard.press('Control+k');
     await page.waitForSelector('[data-modal="quick-switch"]');
+    // Your own Claude sessions and their subagents are listed too: keep them out of the picture.
+    await page.evaluate((names) => { for (const r of document.querySelectorAll('[data-modal="quick-switch"] [role="option"]')) if (!names.some((n) => (r.textContent || '').includes(n)) || /subagent of/.test(r.textContent || '')) r.remove(); }, AGENTS.map((a) => a.name));
     await shot('quick-switcher');
     await page.keyboard.press('Escape');
 
@@ -225,11 +228,18 @@ async function main() {
     await h.sleep(2500);
     await shot('finished-agent');
 
+    // 5b. Main hands three jobs to its ready-made subagents; it picks which ones.
+    await rpc.call('agents.send', { id: ids.headline, text: 'Do these three small jobs at the same time, each with the subagent that fits it best: 1. In index.html, change the button text to "Try it free". 2. Write a short help.html page that explains how to sign up. 3. Find out which parts of index.html a screen reader would struggle with.' });
+    await page.click('#view-btn');
+    await page.click('.view-menu .view-item[data-view="grid"]');
+    await h.waitUntil(() => page.evaluate(`document.querySelectorAll('.view-grid .tile.sub-tile .sub-tile-body li').length >= 5 && document.querySelectorAll('.view-grid .tile.sub-tile').length >= 3`), 'three subagents', 90000);
+    await shot('main-subagents');
+
     // 6-12. The other pictures, in the same run.
     await captureViews({
       click: (sel) => page.click(sel),
       press: (key, mods = {}) => page.keyboard.press([mods.ctrl && 'Control', mods.shift && 'Shift', key].filter(Boolean).join('+')),
-      waitFor: (expr) => page.waitForFunction(expr, null, { timeout: 15000 }),
+      waitFor: (expr) => h.waitUntil(() => page.evaluate(expr), expr, 15000), // waitForFunction needs eval, which the page's CSP blocks
       sleep: h.sleep,
     }, shot, { space: spaces['weather-cli'].id, roleAgent: ids['fix-tests'] });
   } finally {

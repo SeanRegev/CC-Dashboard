@@ -16,8 +16,9 @@ and jump straight to it. Every agent is the real `claude` in a real terminal.
 
 ![CC-Dashboard with three Claude Code agents in the weather-cli project: fix-tests is asking for permission to run npm test, its terminal is open on the right](docs/images/main-window.png)
 
-<sub>Every picture in this README is a real screenshot: real Claude Code sessions (Haiku) working on two small
-demo projects, captured by [`scripts/readme-screenshots.js`](scripts/readme-screenshots.js).</sub>
+<sub>The pictures are screenshots of the real app. Most show real Claude Code sessions (Haiku) working on two small demo
+projects ([`scripts/readme-screenshots.js`](scripts/readme-screenshots.js)). The ones with a `cc-dashboard` project, and
+the CodeBurn card, show made-up demo data ([`scripts/readme-screenshots-m4.js`](scripts/readme-screenshots-m4.js)).</sub>
 
 ---
 
@@ -36,6 +37,10 @@ demo projects, captured by [`scripts/readme-screenshots.js`](scripts/readme-scre
 - **Usage meter and Usage tables (0.4).** Your 5-hour and weekly limits in the top bar, in colours that get warmer as you near them, and cost and tokens per agent, space and day.
 - **Exact context use (0.4).** Each agent shows its context as `98k / 1M (10%)`, with the window size Claude really uses, and which model it runs.
 - **Tasks, worktrees and a review gate (0.5).** Write down work as tasks with a difficulty from ◆1 to ◆5. Each task gets an agent in its own git worktree, a fresh reviewer checks the change, and you press Merge.
+- **Ready-made subagents (0.7).** Main starts with a team: workers for each difficulty, Research, Docs, Tests, Reviewer, Design and Debug, each with its icon and a fitting model. Claude picks who does what. See [Main's subagents](#mains-subagents).
+- **An Advisor for hard decisions (0.7).** Main can ask Opus for a second opinion with a short summary, not the whole chat.
+- **Your Claude subscription and `/rc` (0.7).** Agents use your claude.ai login, so you can [follow them from your phone](#follow-an-agent-from-your-phone).
+- **Tips to spend less (0.7).** Once a day a small card shows [CodeBurn's suggestions](#codeburn-suggestions). Claude can carry one out, and asks before each change.
 - **A cleaner top bar (0.5).** One **View ▾** menu holds all the views, and the usage gauges are easy to read at a glance.
 - **Nothing re-implemented.** It's Claude Code as you know it, with your settings, skills and `CLAUDE.md`. CC-Dashboard only adds its own hooks (to learn each agent's status) when it starts `claude`; your settings files are never edited.
 
@@ -74,6 +79,18 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt` if you want to verify t
 
 The first time Claude Code opens a folder it asks whether you trust it. The agent shows **needs you** until you answer that in its terminal.
 
+In an agent's prompt, `Enter` sends and `Shift+Enter` starts a new line. The New agent dialog closes as soon as you press
+**Start agent**. If the start fails, it comes back with what you typed.
+
+### Follow an agent from your phone
+
+Type `/rc` (or `/remote-control`) in an agent's terminal. Claude Code shows a link: open it on your phone or at claude.ai to
+read along, write to the agent and approve its tools.
+
+This is Claude Code's own Remote Control, and it needs a claude.ai login. CC-Dashboard uses that login by default, also
+when `ANTHROPIC_API_KEY` is set on your computer. If `/rc` is missing, run `claude` in a normal terminal, sign in with
+`/login`, and start a new agent. The switch is **Use my Claude subscription** in [Settings](#settings).
+
 ### The View menu
 
 The top bar has one **View ▾** button in place of a row of view buttons. It shows the view you are in, for example
@@ -100,7 +117,7 @@ Every agent wears a role tab: 👑 **Main**, 🔧 **Worker**, 🔍 **Reviewer**,
 - **Make Main** moves the crown to another agent in the same project.
 - Change the role or rename an agent with `F2` on the focused agent, or from its right-click menu.
 
-![The rename and role dialog for refactor-auth, with the role choices: Main, Worker, Reviewer, Research, Tests, Docs, Debug, Design and Custom](docs/images/roles.png)
+![The rename and role dialog for fix-tests, with the role choices: Main, Worker, Reviewer, Research, Tests, Docs, Debug, Design and Custom](docs/images/roles.png)
 
 ### Project grid
 
@@ -110,7 +127,7 @@ screen, the rest by scrolling. Main comes first, then the agents that need you.
 - Double-click a tile to expand it. **← Back to grid** returns.
 - Only tiles on or next to the screen keep a live terminal, so it stays fast with many agents. The others show the last lines of output.
 
-![The cc-dashboard project as a grid: refactor-auth (Main) asking to run npm install, fix-flaky-tests, api-client and docs-pass, each in its own tile](docs/images/grid.png)
+![The weather-cli project as a grid: explain (Main) finished, fix-tests and units-flag asking to run a command, each in its own tile](docs/images/grid.png)
 
 ### Allow, Always, Deny and the Inbox
 
@@ -122,6 +139,8 @@ opening the terminal.
 - Before the app presses a button it checks that the prompt on screen is still the one you saw. If the prompt
   has changed, nothing is answered and you see the new prompt. If the app cannot read a prompt, it offers **Open**
   instead of guessing.
+- When several subagents ask at once, you get their prompts one after the other, in the order Claude shows them. The card
+  says which subagent is asking and shows the command that is on screen.
 
 The **Inbox** (`Ctrl+Shift+A`) lists every prompt that needs you. Keys: `J` / `K` move, `A` allow, `S` always,
 `D` deny, `Enter` open the agent.
@@ -220,6 +239,8 @@ the chat. That is an instruction to Claude, not a hard limit. These subagents wo
 worktree of their own. They are set when a session starts or resumes, so a change to the difficulty table or the Advisor
 setting applies from the next start.
 
+![Main in the landing-page project handed out three jobs: Worker ◆1 changes a button text, Docs writes a help page and Research looks for screen reader problems, each as its own tile and sidebar card](docs/images/main-subagents.png)
+
 ### Loadout and the Code index
 
 **Library → Code index** lists your spaces, with a Turn on / Turn off button for each one. Turning it on adds **codegraph**, a local
@@ -264,6 +285,8 @@ When the app opens, a small card in the bottom-right corner can offer tips from 
 - **Not now** hides a tip until the next daily run. **Don't show again** hides it for good. The X (or Esc, with focus in the card) is "Not now" for all of them.
 - The card never takes the keyboard from your terminal and waits until no dialog is open.
 - Turn it off in Settings: **Show CodeBurn suggestions when the app opens**. Then CodeBurn is not run at all.
+
+![The CodeBurn card in the corner with three example tips, each with its estimated saving and the buttons Let Claude do it, Not now and Don't show again](docs/images/codeburn.png)
 
 ### Usage
 
@@ -537,6 +560,7 @@ Every push also runs [CI](.github/workflows/ci.yml) on Windows and Linux, and ke
 
 ## Roadmap
 
+- **Done (0.7):** ready-made subagents and an Advisor for Main, the claude.ai login and `/rc`, CodeBurn suggestions, subagents that look like agents everywhere, Shift+Enter.
 - **Done (0.6):** subagents as agents: full cards in the sidebar, grid tiles and board cards, a read-only live view of each subagent's conversation, Ctrl+K lists them, and finished ones fold away with Show finished.
 - **Done (0.5):** tasks with ◆1–◆5 routing, git worktrees per agent with merge and discard, the review gate (a fresh reviewer and your test command), space settings, the Code index in Loadout, the View ▾ menu, coloured usage gauges, and the update notice.
 - **Done (0.4):** exact context use from the status line, the usage meter and Usage tables, subagent cards.
