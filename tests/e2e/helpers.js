@@ -77,6 +77,8 @@ function testEnv({ ccHome, env = {} }) {
     CC_DISABLE_GPU: '1',
     // Never the real ~/.claude: the core lists outside sessions and reads transcripts from this folder.
     CLAUDE_CONFIG_DIR: path.join(ccHome, 'claude-config'),
+    // Never the real `codeburn` (it reads the user's session files): a name that is not on any PATH, so the core's answer is an empty list.
+    CC_CODEBURN: 'cc-test-no-such-codeburn',
     ...env,
   };
   // `env: { NAME: undefined }` removes a variable (the README screenshot scripts use the real Claude login).

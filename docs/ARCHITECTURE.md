@@ -292,6 +292,23 @@ renders the read-only conversation and takes new lines from `ctx.onSubagentOutpu
 **Contract v6 (`packages/shared/protocol.js`, `PROTOCOL_VERSION` 6).** Adds `Subagent.usage`, `Subagent.lastText`, the
 `TranscriptLine` type, the `subagents.transcript` method and the `subagent.output` event. Nothing is removed.
 
+**CodeBurn suggestions (`packages/core/src/codeburn.js`, `renderer/components/codeburn.js`; contract v7, `PROTOCOL_VERSION` 7).**
+Adds `codeburn.suggestions` and `codeburn.dismiss` and the `CodeBurnSuggestion` type; nothing is removed. The version moves
+to 7 so the app can tell a core that has the methods from one that does not: the app skips the call when `hello.protocol`
+is below 7, and treats any error as "nothing to show", so an older core just shows no pop-up. The core finds the command like
+`dashboards.js` (`CC_CODEBURN`, else `codeburn` on PATH) but never falls back to `npx` (that would download a package).
+It runs `codeburn optimize --json -p 30days` in the background (async spawn, 60 s timeout, 8 MB output limit, one run at a
+time, never at core start) at most once every 24 hours, also after a failure; in between it answers from
+`<CC_HOME>/codeburn.json` = `{ version, lastRun, suggestions, snoozed, dismissed }`. Not installed, an error, a timeout or
+bad JSON give an empty list. Findings are validated (ids, short texts, any `fix` shape), sorted by severity then savings, and
+dismissed ids are left out: "Not now" (`forever` false) lasts until the next daily run, "Don't show again" for good. The
+setting `showCodeburnSuggestions` (ui-settings.json, default on) is checked by the app (it does not ask) and by the core
+(it does not run codeburn). In the app, `ready` starts one background `codeburn.suggestions` call (90 s timeout, the core may
+run codeburn first); the card appears once no dialog is open, as a non-modal card that never takes focus. "Let Claude do it"
+goes through `ctx.createAgent` (the same `agents.create` path as the New agent dialog): Sonnet, `mode: default`, a prompt
+that marks the suggestion as data to evaluate. The mock core returns nothing unless a test seeds it, and the test helpers set
+`CC_CODEBURN` to a command that does not exist, so no test runs the real codeburn.
+
 ## Milestones
 
 1. **It runs:** core + window + sidebar + one real Claude you type into; Windows installer from CI.

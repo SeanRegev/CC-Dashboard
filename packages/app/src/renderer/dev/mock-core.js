@@ -32,6 +32,7 @@ const { dashboardMethods } = require('./mock-dashboards.js');
 const { activityMethods } = require('./mock-activity.js');
 const { usageMethods } = require('./mock-usage.js');
 const { taskMethods } = require('./mock-tasks.js');
+const { codeburnMethods } = require('./mock-codeburn.js');
 
 const roleOf = (/** @type {string} */ id) => ({ ...(ROLES.find((r) => r.id === id) || ROLES[1]) });
 /** Seeded roles: the oldest agent of each space is Main. */
@@ -202,7 +203,7 @@ function seed(opts) {
 
 /**
  * Start the mock core.
- * @param {{static?:boolean, empty?:boolean, many?:number, port?:number, home?:string, writeCoreJson?:boolean, tickMs?:number, usage?:'normal'|'high'|'none', version?:string}} [opts]
+ * @param {{static?:boolean, empty?:boolean, many?:number, port?:number, home?:string, writeCoreJson?:boolean, tickMs?:number, usage?:'normal'|'high'|'none', version?:string, codeburn?:any[], codeburnDelay?:number}} [opts]
  *   usage (v4): which account limits to seed (mock-usage.js)
  */
 async function startMockCore(opts = {}) {
@@ -461,6 +462,9 @@ async function startMockCore(opts = {}) {
   // v5: tasks, worktrees, space settings (mock-tasks.js)
   const tasks = taskMethods({ broadcast, fail, ERRORS, state, setStatus });
   Object.assign(methods, tasks.methods);
+  // v7: CodeBurn suggestions (mock-codeburn.js): none unless a test seeds opts.codeburn
+  const codeburn = codeburnMethods({ fail, ERRORS, list: opts.codeburn, delayMs: opts.codeburnDelay });
+  Object.assign(methods, codeburn.methods);
 
   /**
    * Like the real core: a permission prompt must be waiting, and with promptId it must be the one
@@ -578,7 +582,7 @@ async function startMockCore(opts = {}) {
   }
 
   return {
-    port, token, home, inputs, calls, presses, state, activity, usage, tasks,
+    port, token, home, inputs, calls, presses, state, activity, usage, tasks, codeburn: codeburn.codeburn,
     setStatus, output, broadcast,
     /** Close every client socket (simulates a core restart for reconnect tests). */
     dropClients() { for (const ws of sockets) ws.terminate(); },

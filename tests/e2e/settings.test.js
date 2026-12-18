@@ -111,6 +111,19 @@ test('Use my Claude subscription: on by default, saved when turned off and on ag
   await app.waitFor(`!document.querySelector('[data-modal]')`);
 });
 
+test('Show CodeBurn suggestions: on by default, saved when turned off and on again', async () => {
+  await app.press(',', comma);
+  await app.waitFor(`document.querySelector('[data-modal="settings"]')`);
+  assert.equal(await app.evaluate(`document.getElementById('set-codeburn').checked`), true);
+  assert.match(await app.evaluate(`document.querySelector('[data-modal="settings"]').textContent`), /Show CodeBurn suggestions when the app opens/);
+  await app.evaluate(`document.getElementById('set-codeburn').click()`);
+  await until(() => (savedSettings() || {}).showCodeburnSuggestions === false);
+  await app.evaluate(`document.getElementById('set-codeburn').click()`);
+  await until(() => (savedSettings() || {}).showCodeburnSuggestions === true);
+  await app.press('Escape');
+  await app.waitFor(`!document.querySelector('[data-modal]')`);
+});
+
 test('Advisor for Main: Opus by default, the choice is saved', async () => {
   const on = `document.querySelector('[data-name="advisor"] .seg.on').dataset.value`;
   await app.press(',', comma);

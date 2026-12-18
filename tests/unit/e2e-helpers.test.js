@@ -27,6 +27,13 @@ test('testEnv: temp CC_HOME, fake claude, GPU off, never ELECTRON_RUN_AS_NODE', 
   }
 });
 
+test('testEnv never lets a test run the real codeburn (CodeBurn suggestions), unless a test sets CC_CODEBURN itself', () => {
+  const { which } = require('../../packages/core/src/command');
+  const safe = h.testEnv({ ccHome: 'X' }).CC_CODEBURN;
+  assert.ok(safe && !which(safe), 'a command that is not installed anywhere: ' + safe);
+  assert.equal(h.testEnv({ ccHome: 'X', env: { CC_CODEBURN: 'mine' } }).CC_CODEBURN, 'mine');
+});
+
 test('Playwright Electron driver resolves', () => {
   const electron = h.loadElectronDriver();
   assert.equal(typeof electron.launch, 'function');

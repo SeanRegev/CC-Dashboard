@@ -17,7 +17,7 @@
  *   GET  /health                 -> { ok: true, version }
  */
 
-const PROTOCOL_VERSION = 6;
+const PROTOCOL_VERSION = 7;
 
 /** Agent states, in the order the sidebar sorts them. */
 const STATES = Object.freeze(['needs_you', 'working', 'starting', 'idle', 'stopped', 'exited']);
@@ -223,6 +223,17 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * @property {number} outputTokens
  * @property {string} [name]        byAgent only: the agent's name when it was last seen (it may be removed since)
  * @property {string} [spaceId]     byAgent only
+ */
+
+/**
+ * @typedef {Object} CodeBurnSuggestion  (v7) One thing `codeburn optimize` suggests, validated and shortened by the core.
+ * @property {string} id
+ * @property {string} title
+ * @property {string} explanation
+ * @property {'high'|'medium'|'low'} severity
+ * @property {{tokens: number, usd: number}} savings   estimates, 0 when unknown
+ * @property {string} fixLabel      what the fix is for ("Add to your CLAUDE.md:"), may be empty
+ * @property {string} fixText       the fix itself, may be empty
  */
 
 /**
@@ -481,6 +492,10 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  *                                                                     when it is busy and force is not set; not_allowed when the process
  *                                                                     can't be confirmed to be that Claude session. spaceId default: the
  *                                                                     matching space, else a new space for cwd.
+ * codeburn.suggestions  {}                                         → CodeBurnSuggestion[]   (v7) from <CC_HOME>/codeburn.json; runs `codeburn optimize --json`
+ *                                                                     in the background at most once a day (about 10 s, so call with a long timeout);
+ *                                                                     [] when it is not installed, failed, or the setting is off. Dismissed ones are left out
+ * codeburn.dismiss  { id, forever? }                                → true   (v7) forever: never again; else until the next daily run
  *
  * Events (core → app):
  * agent.created    { agent, status }
@@ -517,6 +532,7 @@ const METHODS = Object.freeze([
   'spaces.update', 'worktree.diff', 'worktree.merge', 'worktree.discard',
   'tasks.list', 'tasks.create', 'tasks.update', 'tasks.cancel', 'tasks.retry', 'tasks.merge',
   'subagents.transcript',
+  'codeburn.suggestions', 'codeburn.dismiss',
 ]);
 
 const EVENTS = Object.freeze([

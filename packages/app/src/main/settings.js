@@ -27,6 +27,8 @@ const DEFAULTS = Object.freeze({
   useSubscription: true,
   // The model of Main's cc-advisor subagent, or 'off' (see core/crew.js).
   advisor: 'opus',
+  // Once a day the core asks CodeBurn for optimization suggestions and the app shows them in a pop-up (core/codeburn.js).
+  showCodeburnSuggestions: true,
 });
 
 /**
@@ -34,7 +36,7 @@ const DEFAULTS = Object.freeze({
  * when given, so a bad patch value keeps the value that was set before).
  * @param {any} input
  * @param {Record<string, any>} [base]
- * @returns {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off'}}
+ * @returns {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off', showCodeburnSuggestions:boolean}}
  */
 function validateSettings(input, base = DEFAULTS) {
   const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
@@ -53,7 +55,8 @@ function validateSettings(input, base = DEFAULTS) {
   const sound = typeof src.sound === 'boolean' ? src.sound : fb.sound;
   const useSubscription = typeof src.useSubscription === 'boolean' ? src.useSubscription : fb.useSubscription;
   const advisor = ADVISORS.includes(src.advisor) ? src.advisor : fb.advisor;
-  return { theme, terminalFontSize: size, terminalFontFamily: family, notifications, sound, useSubscription, advisor };
+  const showCodeburnSuggestions = typeof src.showCodeburnSuggestions === 'boolean' ? src.showCodeburnSuggestions : fb.showCodeburnSuggestions;
+  return { theme, terminalFontSize: size, terminalFontFamily: family, notifications, sound, useSubscription, advisor, showCodeburnSuggestions };
 }
 
 /** @param {string} home */

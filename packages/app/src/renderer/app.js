@@ -31,6 +31,7 @@ import { createSubagentView, subagentHeader, subagentFooter, parentInfo } from '
 import { isSubTab, parseSubTabId, subTabId, subTabValid, dotState } from './components/subagent-view-logic.js'; // M6 B
 import { subagentTitle, typeInfo } from './components/activity-logic.js';
 import { createUpdateBanner, initUpdates } from './components/update-banner.js'; // M5 D
+import { createCodeburnPopup } from './components/codeburn.js'; // v7: CodeBurn suggestions
 import { openSettingsDialog, openAgentEditDialog, applySettings, prepareNotification, appMenuButton } from './views/settings.js';
 
 /** @type {{platform:string, getConnection:() => Promise<{port:number, token:string}|null>, notify:(t:string, b:string, id?:string) => Promise<any>, pickFolder:() => Promise<string|null>, onSelectAgent:(fn:(id:string)=>void) => any}} */
@@ -171,7 +172,7 @@ client.on('connection', (/** @type {any} */ st) => {
 });
 client.on('ready', (/** @type {any} */ hello) => {
   S.version = (hello && hello.version) || '';
-  loadAll().catch((e) => toast(`Could not load agents: ${e.message}`, 'error'));
+  loadAll().then(() => codeburnPopup.start(hello), (e) => toast(`Could not load agents: ${e.message}`, 'error')); // v7: the suggestions are asked for once, in the background
 });
 client.onReattach((id, replay) => { const v = S.views.get(id); if (v) v.reattach(replay); });
 client.on('reattach-failed', (/** @type {any} */ d) => closeTab(d.id));
@@ -625,6 +626,7 @@ function renderChrome() {
   S.layout.panes.forEach((id, i) => renderPaneChrome(i, id));
   renderBanner();
   updateBanner.update(); // M5 D
+  codeburnPopup.update(); // v7
   const cur = S.view !== 'terminals' ? viewInstance(S.view) : null;
   if (cur) cur.update();
 }
@@ -683,6 +685,7 @@ const ctx = {
   client,
   rpc: (method, params) => rpc(method, params),
   openAgent: (id) => openAgent(id),
+  createAgent: (params) => createAgent(params),
   newAgent: (spaceId, preset) => { if (spaceId) S.currentSpace = spaceId; newAgent(preset || {}); },
   editAgent: (id) => openAgentEditDialog(ctx, id),
   setView: (name) => setView(name),
@@ -710,6 +713,7 @@ const ctx = {
 // M5 D: core-version banner + update notice state
 const updateBanner = createUpdateBanner(ctx, document.body);
 initUpdates(bridge, scheduleRender);
+const codeburnPopup = createCodeburnPopup(ctx); // v7: CodeBurn suggestions (core/codeburn.js)
 
 // M3 Activity UI: the drawer lives in the app grid, next to the main area.
 const activityDrawer = createActivityDrawer(ctx);
@@ -798,12 +802,21 @@ function newAgent(preset = {}) {
     if (p.mode) params.mode = p.mode;
     if (p.worktree) params.worktree = true;
     if (p.role) params.role = p.role;
-    const agent = await client.call('agents.create', params, { timeout: 60000 }); // slow launches (worktree, shell lookup) must not time out and get retried into a duplicate
-    if (!S.entries.has(agent.id)) {
-      S.entries.set(agent.id, { agent, status: { agentId: agent.id, state: 'starting', counts: { tools: 0, turns: 0, errors: 0, subagents: 0 }, files: [], usage: { total: 0, context: 0, contextPct: 0, model: agent.model || '' }, history: [], updatedAt: Date.now() }, running: true });
-    }
-    openAgent(agent.id);
+    await createAgent(params);
   });
+}
+
+/**
+ * agents.create, then show the new agent (tab + pane). The New agent dialog and the CodeBurn pop-up both start agents here.
+ * @param {any} params agents.create params @returns {Promise<any>} the Agent
+ */
+async function createAgent(params) {
+  const agent = await client.call('agents.create', params, { timeout: 60000 }); // slow launches (worktree, shell lookup) must not time out and get retried into a duplicate
+  if (!S.entries.has(agent.id)) {
+    S.entries.set(agent.id, { agent, status: { agentId: agent.id, state: 'starting', counts: { tools: 0, turns: 0, errors: 0, subagents: 0 }, files: [], usage: { total: 0, context: 0, contextPct: 0, model: agent.model || '' }, history: [], updatedAt: Date.now() }, running: true });
+  }
+  openAgent(agent.id);
+  return agent;
 }
 
 async function addSpace() {

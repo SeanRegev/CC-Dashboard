@@ -14,8 +14,9 @@ const RENDERER = path.join(__dirname, '..', '..', 'packages', 'app', 'src', 'ren
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cc-settings-'));
 
 test('defaults: dark, 13px, the terminal font, all notifications, sound on, agents use the claude.ai login, Opus advisor', () => {
-  assert.deepEqual(validateSettings({}), { theme: 'dark', terminalFontSize: 13, terminalFontFamily: DEFAULT_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus' });
+  assert.deepEqual(validateSettings({}), { theme: 'dark', terminalFontSize: 13, terminalFontFamily: DEFAULT_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus', showCodeburnSuggestions: true });
   assert.equal(DEFAULTS.useSubscription, true);
+  assert.equal(DEFAULTS.showCodeburnSuggestions, true);
   assert.deepEqual(validateSettings(null), { ...DEFAULTS });
   assert.deepEqual(validateSettings('x'), { ...DEFAULTS });
   assert.deepEqual(validateSettings([1]), { ...DEFAULTS });
@@ -27,8 +28,8 @@ test('the default font is the one terminal.js uses', async () => {
 });
 
 test('valid values are kept, unknown keys are dropped', () => {
-  const s = validateSettings({ theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet', evil: 1, __proto__: { x: 1 } });
-  assert.deepEqual(s, { theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet' });
+  const s = validateSettings({ theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet', showCodeburnSuggestions: false, evil: 1, __proto__: { x: 1 } });
+  assert.deepEqual(s, { theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet', showCodeburnSuggestions: false });
 });
 
 test('wrong types and unknown enum values fall back to the default', () => {
@@ -60,6 +61,13 @@ test('useSubscription: a boolean, on by default; a bad value keeps the previous 
   const off = validateSettings({ useSubscription: false });
   assert.equal(validateSettings({ useSubscription: 0 }, off).useSubscription, false);
   assert.equal(validateSettings({ useSubscription: 0 }).useSubscription, true);
+});
+
+test('showCodeburnSuggestions: a boolean, on by default; a bad value keeps the previous one', () => {
+  assert.equal(validateSettings({ showCodeburnSuggestions: false }).showCodeburnSuggestions, false);
+  assert.equal(validateSettings({ showCodeburnSuggestions: 0 }).showCodeburnSuggestions, true);
+  assert.equal(validateSettings({ showCodeburnSuggestions: 'no' }, validateSettings({ showCodeburnSuggestions: false })).showCodeburnSuggestions, false);
+  assert.equal(validateSettings({ sound: false }, validateSettings({ showCodeburnSuggestions: false })).showCodeburnSuggestions, false);
 });
 
 test('advisor: opus, sonnet or off; opus by default; a bad value keeps the previous one', () => {

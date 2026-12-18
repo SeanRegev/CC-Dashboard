@@ -87,6 +87,9 @@ const HANDLERS = {
   'tasks.merge': (core, p) => core.tasks.merge(p),
   // v6 (M6): a subagent's conversation; outside sessions ("ext:") come from external.js, own agents from activity.js
   'subagents.transcript': (core, p) => (isExternalId(p.agentId) ? core.external.subagentTranscript(p) : core.activity.subagentTranscript(needAgent(core, p))),
+  // v7: CodeBurn's optimization suggestions
+  'codeburn.suggestions': (core) => core.codeburn.suggestions(),
+  'codeburn.dismiss': (core, p) => core.codeburn.dismiss(p),
 };
 
 /** @param {any} id */

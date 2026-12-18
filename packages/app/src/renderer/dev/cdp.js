@@ -44,7 +44,8 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 async function launchApp(o = {}) {
   const electron = /** @type {string} */ (/** @type {unknown} */ (require('electron')));
   const port = await freePort();
-  const env = { ...process.env, CC_DISABLE_GPU: '1', ...(o.env || {}) };
+  // CC_CODEBURN: never the real `codeburn` (a core the app starts would run it for the suggestions pop-up).
+  const env = { ...process.env, CC_DISABLE_GPU: '1', CC_CODEBURN: 'cc-dev-no-such-codeburn', ...(o.env || {}) };
   if (o.size) env.CC_WINDOW_SIZE = o.size;
   delete env.ELECTRON_RUN_AS_NODE;
   const args = ['--no-sandbox', `--remote-debugging-port=${port}`, ...(o.args || []), APP_DIR];

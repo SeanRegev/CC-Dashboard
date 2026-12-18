@@ -30,6 +30,7 @@ const { Tasks } = require('./orchestrate/tasks');
 const { Review } = require('./orchestrate/review');
 const { Loadout } = require('./loadout');
 const { Dashboards } = require('./dashboards');
+const { CodeBurn } = require('./codeburn');
 const { parsePrompt } = require('./prompt');
 
 /**
@@ -160,6 +161,7 @@ class Core extends EventEmitter {
     this.restartPending = new Set();
     this.library = new Library(this);
     this.dashboards = new Dashboards(this);
+    this.codeburn = new CodeBurn({ home: this.home, env: this.env, uiSettings: () => this.uiSettings() }); // v7
     this.activity = new Activity(this);
     this.external = new External(this);
     this.statusline = new StatusLine(this); // v4: status-line relay -> usage (track A)

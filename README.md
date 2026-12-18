@@ -256,6 +256,15 @@ It is off by default. The trial behind it is in [docs/INDEXER.md](docs/INDEXER.m
 
 ![The Dashboards view with CodeBurn, plugin dashboards and your own, each with an Open button](docs/images/dashboards.png)
 
+### CodeBurn suggestions
+
+When the app opens, a small card in the bottom-right corner can offer tips from [CodeBurn](https://www.npmjs.com/package/codeburn) (it must be installed: `npm i -g codeburn`). Once a day the core runs `codeburn optimize --json`: it reads your local session files, changes nothing and uses no tokens. The card shows the top 3 tips (an "N more" button shows the rest) with an estimate of what each could save.
+
+- **Let Claude do it** starts a Sonnet agent in the current space that first checks the tip makes sense, shows you the exact change and the files it touches, and asks before every change. It never runs `codeburn optimize --apply`.
+- **Not now** hides a tip until the next daily run. **Don't show again** hides it for good. The X (or Esc, with focus in the card) is "Not now" for everything shown.
+- The card never takes the keyboard from your terminal and waits until no dialog is open.
+- Turn it off in Settings: **Show CodeBurn suggestions when the app opens**. Then CodeBurn is not run at all.
+
 ### Usage
 
 The top bar shows your account's limits, as Claude Code reports them, as two small gauges: `5h ▰▰▰▱▱ 62% · 16:20`
@@ -364,6 +373,7 @@ Press `Ctrl+,` (or use the ⋯ menu) for Settings. Changes apply at once.
 - **Appearance:** Dark, Light or System, and the terminal font and size.
 - **Notifications:** all of them, only when an agent needs you, or off. Turn the sound on or off too.
 - **Use my Claude subscription** (on by default): agents use your claude.ai login instead of `ANTHROPIC_API_KEY`, so they bill your subscription and `/rc` works. It applies to agents started from now on. Turn it off to keep using the API key. It has no effect when you are not logged in to claude.ai, or when a gateway (`ANTHROPIC_BASE_URL`, Bedrock or Vertex) is set.
+- **Show CodeBurn suggestions when the app opens** (on by default): see [CodeBurn suggestions](#codeburn-suggestions).
 - **Advisor for Main:** the model of Main's 🧠 Advisor subagent: Opus (the default), Sonnet, or Off. It applies to sessions started from now on.
 - **Updates:** the daily update check (on or off) and **Check for updates** (see [Updates](#updates)).
 - **Quit and stop all agents** ends the background service and every agent. Closing the window does not.

@@ -12,11 +12,11 @@ import { roleOf, isMain } from '../roles.js';
 import { updateInfo } from '../components/update-banner.js';
 
 /**
- * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off'}} UiSettings
+ * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off', showCodeburnSuggestions:boolean}} UiSettings
  */
 
 /** @type {UiSettings} */
-const DEFAULTS = { theme: 'dark', terminalFontSize: 13, terminalFontFamily: TERMINAL_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus' };
+const DEFAULTS = { theme: 'dark', terminalFontSize: 13, terminalFontFamily: TERMINAL_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus', showCodeburnSuggestions: true };
 /** @type {UiSettings} */
 let current = { ...DEFAULTS };
 let subscribed = false;
@@ -271,6 +271,9 @@ export function openSettingsDialog(ctx) {
   const subscription = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'set-subscription', checked: s0.useSubscription }));
   subscription.addEventListener('change', () => { change({ useSubscription: subscription.checked }); });
 
+  const codeburn = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'set-codeburn', checked: s0.showCodeburnSuggestions }));
+  codeburn.addEventListener('change', () => { change({ showCodeburnSuggestions: codeburn.checked }); });
+
   const conn = st.conn === 'open' ? 'connected' : st.conn === 'connecting' ? 'connecting…' : 'not connected';
   const running = [...(/** @type {Map<string, any>} */ (st.entries)).values()].filter((e) => e.running).length;
   const quitBtn = h('button', { type: 'button', class: 'btn danger-outline', id: 'set-quit-all', onclick: () => { confirmQuitAll(ctx); } }, 'Quit and stop all agents');
@@ -293,6 +296,9 @@ export function openSettingsDialog(ctx) {
         h('div', { class: 'hint' }, 'Agents use your claude.ai login instead of ANTHROPIC_API_KEY. Needed for /rc. Applies to agents started from now on.')),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Advisor for Main'), advisor,
         h('div', { class: 'hint' }, 'A second opinion for hard decisions. Main sends it a short summary, not the whole chat. Applies to sessions started from now on.')),
+      h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'CodeBurn'),
+        h('label', { class: 'check' }, codeburn, h('span', null, 'Show CodeBurn suggestions when the app opens')),
+        h('div', { class: 'hint' }, 'Once a day CodeBurn reads your local session files (no tokens used) and the app offers its optimization tips. Nothing changes unless you press "Let Claude do it". Needs CodeBurn installed.')),
       updatesSection(ctx),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'About'),
         h('div', { class: 'about', id: 'set-about' },

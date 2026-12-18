@@ -11,6 +11,7 @@ const REPO = path.resolve(__dirname, '..', '..');
 const CORE = path.join(REPO, 'packages', 'core', 'src', 'index.js');
 const FAKE = path.join(REPO, 'tests', 'fake-claude.js');
 const FIXTURES = path.join(__dirname, 'fixtures');
+const NO_CODEBURN = 'cc-test-no-such-codeburn';
 
 /** CC_CLAUDE value that runs a script with this Node. Paths are quoted (spaces on Windows). */
 function claudeCmd(script = FAKE) {
@@ -61,6 +62,8 @@ async function startCore(opts = {}) {
     CC_TICK_MS: '50',
     // Never the real ~/.claude: outside-session discovery and transcript lookups read this folder.
     CLAUDE_CONFIG_DIR: path.join(home, 'claude-config'),
+    // Never the real `codeburn` (it reads the user's session files): a name that is not on any PATH, so the core's answer is an empty list.
+    CC_CODEBURN: NO_CODEBURN,
     ...(opts.env || {}),
   };
   delete env.CLAUDECODE;
