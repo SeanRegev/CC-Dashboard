@@ -436,6 +436,7 @@ class Tasks {
       const r = result && typeof result === 'object' ? result : {};
       /** @type {any} */
       const review = { verdict: r.verdict === 'pass' ? 'pass' : 'fail', notes: typeof r.notes === 'string' ? r.notes : '' };
+      if (r.human === true) review.human = true;
       if (r.tests && typeof r.tests === 'object') review.tests = r.tests;
       if (review.verdict === 'pass') this.setState(task, 'ready', { review, reviewerId: undefined, error: undefined });
       else this.setState(task, 'failed', { review, reviewerId: undefined, error: 'the review failed' });

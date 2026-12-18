@@ -60,6 +60,7 @@
 .tr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .verdict { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 650; }
 .verdict.pass { background: rgba(var(--working-rgb), .18); color: var(--pass-text, var(--working)); }
+.verdict.human { background: var(--tint-2); color: var(--needs-text); }
 .verdict.fail { background: rgba(var(--danger-rgb), .18); color: var(--danger-text); }
 .tr-notes { white-space: pre-wrap; font-size: 13px; }
 .tr-summary { font-size: 13px; color: var(--muted); }

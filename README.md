@@ -154,7 +154,8 @@ The columns are **Queued**, **Running**, **Review**, **Ready** and **Done**. Fai
 When a task is done, the **review gate** runs before anything changes your branch:
 
 1. A fresh **Reviewer** agent reads the task and the diff in read-only plan mode. It ends with `VERDICT: PASS` or
-   `VERDICT: FAIL` and its notes. ◆1 has no reviewer: only the tests run.
+   `VERDICT: FAIL` and its notes. ◆1 has no reviewer: only the tests run. ◆5 has
+   no AI reviewer either: when its tests pass (or there are none) it says **needs your review**, and you read the changes.
 2. The space's **test command** (for example `npm test`) runs in the agent's worktree. With no test command, the gate
    is review only, and the panel says so.
 
@@ -194,10 +195,10 @@ The default table:
 | ◆ | Meaning | Model | Effort | Own worktree | Reviewer |
 |---|---|---|---|---|---|
 | ◆1 | trivial: a typo, a rename, one small edit | Haiku | low | no | none (tests only) |
-| ◆2 | small: one file, a clear change | Haiku | medium | yes | Haiku |
-| ◆3 | normal: a few files, some judgement | Sonnet | medium | yes | Sonnet |
-| ◆4 | hard: cross-cutting, design decisions | Opus | high | yes | Sonnet |
-| ◆5 | hardest: architecture, tricky bugs | Opus | max | yes | Opus |
+| ◆2 | small: one file, a clear change | Haiku | medium | yes | Haiku, only without a test command |
+| ◆3 | normal: a few files, some judgement | Sonnet | medium | yes | Haiku |
+| ◆4 | hard: cross-cutting, design decisions | Opus | medium | yes | Sonnet |
+| ◆5 | hardest: architecture, tricky bugs | Opus | high | yes | you |
 
 An existing idle agent may take a task only if its model is at least the row's model (Haiku, then Sonnet, then Opus;
 an agent on Default counts as Sonnet). A stronger idle agent takes an easier task only when no new agent can start.

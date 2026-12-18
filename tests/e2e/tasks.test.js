@@ -53,7 +53,7 @@ test('cards show ◆, agent, branch, files and the waiting reason', async () => 
 test('New task: the ◆ picker shows each level\'s model, the task lands in Queued', async () => {
   await app.click('#tasks-new');
   await app.waitFor(`document.querySelector('[data-modal="task"]')`);
-  assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('.dp')].map((b) => b.textContent)`), ['◆1Haiku · low', '◆2Haiku · medium', '◆3Sonnet · medium', '◆4Opus · high', '◆5Opus · max']);
+  assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('.dp')].map((b) => b.textContent)`), ['◆1Haiku · low', '◆2Haiku · medium', '◆3Sonnet · medium', '◆4Opus · medium', '◆5Opus · high']);
   assert.equal(await app.evaluate(`document.querySelector('.diff-picker').dataset.value`), '3');
   await app.evaluate(`document.querySelector('#nt-title').focus()`);
   await app.insertText('Write the changelog');

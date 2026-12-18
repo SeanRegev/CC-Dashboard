@@ -64,14 +64,15 @@ const TASK_STATES = Object.freeze(['queued', 'running', 'review', 'ready', 'merg
 /**
  * (v5) Task difficulty ◆1..◆5 → who works on it. Index 0 is ◆1. A space can override it (Space.settings.difficulty).
  * model: an agent model alias; an existing idle agent may take the task only if its model is at least this one
- * (MODEL_RANK). reviewer: '' = no reviewer agent, the test command only.
+ * (MODEL_RANK). reviewer: '' = no reviewer agent, the test command only; 'auto' = Haiku when
+ * the space has no test command, else the test command only; 'human' = no reviewer agent, the user reviews (Task.review.human).
  */
 const DEFAULT_DIFFICULTY = Object.freeze([
   Object.freeze({ model: 'haiku', effort: 'low', worktree: false, reviewer: '' }),
-  Object.freeze({ model: 'haiku', effort: 'medium', worktree: true, reviewer: 'haiku' }),
-  Object.freeze({ model: 'sonnet', effort: 'medium', worktree: true, reviewer: 'sonnet' }),
-  Object.freeze({ model: 'opus', effort: 'high', worktree: true, reviewer: 'sonnet' }),
-  Object.freeze({ model: 'opus', effort: 'max', worktree: true, reviewer: 'opus' }),
+  Object.freeze({ model: 'haiku', effort: 'medium', worktree: true, reviewer: 'auto' }),
+  Object.freeze({ model: 'sonnet', effort: 'medium', worktree: true, reviewer: 'haiku' }),
+  Object.freeze({ model: 'opus', effort: 'medium', worktree: true, reviewer: 'sonnet' }),
+  Object.freeze({ model: 'opus', effort: 'high', worktree: true, reviewer: 'human' }),
 ]);
 /** (v5) Model strength for routing; an agent on '' (Claude's default) counts as sonnet. Full ids rank by the family name in them. */
 const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
@@ -98,7 +99,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * @property {string} model         haiku | sonnet | opus (or a full id)
  * @property {string} effort        low | medium | high | xhigh | max
  * @property {boolean} worktree     a new agent for this difficulty gets its own worktree
- * @property {string} reviewer      model of the review agent; '' = no reviewer (tests only)
+ * @property {string} reviewer      model of the review agent; '' = no reviewer (tests only), 'auto' or 'human' (DEFAULT_DIFFICULTY)
  */
 
 /**
@@ -236,7 +237,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * @property {string} [reviewerId]  the review agent while it reviews
  * @property {string} [waitingFor]  why a queued task has not started: "the space's agent limit (3)", "the usage limit (5h 92%)"
  * @property {string} [summary]     the agent's DONE: line
- * @property {{verdict: 'pass'|'fail', notes: string, tests?: {command: string, code: number, tail: string}}} [review]
+ * @property {{verdict: 'pass'|'fail', notes: string, human?: boolean, tests?: {command: string, code: number, tail: string}}} [review]
  * @property {string} [error]       why it failed (agent exited, merge conflict, ...)
  * @property {number} attempts      1 + retries
  * @property {number} createdAt

@@ -97,3 +97,18 @@ test('reviewPanelStale: state, attempt or review changes make the panel stale; a
   assert.equal(r.reviewPanelStale(t, { ...t, attempts: 2 }), true);
   assert.equal(r.reviewPanelStale(t, { ...t, review: { verdict: 'fail', notes: 'no' } }), true);
 });
+
+test('a task left to the user to review does not read as reviewed', async () => {
+  const r = await load();
+  const human = { verdict: 'pass', notes: '', human: true };
+  assert.equal(r.taskStateText({ state: 'ready', review: human }), 'needs your review');
+  assert.equal(r.taskStateText({ state: 'ready', review: { verdict: 'pass' } }), 'ready to merge');
+  assert.equal(r.verdictText(human), 'Needs your review');
+  assert.equal(r.verdictText({ verdict: 'pass' }), 'Review: pass');
+  assert.equal(r.verdictText({ verdict: 'fail' }), 'Review: fail');
+});
+
+test('the default table: ◆5 is reviewed by the user', () => {
+  assert.deepEqual(DEFAULT_DIFFICULTY.map((/** @type {any} */ d) => [d.model, d.effort, d.reviewer]),
+    [['haiku', 'low', ''], ['haiku', 'medium', 'auto'], ['sonnet', 'medium', 'haiku'], ['opus', 'medium', 'sonnet'], ['opus', 'high', 'human']]);
+});

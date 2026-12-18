@@ -7,7 +7,7 @@ import { h, icon } from '../dom.js';
 import { openModal } from '../dialogs.js';
 import { renderDiff } from './diff.js';
 import { diamond } from './task-badges.js';
-import { lastLines, taskStateText, mergeErrorText, reviewPanelStale, hasReviewPanel } from './task-logic.js';
+import { lastLines, taskStateText, verdictText, mergeErrorText, reviewPanelStale, hasReviewPanel } from './task-logic.js';
 
 export { mergeErrorText };
 
@@ -17,7 +17,7 @@ function verdictBlock(review, error) {
   const pass = review.verdict === 'pass';
   const t = review.tests;
   return h('div', { class: 'tr-block' },
-    h('div', { class: 'tr-row' }, h('span', { class: `verdict ${pass ? 'pass' : 'fail'}`, dataset: { verdict: review.verdict } }, pass ? 'Review: pass' : 'Review: fail')),
+    h('div', { class: 'tr-row' }, h('span', { class: `verdict ${review.human ? 'human' : pass ? 'pass' : 'fail'}`, dataset: { verdict: review.human ? 'human' : review.verdict } }, verdictText(review))),
     review.notes ? h('div', { class: 'tr-notes', dataset: { part: 'notes' } }, review.notes) : null,
     t ? h('div', { class: 'tr-tests', dataset: { part: 'tests' } },
       h('div', { class: 'tr-row' }, h('span', { class: `verdict ${t.code === 0 ? 'pass' : 'fail'}` }, t.code === 0 ? 'Tests passed' : `Tests failed (exit ${t.code})`), h('code', { class: 'tr-cmd' }, t.command)),

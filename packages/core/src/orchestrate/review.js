@@ -4,7 +4,8 @@
  * The review gate (contract v5). Owner: track C (M5). See docs/M5.md "C. Review gate".
  *
  * review(task, done): the task's agent is done. No worktree or no changes → pass ("no changes"). Else, in parallel:
- *   1. unless the difficulty row's reviewer is '' (◆1: tests only), a fresh Reviewer agent (role reviewer, the row's
+ *   1. unless the difficulty row's reviewer is '' (tests only), 'human' (the user reviews: result.human) or 'auto' with a
+ *      test command, a fresh Reviewer agent (role reviewer, the row's
  *      reviewer model, --permission-mode plan) in the task agent's worktree, given the task, the diff stat and the
  *      (capped) patch, and asked to end with "VERDICT: PASS" or "VERDICT: FAIL" plus notes. Its verdict comes from its
  *      Stop hook (last_assistant_message, else the transcript tail). No verdict within the timeout, or it exits → fail.
@@ -120,6 +121,7 @@ function killTree(proc) {
  * @property {number} attempt
  * @property {(r: any) => void} done
  * @property {string} model        the reviewer's model ('' = none)
+ * @property {boolean} human       the user reviews it
  * @property {string} reviewerId
  * @property {boolean} removing    the reviewer is gone or going (its exit is no failure)
  * @property {{verdict: 'pass'|'fail', notes: string}|null|undefined} verdict  undefined = waiting, null = no reviewer
@@ -168,7 +170,7 @@ class Review {
     this.dropStaleReviewer(task);
     /** @type {Gate} */
     const g = {
-      task, attempt: task.attempts, done, model: '', reviewerId: '', removing: false,
+      task, attempt: task.attempts, done, model: '', human: false, reviewerId: '', removing: false,
       verdict: undefined, tests: undefined, proc: null, timers: [], over: false,
     };
     this.gates.set(task.id, g);
@@ -205,7 +207,8 @@ class Review {
     const space = this.core.spaces.get(task.spaceId);
     const row = router.difficultyRow(space, task.difficulty);
     const command = space && space.settings && typeof space.settings.testCommand === 'string' ? space.settings.testCommand.trim() : '';
-    g.model = row.reviewer;
+    g.human = row.reviewer === 'human';
+    g.model = g.human ? '' : row.reviewer === 'auto' ? (command ? '' : 'haiku') : row.reviewer;
     if (!g.model) g.verdict = null;
     if (!command) g.tests = null;
     if (g.model) this.startReviewer(g, agent, d);
@@ -379,9 +382,12 @@ class Review {
       const last = !ok && g.tests.tail ? `\n${g.tests.tail.split('\n').slice(-10).join('\n')}` : '';
       notes.push(`Tests (${g.tests.command}): ${what}.${last}`);
     }
+    const human = g.human && pass;
+    if (human) notes.push('No AI has reviewed this. Read the changes before you merge.');
     /** @type {any} */
     const result = { verdict: pass ? 'pass' : 'fail', notes: notes.join('\n\n') || (pass ? 'passed' : 'failed') };
     if (tests) result.tests = tests;
+    if (human) result.human = true;
     this.finish(g, result);
   }
 

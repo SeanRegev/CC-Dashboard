@@ -98,7 +98,7 @@ test('create validates; a task starts a Worker on the row model with the prompt;
   assert.equal(core.created.length, 1);
   const c = core.created[0];
   assert.equal(c.model, 'opus');
-  assert.equal(c.effort, 'high');
+  assert.equal(c.effort, 'medium');
   assert.equal(c.worktree, true);
   assert.deepEqual(c.role, { id: 'worker' });
   assert.match(c.prompt, /^Task: Fix the login\n\nUse OAuth\.\n\nWhen you are done, reply with a line starting DONE:/);
@@ -127,6 +127,16 @@ test('create validates; a task starts a Worker on the row model with the prompt;
   // A late second answer of the gate changes nothing.
   core.reviews[0].done({ verdict: 'fail', notes: 'late' });
   assert.equal(tasks.list({})[0].state, 'ready');
+});
+
+test('a review left to the user: ready, and the task says so', async (t) => {
+  const { core, tasks } = setup(t, (c) => c.spaces.get('s').settings = { difficulty: rowsNoWorktree });
+  tasks.create({ spaceId: 's', title: 'A' });
+  await settle();
+  core.turn('w1', 'DONE: a');
+  core.reviews[0].done({ verdict: 'pass', notes: 'n', human: true });
+  assert.equal(tasks.list({})[0].state, 'ready');
+  assert.deepEqual(tasks.list({})[0].review, { verdict: 'pass', notes: 'n', human: true });
 });
 
 test('a user prompt clears an earlier DONE line', async (t) => {

@@ -243,3 +243,31 @@ test('review: the test command does not inherit ELECTRON_RUN_AS_NODE from an ins
   assert.equal(ready.review.tests.command, cmd);
   assert.equal(ready.review.tests.tail, 'undefined');
 });
+
+/** ROWS with another reviewer at ◆2. @param {string} reviewer */
+const rowsWith = (reviewer) => ROWS.map((r, i) => (i === 1 ? { ...r, reviewer } : r));
+
+test('review: reviewer "auto" is Haiku without a test command, and nobody with one', async (t) => {
+  const { core, space, created } = await setup(t, { settings: { difficulty: rowsWith('auto') } });
+  const a = await core.client.call('tasks.create', { spaceId: space.id, title: 'No tests', body: 'write:n.txt', difficulty: 2 });
+  assert.match((await waitTask(core, a.id, (x) => x.state === 'ready', 'ready')).review.notes, /^Reviewer \(haiku\): PASS/);
+  assert.equal(reviewers(created).length, 1);
+  await core.client.call('spaces.update', { id: space.id, settings: { testCommand: 'node check.js' } });
+  const b = await core.client.call('tasks.create', { spaceId: space.id, title: 'Tests', body: 'write:fixed.txt', difficulty: 2 });
+  assert.equal((await waitTask(core, b.id, (x) => x.state === 'ready', 'ready')).review.notes, 'Tests (node check.js): passed.');
+  assert.equal(reviewers(created).length, 1);
+});
+
+test('review: reviewer "human" starts no agent; the task is ready for the user to review, unless the tests fail', async (t) => {
+  const { core, space, created } = await setup(t, { settings: { difficulty: rowsWith('human') } });
+  const a = await core.client.call('tasks.create', { spaceId: space.id, title: 'Mine', body: 'write:n.txt', difficulty: 2 });
+  const ready = await waitTask(core, a.id, (x) => x.state === 'ready', 'ready');
+  assert.equal(ready.review.human, true);
+  assert.match(ready.review.notes, /No AI has reviewed this/);
+  await core.client.call('spaces.update', { id: space.id, settings: { testCommand: 'node check.js' } });
+  const b = await core.client.call('tasks.create', { spaceId: space.id, title: 'Broken', body: 'write:n.txt', difficulty: 2 });
+  const failed = await waitTask(core, b.id, (x) => x.state === 'failed', 'failed');
+  assert.equal(failed.review.tests.code, 2);
+  assert.equal(failed.review.human, undefined);
+  assert.deepEqual(reviewers(created), []);
+});

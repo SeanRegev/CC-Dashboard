@@ -183,7 +183,8 @@ tasks in review run the gate again. Events: `task.changed`.
 **Review gate (`orchestrate/review.js`).** On done: no worktree, or no changes, passes ("no changes"). Otherwise two
 checks run in parallel:
 
-1. Unless the row's reviewer is empty (◆1), a fresh Reviewer agent starts in the task's worktree on the row's reviewer
+1. Unless the row's reviewer is empty (◆1), `human` (◆5: the user reviews, `Task.review.human`) or `auto` with a test
+   command (◆2), a fresh Reviewer agent starts in the task's worktree on the row's reviewer
    model, with `--permission-mode plan`. It gets the task, the diff stat and the patch (capped at 12 KB, because the
    prompt travels on Claude's command line). It must end with `VERDICT: PASS` or `VERDICT: FAIL` and notes. The verdict
    comes from its Stop hook. No verdict within 10 minutes, or an exit, is a fail. The reviewer is removed after it answers.

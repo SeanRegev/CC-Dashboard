@@ -21,7 +21,7 @@ export function openSpaceSettings(ctx, spaceId) {
     const model = select(MODELS, r.model, Object.fromEntries(MODELS.map((m) => [m, modelLabel(m)])));
     const effort = select(EFFORTS, r.effort);
     const wt = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', checked: !!r.worktree, 'aria-label': `◆${i + 1} own worktree` }));
-    const rev = select(['', ...MODELS], r.reviewer, { '': 'tests only', ...Object.fromEntries(MODELS.map((m) => [m, modelLabel(m)])) });
+    const rev = select(['', 'auto', ...MODELS, 'human'], r.reviewer, { '': 'tests only', auto: 'Haiku if no tests', human: 'You', ...Object.fromEntries(MODELS.map((m) => [m, modelLabel(m)])) });
     model.setAttribute('aria-label', `◆${i + 1} model`); effort.setAttribute('aria-label', `◆${i + 1} effort`); rev.setAttribute('aria-label', `◆${i + 1} reviewer`);
     const tr = h('tr', { dataset: { level: String(i + 1) } },
       h('th', { scope: 'row', title: DIFFICULTY_HINTS[i] }, `◆${i + 1}`), h('td', null, model), h('td', null, effort), h('td', { class: 'center' }, wt), h('td', null, rev));

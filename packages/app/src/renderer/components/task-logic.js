@@ -7,10 +7,10 @@
 /** Copy of protocol.js DEFAULT_DIFFICULTY (index 0 is ◆1); the unit test keeps them equal. */
 export const DEFAULT_DIFFICULTY = Object.freeze([
   Object.freeze({ model: 'haiku', effort: 'low', worktree: false, reviewer: '' }),
-  Object.freeze({ model: 'haiku', effort: 'medium', worktree: true, reviewer: 'haiku' }),
-  Object.freeze({ model: 'sonnet', effort: 'medium', worktree: true, reviewer: 'sonnet' }),
-  Object.freeze({ model: 'opus', effort: 'high', worktree: true, reviewer: 'sonnet' }),
-  Object.freeze({ model: 'opus', effort: 'max', worktree: true, reviewer: 'opus' }),
+  Object.freeze({ model: 'haiku', effort: 'medium', worktree: true, reviewer: 'auto' }),
+  Object.freeze({ model: 'sonnet', effort: 'medium', worktree: true, reviewer: 'haiku' }),
+  Object.freeze({ model: 'opus', effort: 'medium', worktree: true, reviewer: 'sonnet' }),
+  Object.freeze({ model: 'opus', effort: 'high', worktree: true, reviewer: 'human' }),
 ]);
 
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -65,12 +65,18 @@ export function taskStateText(t) {
     case 'queued': return t.waitingFor ? `waiting for ${t.waitingFor}` : 'queued';
     case 'running': return 'working';
     case 'review': return t.reviewerId ? 'being reviewed' : 'in review';
-    case 'ready': return 'ready to merge';
+    case 'ready': return t.review && t.review.human ? 'needs your review' : 'ready to merge';
     case 'failed': return t.error ? `failed: ${t.error}` : 'failed review';
     case 'merged': return 'merged';
     case 'cancelled': return 'cancelled';
     default: return t.state;
   }
+}
+
+/** The verdict badge of a review. @param {any} review */
+export function verdictText(review) {
+  if (review.human) return 'Needs your review';
+  return review.verdict === 'pass' ? 'Review: pass' : 'Review: fail';
 }
 
 /** Can the task still be edited / cancelled / reviewed? @param {any} t */
