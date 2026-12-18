@@ -46,7 +46,7 @@ const HOOK_EVENTS = Object.freeze([
 ]);
 
 /**
- * Subagent types Claude Code ships, with the emoji the app shows next to a subagent's title (v3).
+ * Subagent types Claude Code ships and the ones we add to Main (cc-*), with the emoji the app shows next to a subagent's title (v3).
  * Any other type (a plugin's or the user's own agent) shows SUBAGENT_DEFAULT_EMOJI.
  */
 const SUBAGENT_TYPES = Object.freeze([
@@ -55,6 +55,19 @@ const SUBAGENT_TYPES = Object.freeze([
   Object.freeze({ id: 'Plan', label: 'Plan', emoji: '📐' }),
   Object.freeze({ id: 'statusline-setup', label: 'Status line', emoji: '⚙️' }),
   Object.freeze({ id: 'claude-code-guide', label: 'Guide', emoji: '📖' }),
+  // The subagents CC-Dashboard gives every Main session (packages/core/src/crew.js).
+  Object.freeze({ id: 'cc-worker-1', label: 'Worker ◆1', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-worker-2', label: 'Worker ◆2', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-worker-3', label: 'Worker ◆3', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-worker-4', label: 'Worker ◆4', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-worker-5', label: 'Worker ◆5', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-research', label: 'Research', emoji: '🔭' }),
+  Object.freeze({ id: 'cc-docs', label: 'Docs', emoji: '📝' }),
+  Object.freeze({ id: 'cc-tests', label: 'Tests', emoji: '🧪' }),
+  Object.freeze({ id: 'cc-reviewer', label: 'Reviewer', emoji: '🔍' }),
+  Object.freeze({ id: 'cc-design', label: 'Design', emoji: '🎨' }),
+  Object.freeze({ id: 'cc-debug', label: 'Debug', emoji: '🐛' }),
+  Object.freeze({ id: 'cc-advisor', label: 'Advisor', emoji: '🧠' }),
 ]);
 const SUBAGENT_DEFAULT_EMOJI = '🤖';
 

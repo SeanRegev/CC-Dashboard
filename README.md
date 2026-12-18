@@ -203,6 +203,23 @@ The default table:
 An existing idle agent may take a task only if its model is at least the row's model (Haiku, then Sonnet, then Opus;
 an agent on Default counts as Sonnet). A stronger idle agent takes an easier task only when no new agent can start.
 
+### Main's subagents
+
+Every **Main** session starts with ready-made subagents, so it can hand each job to a fitting model:
+
+| Subagent | For | Model and effort |
+|---|---|---|
+| 🔧 Worker ◆1 to ◆5 | building and fixing, by difficulty. The result of ◆5 is shown to you before it counts as finished | the space's row for that ◆ |
+| 🔭 Research, 📝 Docs | finding things out (read-only), documentation | ◆2 |
+| 🧪 Tests, 🔍 Reviewer | tests, checking a change (the Reviewer is told not to change files) | ◆3 |
+| 🎨 Design, 🐛 Debug | user interface, hard bugs | ◆4 |
+| 🧠 Advisor | a second opinion on a hard decision | Opus, Sonnet or off, in Settings |
+
+Claude decides when to use them. Main is told to ask the Advisor at most once per job and to send it a short summary, not
+the chat. That is an instruction to Claude, not a hard limit. These subagents work in the session's own folder, with no
+worktree of their own. They are set when a session starts or resumes, so a change to the difficulty table or the Advisor
+setting applies from the next start.
+
 ### Loadout and the Code index
 
 **Library → Code index** lists your spaces, with a Turn on / Turn off button for each one. Turning it on adds **codegraph**, a local
@@ -293,7 +310,7 @@ The **activity drawer** is still there. Open it with `Ctrl+Shift+Y` (`Cmd+Shift+
 agent's menu.
 
 - The drawer lists the **Session** first, then each subagent. Its type shows as an icon: 🔧 General, 🔭 Explore,
-  📐 Plan, 🤖 anything else. Its state is running, ✓ done, ✗ failed or ■ stopped.
+  📐 Plan, the icons of [Main's subagents](#mains-subagents), 🤖 anything else. Its state is running, ✓ done, ✗ failed or ■ stopped.
 - Click a subagent to show only its lines. The feed updates live. **Load older** shows earlier lines.
 - The **"✓ N done"** pill under a session counts the finished subagents that are folded away.
 
@@ -347,6 +364,7 @@ Press `Ctrl+,` (or use the ⋯ menu) for Settings. Changes apply at once.
 - **Appearance:** Dark, Light or System, and the terminal font and size.
 - **Notifications:** all of them, only when an agent needs you, or off. Turn the sound on or off too.
 - **Use my Claude subscription** (on by default): agents use your claude.ai login instead of `ANTHROPIC_API_KEY`, so they bill your subscription and `/rc` works. It applies to agents started from now on. Turn it off to keep using the API key. It has no effect when you are not logged in to claude.ai, or when a gateway (`ANTHROPIC_BASE_URL`, Bedrock or Vertex) is set.
+- **Advisor for Main:** the model of Main's 🧠 Advisor subagent: Opus (the default), Sonnet, or Off. It applies to sessions started from now on.
 - **Updates:** the daily update check (on or off) and **Check for updates** (see [Updates](#updates)).
 - **Quit and stop all agents** ends the background service and every agent. Closing the window does not.
 

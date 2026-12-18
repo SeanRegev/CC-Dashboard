@@ -133,13 +133,18 @@ function npmShimTarget(cmdFile) {
   return fs.existsSync(target) ? target : null;
 }
 
+// The longest command line Windows takes, through cmd.exe and for a program started directly.
+const CMD_LINE_MAX = 8191;
+const WIN_LINE_MAX = 32766;
+
 /**
  * Work out what to hand to node-pty.
  * @param {string[]} base   the command (CC_CLAUDE split, or ['claude'])
  * @param {string[]} args   Claude's arguments
  * @param {{env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform, cwd?: string}} [opts]
- * @returns {{file:string, args:string[]|string, display:string[]}}
+ * @returns {{file:string, args:string[]|string, display:string[], tooLong:boolean}}
  *   args is a ready-made command line string on Windows (node-pty passes it through verbatim).
+ *   tooLong: Windows cannot take a command line this long.
  */
 function spawnSpec(base, args, opts = {}) {
   const platform = opts.platform || process.platform;
@@ -149,7 +154,9 @@ function spawnSpec(base, args, opts = {}) {
   const resolved = which(cmd, { env, platform, cwd: opts.cwd });
   if (!resolved) throw new Error(`"${cmd}" was not found on PATH. Install Claude Code or set CC_CLAUDE.`);
   const all = [...pre, ...args];
-  if (platform !== 'win32') return { file: resolved, args: all, display: [resolved, ...all] };
+  if (platform !== 'win32') return { file: resolved, args: all, display: [resolved, ...all], tooLong: false };
+  /** @param {string} file @param {string} line @param {number} max */
+  const over = (file, line, max) => file.length + line.length + 3 > max; // the file is quoted, then a space
 
   const ext = path.win32.extname(resolved).toLowerCase();
   if (ext === '.cmd' || ext === '.bat') {
@@ -158,14 +165,17 @@ function spawnSpec(base, args, opts = {}) {
       ? path.win32.join(path.win32.dirname(resolved), 'node.exe') : which('node', { env, platform }));
     if (js && node) {
       const a = [js, ...all];
-      return { file: node, args: a.map(quoteWinArg).join(' '), display: [node, ...a] };
+      const line = a.map(quoteWinArg).join(' ');
+      return { file: node, args: line, display: [node, ...a], tooLong: over(node, line, WIN_LINE_MAX) };
     }
     const comspec = env.ComSpec || env.COMSPEC || 'cmd.exe';
     const isShim = /node_modules[\\/]\.bin[\\/][^\\/]+\.cmd$/i.test(resolved) || /\\npm\\[^\\]+\.cmd$/i.test(resolved);
     const line = [resolved.replace(CMD_META, '^$1'), ...all.map((a) => escapeCmdArg(a, isShim))].join(' ');
-    return { file: comspec, args: `/d /s /c "${line}"`, display: [comspec, '/d', '/s', '/c', resolved, ...all] };
+    const cmdLine = `/d /s /c "${line}"`;
+    return { file: comspec, args: cmdLine, display: [comspec, '/d', '/s', '/c', resolved, ...all], tooLong: over(comspec, cmdLine, CMD_LINE_MAX) };
   }
-  return { file: resolved, args: all.map(quoteWinArg).join(' '), display: [resolved, ...all] };
+  const line = all.map(quoteWinArg).join(' ');
+  return { file: resolved, args: line, display: [resolved, ...all], tooLong: over(resolved, line, WIN_LINE_MAX) };
 }
 
 /** The base command: CC_CLAUDE (split) or `claude`. */

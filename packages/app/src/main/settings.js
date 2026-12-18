@@ -15,6 +15,7 @@ const DEFAULT_FONT = '"Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans M
 
 const THEMES = Object.freeze(['dark', 'light', 'system']);
 const NOTIFICATIONS = Object.freeze(['all', 'needs_you', 'off']);
+const ADVISORS = Object.freeze(['opus', 'sonnet', 'off']);
 
 const DEFAULTS = Object.freeze({
   theme: 'dark',
@@ -24,6 +25,8 @@ const DEFAULTS = Object.freeze({
   sound: true,
   // Agents use the claude.ai login instead of ANTHROPIC_API_KEY (see core.js agentEnv). Needed for /rc.
   useSubscription: true,
+  // The model of Main's cc-advisor subagent, or 'off' (see core/crew.js).
+  advisor: 'opus',
 });
 
 /**
@@ -31,7 +34,7 @@ const DEFAULTS = Object.freeze({
  * when given, so a bad patch value keeps the value that was set before).
  * @param {any} input
  * @param {Record<string, any>} [base]
- * @returns {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean}}
+ * @returns {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off'}}
  */
 function validateSettings(input, base = DEFAULTS) {
   const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
@@ -49,7 +52,8 @@ function validateSettings(input, base = DEFAULTS) {
   const notifications = NOTIFICATIONS.includes(src.notifications) ? src.notifications : fb.notifications;
   const sound = typeof src.sound === 'boolean' ? src.sound : fb.sound;
   const useSubscription = typeof src.useSubscription === 'boolean' ? src.useSubscription : fb.useSubscription;
-  return { theme, terminalFontSize: size, terminalFontFamily: family, notifications, sound, useSubscription };
+  const advisor = ADVISORS.includes(src.advisor) ? src.advisor : fb.advisor;
+  return { theme, terminalFontSize: size, terminalFontFamily: family, notifications, sound, useSubscription, advisor };
 }
 
 /** @param {string} home */

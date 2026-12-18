@@ -28,6 +28,7 @@ Every agent is a real `claude` process in a real terminal; CC-Dashboard never re
 | Views | `packages/app/src/renderer/views` (sidebar, inbox, board, allow/deny) | Views (milestone 2) |
 | Orchestration | `packages/core/src/orchestrate` (`tasks.js` queue and done rule, `router.js` difficulty routing, `worktree.js` git worktrees, `review.js` review gate) | Orchestration (milestone 5, 0.5) |
 | Loadout | `packages/core/src/loadout.js` (per-space MCP servers, `mcp.json`) | Core (milestone 5, 0.5) |
+| Main's subagents | `packages/core/src/crew.js` (the `--agents` JSON) | Core |
 | Updates | `packages/app/src/main/updates.js` (update notice), `renderer/components/update-banner.js` (core version banner) | Shell (milestone 5, 0.5) |
 | Insight | `packages/core/src/insight` (usage, loadout, timeline) | Insight (milestone 3) |
 | Activity and outside sessions | `packages/core/src/activity.js`, `external.js`, `transcript.js` | Core (milestone 3, 0.3) |
@@ -198,6 +199,19 @@ Env for tests: `CC_REVIEW_TIMEOUT_MS`, `CC_REVIEW_TESTS_TIMEOUT_MS`.
 **Space settings.** `Space.settings` holds `testCommand`, `maxAgents`, `difficulty` (five rows: model, effort,
 worktree, reviewer) and `mcp`. The app changes them with `spaces.update { id, settings }`. `core.spacesUpdate()`
 validates them and saves them.
+
+## Main's subagents
+
+`crew.js` builds the `cc-*` subagents from a space and the app settings. `Core.launch` passes them as `--agents '<json>'`,
+before the prompt, on a fresh start and on resume, and only when the agent's role is `main`. A role change counts from the
+next start. Models and efforts come from `difficultyRow`, the advisor's model from `advisor` in `ui-settings.json`
+(`opus`, `sonnet` or `off`). Icons and labels are in `SUBAGENT_TYPES`.
+
+- The JSON is one line of ASCII under 6,000 characters. When the command line gets too long for Windows
+  (`spawnSpec().tooLong`: 8,191 characters through `cmd.exe`, else 32,766), Main starts without the subagents.
+- "At most once per job" and "send a summary" for the advisor are instructions in its description, not hard limits. The
+  reviewer has Bash for `git diff` and tests, so for it "read-only" is also an instruction.
+- They run in the session's own folder, with no worktree, and do not pass through the task queue or the review gate.
 
 ## Loadout and the Code index (0.5)
 

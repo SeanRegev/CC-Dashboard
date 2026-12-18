@@ -14,6 +14,19 @@ export const SUBAGENT_TYPES = Object.freeze([
   Object.freeze({ id: 'Plan', label: 'Plan', emoji: '📐' }),
   Object.freeze({ id: 'statusline-setup', label: 'Status line', emoji: '⚙️' }),
   Object.freeze({ id: 'claude-code-guide', label: 'Guide', emoji: '📖' }),
+  // The subagents CC-Dashboard gives every Main session (packages/core/src/crew.js).
+  Object.freeze({ id: 'cc-worker-1', label: 'Worker ◆1', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-worker-2', label: 'Worker ◆2', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-worker-3', label: 'Worker ◆3', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-worker-4', label: 'Worker ◆4', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-worker-5', label: 'Worker ◆5', emoji: '🔧' }),
+  Object.freeze({ id: 'cc-research', label: 'Research', emoji: '🔭' }),
+  Object.freeze({ id: 'cc-docs', label: 'Docs', emoji: '📝' }),
+  Object.freeze({ id: 'cc-tests', label: 'Tests', emoji: '🧪' }),
+  Object.freeze({ id: 'cc-reviewer', label: 'Reviewer', emoji: '🔍' }),
+  Object.freeze({ id: 'cc-design', label: 'Design', emoji: '🎨' }),
+  Object.freeze({ id: 'cc-debug', label: 'Debug', emoji: '🐛' }),
+  Object.freeze({ id: 'cc-advisor', label: 'Advisor', emoji: '🧠' }),
 ]);
 export const SUBAGENT_DEFAULT_EMOJI = '🤖';
 

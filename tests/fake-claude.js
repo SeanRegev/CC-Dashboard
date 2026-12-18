@@ -63,7 +63,7 @@ if (args[0] === 'auth') {
   process.stdout.write(out, () => process.exit(0));
   return;
 }
-const flagWithValue = new Set(['--settings', '--session-id', '--resume', '--model', '--effort', '--permission-mode']);
+const flagWithValue = new Set(['--settings', '--session-id', '--resume', '--model', '--effort', '--permission-mode', '--agents']);
 const get = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
 let prompt = '';
 for (let i = 0; i < args.length; i++) {

@@ -12,11 +12,11 @@ import { roleOf, isMain } from '../roles.js';
 import { updateInfo } from '../components/update-banner.js';
 
 /**
- * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean}} UiSettings
+ * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off'}} UiSettings
  */
 
 /** @type {UiSettings} */
-const DEFAULTS = { theme: 'dark', terminalFontSize: 13, terminalFontFamily: TERMINAL_FONT, notifications: 'all', sound: true, useSubscription: true };
+const DEFAULTS = { theme: 'dark', terminalFontSize: 13, terminalFontFamily: TERMINAL_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus' };
 /** @type {UiSettings} */
 let current = { ...DEFAULTS };
 let subscribed = false;
@@ -238,7 +238,8 @@ export function openSettingsDialog(ctx) {
 
   const theme = segmented('theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']], s0.theme);
   const notif = segmented('notifications', [['all', 'All'], ['needs_you', 'Only when an agent needs me'], ['off', 'Off']], s0.notifications);
-  for (const [seg, key] of /** @type {Array<[HTMLElement, 'theme'|'notifications']>} */ ([[theme, 'theme'], [notif, 'notifications']])) {
+  const advisor = segmented('advisor', [['opus', 'Opus'], ['sonnet', 'Sonnet'], ['off', 'Off']], s0.advisor);
+  for (const [seg, key] of /** @type {Array<[HTMLElement, 'theme'|'notifications'|'advisor']>} */ ([[theme, 'theme'], [notif, 'notifications'], [advisor, 'advisor']])) {
     seg.addEventListener('click', (e) => {
       const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('.seg'));
       if (b && b.dataset.value) change({ [key]: b.dataset.value });
@@ -290,6 +291,8 @@ export function openSettingsDialog(ctx) {
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Claude login'),
         h('label', { class: 'check' }, subscription, h('span', null, 'Use my Claude subscription')),
         h('div', { class: 'hint' }, 'Agents use your claude.ai login instead of ANTHROPIC_API_KEY. Needed for /rc. Applies to agents started from now on.')),
+      h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Advisor for Main'), advisor,
+        h('div', { class: 'hint' }, 'A second opinion for hard decisions. Main sends it a short summary, not the whole chat. Applies to sessions started from now on.')),
       updatesSection(ctx),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'About'),
         h('div', { class: 'about', id: 'set-about' },

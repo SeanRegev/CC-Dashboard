@@ -111,6 +111,22 @@ test('Use my Claude subscription: on by default, saved when turned off and on ag
   await app.waitFor(`!document.querySelector('[data-modal]')`);
 });
 
+test('Advisor for Main: Opus by default, the choice is saved', async () => {
+  const on = `document.querySelector('[data-name="advisor"] .seg.on').dataset.value`;
+  await app.press(',', comma);
+  await app.waitFor(`document.querySelector('[data-modal="settings"]')`);
+  assert.equal(await app.evaluate(on), 'opus');
+  assert.match(await app.evaluate(`document.querySelector('[data-modal="settings"]').textContent`),
+    /Advisor for Main.*A second opinion for hard decisions\. Main sends it a short summary, not the whole chat\. Applies to sessions started from now on\./);
+  for (const v of ['off', 'sonnet']) {
+    await app.evaluate(`document.querySelector('[data-name="advisor"] [data-value="${v}"]').click()`);
+    await until(() => (savedSettings() || {}).advisor === v);
+    assert.equal(await app.evaluate(on), v);
+  }
+  await app.press('Escape');
+  await app.waitFor(`!document.querySelector('[data-modal]')`);
+});
+
 test('F2 renames the focused agent and changes its role', async () => {
   await app.click('.agent-card[data-agent="docs-pass"]');
   await app.waitFor(`document.querySelector('.tab[data-agent="docs-pass"].active')`);

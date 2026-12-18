@@ -18,6 +18,8 @@ test('renderer SUBAGENT_TYPES is an exact copy of protocol.js', async () => {
 test('typeInfo / subagentTitle: known types, plugin types, missing title', async () => {
   const L = await load();
   assert.deepEqual(L.typeInfo('Explore'), { emoji: '🔭', label: 'Explore' });
+  assert.deepEqual(L.typeInfo('cc-worker-3'), { emoji: '🔧', label: 'Worker ◆3' });
+  assert.deepEqual(L.typeInfo('cc-advisor'), { emoji: '🧠', label: 'Advisor' });
   assert.deepEqual(L.typeInfo('my-plugin:reviewer'), { emoji: '🤖', label: 'my-plugin:reviewer' });
   assert.equal(L.typeInfo(undefined).emoji, '🤖');
   assert.equal(L.subagentTitle({ title: ' Find token call sites ', type: 'Explore' }), 'Find token call sites');

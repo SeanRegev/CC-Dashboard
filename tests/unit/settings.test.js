@@ -13,8 +13,8 @@ const { validateSettings, loadSettings, saveSettings, shutdownCore, DEFAULTS, DE
 const RENDERER = path.join(__dirname, '..', '..', 'packages', 'app', 'src', 'renderer');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cc-settings-'));
 
-test('defaults: dark, 13px, the terminal font, all notifications, sound on, agents use the claude.ai login', () => {
-  assert.deepEqual(validateSettings({}), { theme: 'dark', terminalFontSize: 13, terminalFontFamily: DEFAULT_FONT, notifications: 'all', sound: true, useSubscription: true });
+test('defaults: dark, 13px, the terminal font, all notifications, sound on, agents use the claude.ai login, Opus advisor', () => {
+  assert.deepEqual(validateSettings({}), { theme: 'dark', terminalFontSize: 13, terminalFontFamily: DEFAULT_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus' });
   assert.equal(DEFAULTS.useSubscription, true);
   assert.deepEqual(validateSettings(null), { ...DEFAULTS });
   assert.deepEqual(validateSettings('x'), { ...DEFAULTS });
@@ -27,12 +27,12 @@ test('the default font is the one terminal.js uses', async () => {
 });
 
 test('valid values are kept, unknown keys are dropped', () => {
-  const s = validateSettings({ theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, evil: 1, __proto__: { x: 1 } });
-  assert.deepEqual(s, { theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false });
+  const s = validateSettings({ theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet', evil: 1, __proto__: { x: 1 } });
+  assert.deepEqual(s, { theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet' });
 });
 
 test('wrong types and unknown enum values fall back to the default', () => {
-  const s = validateSettings({ theme: 'purple', terminalFontSize: '18', terminalFontFamily: 5, notifications: true, sound: 'yes', useSubscription: 'no' });
+  const s = validateSettings({ theme: 'purple', terminalFontSize: '18', terminalFontFamily: 5, notifications: true, sound: 'yes', useSubscription: 'no', advisor: 'haiku' });
   assert.deepEqual(s, { ...DEFAULTS });
   assert.equal(validateSettings({ terminalFontSize: NaN }).terminalFontSize, 13);
   assert.equal(validateSettings({ terminalFontSize: Infinity }).terminalFontSize, 13);
@@ -62,10 +62,18 @@ test('useSubscription: a boolean, on by default; a bad value keeps the previous 
   assert.equal(validateSettings({ useSubscription: 0 }).useSubscription, true);
 });
 
-test('a ui-settings.json saved before the setting existed loads it as on', () => {
+test('advisor: opus, sonnet or off; opus by default; a bad value keeps the previous one', () => {
+  for (const v of ['opus', 'sonnet', 'off']) assert.equal(validateSettings({ advisor: v }).advisor, v);
+  assert.equal(validateSettings({ advisor: true }).advisor, 'opus');
+  assert.equal(validateSettings({ advisor: 'max' }, validateSettings({ advisor: 'off' })).advisor, 'off');
+  assert.equal(validateSettings({ sound: false }, validateSettings({ advisor: 'off' })).advisor, 'off');
+});
+
+test('a ui-settings.json saved before the settings existed loads their defaults', () => {
   const home = tmp();
   fs.writeFileSync(path.join(home, 'ui-settings.json'), JSON.stringify({ theme: 'light', sound: false }));
   assert.equal(loadSettings(home).useSubscription, true);
+  assert.equal(loadSettings(home).advisor, 'opus');
   assert.equal(loadSettings(home).theme, 'light');
   fs.rmSync(home, { recursive: true, force: true });
 });

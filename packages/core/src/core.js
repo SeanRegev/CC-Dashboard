@@ -20,6 +20,7 @@ const { LoginCheck, hasLoginKeys, gatewayInUse, LOGIN_KEYS } = require('./login'
 const { ensureSettings } = require('./hooks-settings');
 const { AgentTerminal, Scrollback } = require('./terminal');
 const { baseCommand, claudeArgs, spawnSpec } = require('./command');
+const { crewArgs } = require('./crew');
 const { Library } = require('./library');
 const { Activity } = require('./activity');
 const { External } = require('./external');
@@ -722,12 +723,11 @@ class Core extends EventEmitter {
     this.checkLogin();
     const sl = this.statusLineLaunch(agent);
     const args = claudeArgs(agent, { resume, settingsPath: sl.settingsPath, prompt: resume ? '' : agent.prompt });
-    try {
-      // before the prompt, which stays the last argument
-      const extra = this.loadout.launchArgs(agent);
-      const at = !resume && agent.prompt ? args.length - 1 : args.length;
-      args.splice(at, 0, ...extra);
-    } catch { /* a broken loadout never blocks a launch */ }
+    // Extra flags go before the prompt, which stays the last argument.
+    const at = !resume && agent.prompt ? args.length - 1 : args.length;
+    try { args.splice(at, 0, ...this.loadout.launchArgs(agent)); } catch { /* a broken loadout never blocks a launch */ }
+    // Main starts with our ready-made subagents.
+    const crew = agent.role && agent.role.id === 'main' ? crewArgs(this.spaces.get(agent.spaceId), this.uiSettings()) : [];
     const now = Date.now();
     this.userStopped.delete(agent.id);
     this.update(agent.id, (s, rt) => ({
@@ -737,7 +737,11 @@ class Core extends EventEmitter {
     let spec;
     let term;
     try {
-      spec = spawnSpec(baseCommand(this.env), args, { env: this.env, cwd: agent.cwd });
+      const base = baseCommand(this.env);
+      const o = { env: this.env, cwd: agent.cwd };
+      spec = spawnSpec(base, [...args.slice(0, at), ...crew, ...args.slice(at)], o);
+      // With a long prompt the subagents may not fit on a Windows command line: Main then starts without them.
+      if (crew.length && spec.tooLong) spec = spawnSpec(base, args, o);
       let sb = this.scrollbacks.get(agent.id);
       if (!sb) { sb = new Scrollback(); this.scrollbacks.set(agent.id, sb); }
       const size = this.sizes.get(agent.id) || { cols: 120, rows: 32 };
@@ -772,10 +776,15 @@ class Core extends EventEmitter {
     try { return this.statusline.merge(id, u); } catch { return u; }
   }
 
-  /** "Use my Claude subscription" from <CC_HOME>/ui-settings.json. A missing file or key means on. */
-  subscriptionOn() {
+  /** The app's settings (<CC_HOME>/ui-settings.json), read on every launch; {} without a file. @returns {Record<string, any>} */
+  uiSettings() {
     const s = readJson(path.join(this.home, 'ui-settings.json'));
-    return !(s && typeof s === 'object' && s.useSubscription === false);
+    return s && typeof s === 'object' ? s : {};
+  }
+
+  /** "Use my Claude subscription". A missing file or key means on. */
+  subscriptionOn() {
+    return this.uiSettings().useSubscription !== false;
   }
 
   /**
