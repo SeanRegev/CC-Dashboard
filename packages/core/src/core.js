@@ -793,7 +793,7 @@ class Core extends EventEmitter {
     // Started from inside a Claude Code session (e.g. the app opened from a Claude Code terminal):
     // drop what that session sets for its own children, or every agent would think it is a
     // nested child session (no transcript, so no resume and no usage). User settings such as
-    // Other user settings such as CLAUDE_CODE_USE_BEDROCK pass through untouched.
+    // CLAUDE_CODE_USE_BEDROCK pass through untouched.
     for (const k of PARENT_SESSION_VARS) delete env[k];
     // "Use my Claude subscription" (on by default): with a claude.ai login, the API key and auth token would make
     // Claude bill the API and disable /rc, so they are dropped. Not behind a gateway, and not without a login
