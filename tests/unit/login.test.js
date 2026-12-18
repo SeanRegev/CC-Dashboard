@@ -97,7 +97,10 @@ test('a finished check that says no login, a non-zero exit, a spawn error or gar
   assert.equal(throwing.loggedIn, false);
 });
 
-test('a check that takes longer than its timeout is killed and means no login', async () => {
+test('a check that takes longer than its timeout is killed and means no login', async (t) => {
+  // The check's timer is unref'd and the fake child holds nothing open: Node 22 would end the test before it fires.
+  const alive = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(alive));
   const { spawn, calls } = fakeSpawn();
   const check = new LoginCheck({ env: { PATH: process.env.PATH }, command: () => [process.execPath], spawn, timeoutMs: 30 });
   check.refresh();
