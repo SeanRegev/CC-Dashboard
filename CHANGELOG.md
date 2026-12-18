@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0
+
+- **Your Claude subscription.** Agents use your claude.ai login instead of `ANTHROPIC_API_KEY`, which `/rc` (Remote
+  Control) needs. Settings has a switch to go back to the key. Without a claude.ai login nothing changes.
+- **Ready-made subagents.** Every Main session starts with workers for ◆1 to ◆5 on the models of the space's difficulty
+  table, plus Research, Docs, Tests, Reviewer, Design and Debug, each with its own icon. Claude picks one for each job.
+- **Advisor.** Main can ask a stronger model for a second opinion on a hard decision. It sends a short summary, not the
+  whole chat. Opus by default; Settings can change it to Sonnet or turn it off.
+- **CodeBurn suggestions.** Once a day, when the app opens, a small card shows CodeBurn's tips to spend fewer tokens.
+  **Let Claude do it** starts an agent that asks before each change. Needs CodeBurn installed; Settings can turn it off.
+- **Subagents look like agents.** The same cards, badges and bars in the sidebar, the grid and the board.
+- **Shift+Enter** starts a new line in an agent's prompt.
+- **New agent** closes as soon as you press Start. If the start fails, it comes back with what you typed.
+- **Cheaper difficulty table.** ◆1 and ◆2 use Haiku, ◆3 Sonnet, ◆4 and ◆5 Opus, and you review ◆5 yourself.
+- **Fix:** removing a running agent that has its own worktree could crash the core on Windows, and every agent with it.
+- **Protocol v7.** `codeburn.suggestions` and `codeburn.dismiss`.
+
 ## 0.6.0
 
 - **Subagents look like agents.** Each subagent is a full card in the sidebar, under its session: its title, its type,

@@ -97,10 +97,10 @@ for (const size of ['1024x768', '1440x900']) {
     assert.ok(fit.right <= fit.width - fit.pr + 0.5, 'top bar overflows into the window controls ' + JSON.stringify(fit));
     assert.equal(fit.clipped, false, 'meter text is clipped');
 
-    // the context gauge in the grid: text and bar agree
+    // the context gauge of the agents in the grid: text and bar agree (a subagent's says only "~47%")
     await app.click('.space[data-space="cc-dashboard"]');
     await app.waitFor(`window.__cc.snapshot().view === 'grid' && document.querySelector('.tile-ctx .gauge-pct')`, 15000);
-    const gauges = await app.evaluate(`[...document.querySelectorAll('.tile-ctx')].map((c) => ({ text: c.querySelector('.gauge-pct').textContent, width: c.querySelector('.gauge-fill').style.width }))`);
+    const gauges = await app.evaluate(`[...document.querySelectorAll('.tile:not(.sub-tile) .tile-ctx')].map((c) => ({ text: c.querySelector('.gauge-pct').textContent, width: c.querySelector('.gauge-fill').style.width }))`);
     assert.ok(gauges.length > 0);
     for (const g of gauges) {
       const m = /^(~?)(\d+(?:\.\d)?[kM]?) \/ (\d+(?:\.\d)?[kM]) \((~?)(\d+)%\)$/.exec(g.text);
