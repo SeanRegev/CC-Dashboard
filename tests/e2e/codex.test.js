@@ -38,7 +38,7 @@ test('pick Codex in the dialog, see its icon beside the Claude one, allow its co
   assert.equal(await app.evaluate(models), 'Default,Haiku,Sonnet,Opus');
   assert.equal(await app.evaluate(`document.querySelectorAll('[data-name="provider"] .seg .prov-badge svg').length`), 3);
   await app.click('[data-name="provider"] [data-value="codex"]');
-  assert.equal(await app.evaluate(models), 'Default,Sol 6.2,Astra 6.3');
+  assert.equal(await app.evaluate(models), 'Default,Sol 6.2,Astra 6.3,Luna 6');
   await app.click('[data-name="model"] [data-value="gpt-6.3-astra"]');
   await app.evaluate(`document.getElementById('na-name').value = 'cx'; document.getElementById('na-prompt').value = 'permission please'`);
   await app.press('Enter', { ctrl: true });
