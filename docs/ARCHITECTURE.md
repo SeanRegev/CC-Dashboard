@@ -155,15 +155,15 @@ is kept in the repo config as `branch.cc/<id>.ccbase`, so it survives a restart.
 
 **Routing (`orchestrate/router.js`, pure functions).** `modelRank` (haiku 1, sonnet 2, opus 3; Default counts as
 sonnet), `difficultyRow` (the space's row for ◆n, else `DEFAULT_DIFFICULTY` in `protocol.js`), `maxAgents` (default 3),
-`pick` and `usagePause`. `usagePause` holds new tasks while the 5-hour limit is at 90% or more.
+`pick` and `usagePause` (since 0.9 `choose.js` decides what waits for a limit).
 
 `pick` returns an idle agent of the space that has no task, whose role fits, and whose model ranks at least the
 row's model. It is sent the task prompt. Otherwise it returns a new Worker on the row's model, effort and worktree
 setting. A new agent can start only while the space has fewer running or reviewing tasks than `maxAgents`, so a
 stronger idle agent takes an easier task only when no new agent can start.
 
-**Tasks (`orchestrate/tasks.js`).** Each space has a queue, oldest first. A task that has to wait holds the ones
-behind it. States: `queued → running → review → ready → merged`, or `failed` and `cancelled`.
+**Tasks (`orchestrate/tasks.js`).** Each space has a queue, oldest first. A task that waits for a free agent holds the ones
+behind it; one that waits for a plan's limit does not. States: `queued → running → review → ready → merged`, or `failed` and `cancelled`.
 
 - **Done rule.** running → review when the agent's turn ends (Stop hook) with a `DONE:` line in its last assistant
   message, and the agent is idle (background subagents finished). The line is kept until the user's next prompt, so
@@ -224,7 +224,7 @@ wait for minutes. Closing the connection ends the wait.
   reads the URL, agent and token from the environment, so no secret is on disk. Codex: `-c mcp_servers.helmio={...}`.
 - **`Agent.createdBy`:** the creator's id; `''` when the creator was removed or the task queue made the agent; missing on the
   user's own agents. Only the core sets it: `agents.create` ignores it.
-- **Approval** is the tool's own permission prompt. Claude gets `permissions.ask` for `create_agent` in its settings file (an
+- **Approval** (only with `ask`, off by default) is the tool's own permission prompt. Claude gets `permissions.ask` for `create_agent` in its settings file (an
   ask rule wins over allow rules and over the permission mode), Codex gets `approval_mode="prompt"`. The other four tools are allowed.
 - **`Space.settings.createdAgents`** `{ on, ask, max }`. `ask` and `on` are read at launch; `max` on every call.
 - **Done** means: the Stop hook came and the agent is idle (no subagent running), or its process is gone. The answer is the
@@ -233,6 +233,23 @@ wait for minutes. Closing the connection ends the wait.
   shell command without asking could call the core directly. The rules above are for the tools, not a sandbox.
 
 `createdBy` and `createdAgents` are not in the typedefs of `packages/shared/protocol.js` yet.
+
+## Claude or Codex (0.9)
+
+`orchestrate/choose.js` (pure) gives each ◆ level two sides, Claude's and Codex's, and picks one:
+score = use ÷ pass × 100 ÷ % of the plan left, the lower wins, a tie goes to Codex. `create_agent` with a `difficulty` and the task
+queue both use it. `orchestrate/tool-state.js` says whether each tool can start: the marks in `ui-settings.json`, then
+`tools.check`, kept for 5 minutes. Without a Codex mark nothing is checked and Claude gets everything.
+
+- **Row fields** besides the contract's: `pick` (`auto`, `claude`, `codex`), `use`, `pass`, `codex { model, effort, use, pass }`.
+  A saved table without `pick` is Always Claude, unless it equals `DEFAULT_DIFFICULTY`.
+- **Limits:** 90% of the 5-hour or weekly limit leaves a tool out. With one usable tool only the 5-hour limit counts.
+- **`Task.picked`** `{ tool, model, effort, why, usedPct }` and **`Agent.picked`** `{ difficulty, why }` are for the cards.
+- **`results.jsonl`:** one line per checked attempt. `passed` is null when only the user reviewed it. `tokens` is the agent's
+  total so far, and `usedPct` also moves with other agents on the same plan. Jobs from `create_agent` have no gate and are not in it.
+- **Main is told** to hand out separate parts through the MCP server's `instructions`, only when Codex is marked and a level can go to it.
+
+None of these fields are in the typedefs of `packages/shared/protocol.js` yet.
 
 ## Loadout and the Code index (0.5)
 

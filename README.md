@@ -41,7 +41,8 @@ The Codex picture shows the real Codex program with scripted answers. Some pictu
 - **Usage meter and Usage tables (0.4).** Your 5-hour and weekly limits in the top bar, in colours that get warmer as you near them, and cost and tokens per agent, space and day.
 - **Exact context use (0.4).** Each agent shows its context as `98k / 1M (10%)`, with the window size Claude really uses, and which model it runs.
 - **Tasks, worktrees and a review gate (0.5).** Write down work as tasks with a difficulty from ◆1 to ◆5. Each task gets an agent in its own git worktree, a fresh reviewer checks the change, and you press Merge.
-- **Agents that start agents (0.9).** Ask Claude to hand a job to Codex, or the other way round. You approve each one. See [Agents that start agents](#agents-that-start-agents).
+- **Agents that start agents (0.9).** Claude splits a big job and hands the parts to Claude or Codex agents; Codex can do the same. See [Agents that start agents](#agents-that-start-agents).
+- **Claude or Codex, picked for you (0.9).** Each difficulty has a model from both, and Helmio takes the one that costs your plans less right now. See [Claude or Codex](#claude-or-codex).
 - **Codex agents, and any other terminal program (0.8).** Start Claude Code and Codex agents side by side. An icon shows which tool runs each one. See [Codex and other tools](#codex-and-other-tools).
 - **Ready-made subagents (0.7).** Main starts with a team: workers for each difficulty, Research, Docs, Tests, Reviewer, Design and Debug, each with its icon and a fitting model. Claude picks who does what. See [Main's subagents](#mains-subagents).
 - **An Advisor for hard decisions (0.7).** Main can ask Opus for a second opinion with a short summary, not the whole chat.
@@ -122,7 +123,7 @@ don't trust them, Codex works as usual, but Helmio can't show its status.
 **Other.** Type the command of any terminal program, for example `gemini` or `aider --model sonnet`. Helmio can't see
 inside it: the agent is *Working* while the program prints and *Done* when it is quiet. It has no Allow buttons and no usage.
 
-Tasks, the ready-made subagents, the Advisor, the Loadout and `/rc` work with Claude Code only for now.
+The ready-made subagents, the Advisor, the reviewers, the Loadout and `/rc` work with Claude Code only for now.
 
 ### Follow an agent from your phone
 
@@ -208,9 +209,9 @@ difficulty decides who does the work:
 
 - **◆1** is trivial (a typo, a rename). **◆5** is the hardest (architecture, a tricky bug).
 - The space's difficulty table (see [Space settings](#space-settings-and-the-difficulty-table)) gives the model and
-  effort. An idle agent in the space that is strong enough takes the task. Otherwise the app starts a new Worker.
+  effort, and with Codex marked in **Tools** also [who does it](#claude-or-codex). An idle agent in the space that is strong enough takes the task. Otherwise the app starts a new Worker.
 - Tasks queue per space, oldest first. A space runs at most three task agents at once (you can change that per space).
-  No new task starts while the 5-hour limit is at 90% or more; those tasks wait with "waiting for the usage limit".
+  A task waits while the plan it needs is at 90% of its 5-hour limit, and says so. Tasks for the other tool go on.
 - A task is **done** when its agent replies with a line that starts with `DONE:` and a one-line summary.
 
 The columns are **Queued**, **Running**, **Review**, **Ready** and **Done**. Failed tasks sit in Review.
@@ -253,22 +254,45 @@ Open **Space settings** from the Tasks view (for the current space). It holds:
 
 - **Test command:** run after each task, in the task's worktree. Empty means review only.
 - **Max agents:** how many task agents the space runs at once (default 3).
-- **Agents that start agents:** on or off, ask first, and how many at once. See [below](#agents-that-start-agents).
-- **Difficulty table:** the model, effort, worktree and reviewer for each ◆ level, editable.
+- **Agents that start agents:** on or off, ask first (off by default), and how many at once. See [below](#agents-that-start-agents).
+- **Difficulty table:** who gets each ◆ level, the models and effort, worktree and reviewer, editable.
 - **Loadout:** the Code index on or off for this space (see below).
 
 The default table:
 
-| ◆ | Meaning | Model | Effort | Own worktree | Reviewer |
-|---|---|---|---|---|---|
-| ◆1 | trivial: a typo, a rename, one small edit | Haiku | low | no | none (tests only) |
-| ◆2 | small: one file, a clear change | Haiku | medium | yes | Haiku, only without a test command |
-| ◆3 | normal: a few files, some judgement | Sonnet | medium | yes | Haiku |
-| ◆4 | hard: cross-cutting, design decisions | Opus | medium | yes | Sonnet |
-| ◆5 | hardest: architecture, tricky bugs | Opus | high | yes | you |
+| ◆ | Meaning | Claude | Codex | Effort | Own worktree | Reviewer |
+|---|---|---|---|---|---|---|
+| ◆1 | trivial: a typo, a rename, one small edit | Haiku | Luna 6 | low | no | none (tests only) |
+| ◆2 | small: one file, a clear change | Haiku | Luna 6 | medium | yes | Haiku, only without a test command |
+| ◆3 | normal: a few files, some judgement | Sonnet | Sol 6.2 | medium | yes | Haiku |
+| ◆4 | hard: cross-cutting, design decisions | Opus | Astra 6.3 | medium | yes | Sonnet |
+| ◆5 | hardest: architecture, tricky bugs | Opus | not used | high | yes | you |
 
 An existing idle agent may take a task only if its model is at least the row's model (Haiku, then Sonnet, then Opus;
 an agent on Default counts as Sonnet). A stronger idle agent takes an easier task only when no new agent can start.
+An idle Codex agent takes a task only if it runs the row's exact model.
+
+### Claude or Codex
+
+With both tools marked in **Tools**, ◆1 to ◆4 are on **Auto**: Helmio picks the tool that costs your plans less at that moment.
+
+> score = usage per try ÷ chance it passes × (100 ÷ % of the plan left). The lower score wins.
+
+- **% of the plan left** is live, from the tighter of the plan's 5-hour and weekly limits. A plan that has not reported its limits yet counts as unused.
+- **Usage per try** and **chance it passes** are estimates, not measurements. You can change them under the table in Space settings.
+- A plan at 90%, or a tool that is not installed or not signed in, is left out. If both plans are full, the task waits. With only one tool to choose from, only its 5-hour limit makes tasks wait.
+- The card says why, for example *Codex: score 3.1, Claude 5.0*.
+- **Always Claude** or **Always Codex** locks a level to one tool. ◆5 is always Claude by default.
+- Reviewers are Claude's. When Claude can't take the review, the task says **needs your review**.
+
+A table you changed before Codex was in it stays with Claude until you press **Reset the table**. Helmio writes each checked
+attempt to `~/.cc-dashboard/results.jsonl`, to compare the estimates with what happened. It doesn't change them by itself yet.
+
+Codex agents from the task queue may change files in their own folder without asking. The first Codex agent in a project asks
+if you trust the folder; answer it once in its terminal.
+
+◆1 tasks have no worktree by default: they change your main folder, and you commit that change before you can merge other tasks.
+Tick **Worktree** for ◆1 in Space settings to avoid that.
 
 ### Main's subagents
 
@@ -291,11 +315,15 @@ setting applies from the next start.
 
 ### Agents that start agents
 
-Claude can start a Codex agent, and Codex can start a Claude agent. Ask for it in your own words:
+Claude can start a Codex agent, and Codex can start a Claude agent. With both marked in **Tools**, you only give the job:
+your agent splits it, rates each part ◆1 to ◆5, and Helmio [picks the tool and model](#claude-or-codex). You can also ask for one by name:
 
 > Plan this change. Then start a Codex agent to build it, wait for it, and review what it did.
 
-1. Your agent writes the task and asks to start the new agent. The Inbox shows the whole task. You press **Allow** or **Deny**.
+Claude hands out separate parts by itself. Codex does so only when you ask, so add *"Give each job to its own Helmio agent"*. Without the
+word Helmio it uses its own built-in helpers, which run on your ChatGPT plan.
+
+1. Your agent writes the task and starts the new agent. With **Ask me before each one** on, the Inbox shows the whole task first, and you press **Allow** or **Deny**.
 2. The new agent appears as its own card, marked *by* the agent that started it. You can open it and answer it like any other.
 3. When it is done, its answer goes back to the agent that started it, which can send it a follow-up.
 
@@ -304,7 +332,7 @@ answer comes. Codex waits without doing anything else.
 
 The rules, which Helmio enforces:
 
-- You approve **every** new agent. You can turn that off for a space.
+- It starts agents without asking, unless you turn on **Ask me before each one** for the space. The agents still ask before actions their permissions don't cover.
 - At most **3** run at once in a space (1 to 10). The next one waits for a free place. Agents you start yourself don't count.
 - An agent that was started by an agent can't start more.
 - It never gets more permissions than the agent that started it. By default it only reads.
@@ -648,6 +676,6 @@ Every push also runs [CI](.github/workflows/ci.yml) on Windows and Linux, and ke
 - **Done (0.4):** exact context use from the status line, the usage meter and Usage tables, subagent cards.
 - **Done (0.3):** subagents and the activity log, sessions started outside the app, Take over.
 - **Done (0.2):** session roles, the project grid, Allow / Always / Deny and the Inbox, the board, the library, dashboards, settings with light and dark themes.
-- **Next:** Claude and Codex agents that start each other, tasks that pick the best tool for the job, macOS and Linux builds.
+- **Next:** Claude and Codex agents that start each other and a difficulty table with both (0.9, in progress), estimates that learn from results, macOS and Linux builds.
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).

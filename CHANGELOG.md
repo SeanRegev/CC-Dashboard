@@ -3,8 +3,11 @@
 ## 0.9.0 (not released yet)
 
 - **Agents that start agents.** Claude can start a Codex agent, give it a task and get its answer, and Codex can do the same
-  with Claude. You approve each new one. At most 3 run at once in a space, they never get more permissions than the agent
+  with Claude. **Ask me before each one** in Space settings makes them ask first. At most 3 run at once in a space, they never get more permissions than the agent
   that started them, they can't start more, and one that edits files gets its own worktree. Space settings has the switches.
+- **Claude or Codex, picked for you.** With both marked in Tools, the difficulty table has a model from each for ◆1 to ◆4. A
+  task, or a job your agent hands out, goes to the tool that costs your plans less right now, and the card says why. You can
+  lock a level to one tool and change the estimates. A full Claude plan no longer stops the tasks Codex can do.
 - **Fix:** Allow and Deny work again for MCP tools in Claude Code 2.1.35x, and now also in Codex.
 - **Fix:** the red **End it and take over** button stays readable when you point at it.
 
