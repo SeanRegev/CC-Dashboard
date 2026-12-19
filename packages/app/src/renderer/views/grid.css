@@ -38,7 +38,8 @@
   flex: none; min-height: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 0 6px 0 11px;
   border-bottom: 1px solid var(--line-soft); min-width: 0;
 }
-.tile-badge { flex: none; display: inline-flex; }
+.tile-badge { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.tile-ctx[hidden] { display: none; }
 .tile-name { font-weight: 600; flex: 0 1 auto; min-width: 3ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-activity { flex: 1 1 0; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile.st-needs_you .tile-activity { color: var(--needs-text); }

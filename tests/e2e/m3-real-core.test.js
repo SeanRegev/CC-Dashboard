@@ -74,8 +74,7 @@ test('real core: subagents show in the tile strip, the sidebar badge and the dra
   // filter on one subagent: only its lines
   await app.click(`#activity-drawer .act-item.sub`);
   await app.waitFor(`document.querySelector('#activity-drawer .act-item.sub.on')`);
-  await app.waitFor(`[...document.querySelectorAll('#activity-drawer .act-line')].every((l) => !l.querySelector('.act-who'))`);
-  assert.ok(await app.evaluate(`document.querySelectorAll('#activity-drawer .act-line').length`) >= 2);
+  await app.waitFor(`(() => { const l = [...document.querySelectorAll('#activity-drawer .act-line')]; return l.length >= 2 && l.every((x) => !x.querySelector('.act-who')); })()`); // the feed is empty for a moment while it reloads
 
   // finished: the session goes idle and the chips collapse to "done"
   // Idle is brief between turns: each finished background subagent starts a <task-notification> turn

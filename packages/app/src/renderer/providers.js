@@ -17,6 +17,14 @@ export function providerOf(agent) {
   return PROVIDERS.find((p) => p.id === (agent && agent.provider)) || PROVIDERS[0];
 }
 
+/**
+ * Is there a context size to show? Claude's always; another tool's only once it has reported one.
+ * @param {{provider?: string}} agent @param {{contextWindow?: number}|undefined} usage
+ */
+export function hasContext(agent, usage) {
+  return providerOf(agent).id === 'claude' || Boolean(usage && usage.contextWindow);
+}
+
 /** @param {{provider?: string, model?: string, command?: string}|null|undefined} agent */
 export function providerBadge(agent) {
   const p = providerOf(agent);

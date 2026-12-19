@@ -9,13 +9,14 @@ const path = require('path');
 const REPO = path.join(__dirname, '..', '..');
 const readme = fs.readFileSync(path.join(REPO, 'README.md'), 'utf8').replace(/\r\n/g, '\n'); // CRLF on Windows checkouts
 
-test('README pictures exist and are real screenshots (PNG)', () => {
-  const images = [...readme.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]+src="([^"]+)"/g)].map((m) => m[1] || m[2]);
+test('README pictures exist: screenshots are real PNGs, the logo is an SVG', () => {
+  const images = [...readme.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)|<(?:img|source)[^>]+src(?:set)?="([^"]+)"/g)].map((m) => m[1] || m[2]);
   assert.ok(images.length >= 4, `README shows ${images.length} pictures`);
   for (const src of images) {
     assert.ok(!/^https?:/.test(src), `${src}: pictures are kept in the repo`);
     const file = path.join(REPO, src);
     assert.ok(fs.existsSync(file), `${src} exists`);
+    if (src.endsWith('.svg')) { assert.match(fs.readFileSync(file, 'utf8'), /<svg[\s>]/, `${src} is an SVG`); continue; }
     assert.deepEqual([...fs.readFileSync(file).subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], `${src} is a PNG`);
   }
 });

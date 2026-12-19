@@ -92,7 +92,7 @@ Every CI run also keeps the installer as a workflow artifact for 30 days:
 
 ## Notes for the core and app code (packaging rules)
 
-The installed layout is (`<install>` = the chosen folder, e.g. `%LOCALAPPDATA%\Programs\CC-Dashboard`):
+The installed layout is (`<install>` = the chosen folder, e.g. `%LOCALAPPDATA%\Programs\Helmio`; an update keeps the folder it finds):
 
 ```
 <install>\Helmio.exe

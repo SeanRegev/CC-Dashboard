@@ -12,7 +12,7 @@ import {
 import { TerminalView } from './terminal.js';
 import { renderSidebar } from './views/sidebar.js';
 import { openNewAgentDialog, openQuickSwitcher, isModalOpen, foreignModalOpen, modalKind, closeModal, toast } from './dialogs.js';
-import { providerBadge, providerOf } from './providers.js';
+import { hasContext, providerBadge, providerOf } from './providers.js';
 import { roleBadge } from './roles.js';
 import { approvalButtons, updateAttention } from './components/approval.js';
 import { createActivityDrawer } from './components/activity.js';
@@ -771,8 +771,8 @@ function renderPaneChrome(i, id) {
     h('span', { class: 'foot-activity', title: describeActivity(e.status) }, describeActivity(e.status).replace(/^Done · /, '')),
     h('span', { class: 'grow' }),
     mode ? h('span', { class: 'foot-item mode' }, mode) : null,
-    e.agent.provider && !usage.contextWindow ? null : contextGauge(usage), // M4 track B; another tool's is shown once known
-    e.agent.provider && !usage.contextWindow ? null : h('span', { class: 'foot-item foot-total', title: `${usage.total || 0} tokens used in this whole session (input + output + cache writes), not the context size${usage.costUsd ? `. API-equivalent estimate: ${formatCost(usage.costUsd)}` : ''}` }, h('span', { class: 'foot-num' }, formatTokens(usage.total)), ' session total'),
+    !hasContext(e.agent, usage) ? null : contextGauge(usage), // M4 track B; another tool's is shown once known
+    !hasContext(e.agent, usage) ? null : h('span', { class: 'foot-item foot-total', title: `${usage.total || 0} tokens used in this whole session (input + output + cache writes), not the context size${usage.costUsd ? `. API-equivalent estimate: ${formatCost(usage.costUsd)}` : ''}` }, h('span', { class: 'foot-num' }, formatTokens(usage.total)), ' session total'),
     h('span', { class: 'foot-item model' }, e.agent.provider === 'custom' ? e.agent.command : modelLabel(usage.model || e.agent.model)));
 }
 

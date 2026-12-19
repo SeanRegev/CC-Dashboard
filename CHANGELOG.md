@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0
+
+- **A new name and look.** CC-Dashboard is now **Helmio**, with a new logo and matching colours in the dark and light
+  themes. Your spaces, agents and settings stay where they are (`~/.cc-dashboard`).
+- **Codex agents.** The New agent dialog has a **Tool** choice: Claude Code, Codex or Other. A Codex agent shows live
+  status, its activity log, its context and Allow / Always / Deny, and a stopped one resumes its conversation.
+- **Trust the hooks once.** Codex asks you to trust Helmio's hooks at the first start. Helmio never skips that question
+  and never edits your Codex settings. Until you trust them, Codex works, but its status does not show.
+- **Any other terminal program.** Choose **Other** and type a command. Helmio shows when it prints and when it is quiet.
+- **A tool icon on every agent.** CL for Claude Code, CX for Codex and >_ for other programs, wherever an agent is shown.
+- **Both plans in the top bar.** Once a Codex agent has reported limits, the bar shows the 5-hour and weekly use of your
+  Claude plan and your ChatGPT plan.
+- **Only Claude for now:** tasks and their difficulty table, ready-made subagents, the Advisor, the Loadout and `/rc`.
+- **Protocol v8.** `provider` and `command` on agents, `codexLimits` in usage.
+
 ## 0.7.0
 
 - **Your Claude subscription.** Agents use your claude.ai login instead of `ANTHROPIC_API_KEY`, which `/rc` (Remote

@@ -1,13 +1,16 @@
 <div align="center">
 
-<img src="build/icon.png" width="96" alt="Helmio icon">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/helmio-logo-dark.svg">
+  <img src="docs/images/helmio-logo.svg" width="340" alt="Helmio">
+</picture>
 
 # Helmio
 
-**All your Claude Code sessions in one desktop window.**
+**All your coding agents in one desktop window.**
 
-Run several Claude Code agents across your projects, see at a glance which one needs you,
-and jump straight to it. Every agent is the real `claude` in a real terminal.
+Run several Claude Code and Codex agents across your projects, see at a glance which one needs you,
+and jump straight to it. Every agent is the real `claude` or `codex` in a real terminal.
 
 [**Download for Windows**](https://github.com/SeanRegev/CC-Dashboard/releases/latest) ·
 [Install](#install) · [Using it](#using-it) · [How it works](#how-it-works) · [Development](#development) · [Releases](#releasing)
@@ -18,7 +21,8 @@ and jump straight to it. Every agent is the real `claude` in a real terminal.
 
 <sub>The pictures are screenshots of the real app. Most show real Claude Code sessions (Haiku) working on two small demo
 projects ([`scripts/readme-screenshots.js`](scripts/readme-screenshots.js)). The ones with a `cc-dashboard` project, and
-the CodeBurn card, show made-up demo data ([`scripts/readme-screenshots-m4.js`](scripts/readme-screenshots-m4.js)).</sub>
+the CodeBurn card, show made-up demo data ([`scripts/readme-screenshots-m4.js`](scripts/readme-screenshots-m4.js)).
+The Codex picture shows the real Codex program with scripted answers. Some pictures still show the look before 0.8.</sub>
 
 ---
 
@@ -37,6 +41,7 @@ the CodeBurn card, show made-up demo data ([`scripts/readme-screenshots-m4.js`](
 - **Usage meter and Usage tables (0.4).** Your 5-hour and weekly limits in the top bar, in colours that get warmer as you near them, and cost and tokens per agent, space and day.
 - **Exact context use (0.4).** Each agent shows its context as `98k / 1M (10%)`, with the window size Claude really uses, and which model it runs.
 - **Tasks, worktrees and a review gate (0.5).** Write down work as tasks with a difficulty from ◆1 to ◆5. Each task gets an agent in its own git worktree, a fresh reviewer checks the change, and you press Merge.
+- **Codex agents, and any other terminal program (0.8).** Start Claude Code and Codex agents side by side. An icon shows which tool runs each one. See [Codex and other tools](#codex-and-other-tools).
 - **Ready-made subagents (0.7).** Main starts with a team: workers for each difficulty, Research, Docs, Tests, Reviewer, Design and Debug, each with its icon and a fitting model. Claude picks who does what. See [Main's subagents](#mains-subagents).
 - **An Advisor for hard decisions (0.7).** Main can ask Opus for a second opinion with a short summary, not the whole chat.
 - **Your Claude subscription and `/rc` (0.7).** Agents use your claude.ai login, so you can [follow them from your phone](#follow-an-agent-from-your-phone).
@@ -71,6 +76,7 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt` if you want to verify t
 
 1. **Add a space.** Click **Add space** and pick a project folder. A space is one folder; add as many as you like.
 2. **Start an agent.** Click **New agent** or press `Ctrl+T`. Give it a name and a first prompt, then choose:
+   - **Tool:** Claude Code, Codex or another program, see [Codex and other tools](#codex-and-other-tools).
    - **Model:** Default (whatever your Claude Code uses), Haiku, Sonnet or Opus.
    - **Permissions:** *Ask* (approve each tool, Claude Code's default), *Accept edits* (file edits go through) or *Plan* (read-only planning).
    - **Own git worktree** (in a git project): the agent works on its own branch, see [Worktrees](#worktrees).
@@ -81,6 +87,29 @@ The first time Claude Code opens a folder it asks whether you trust it. The agen
 
 In an agent's prompt, `Enter` sends and `Shift+Enter` starts a new line. The New agent dialog closes as soon as you press
 **Start agent**. If the start fails, it comes back with what you typed.
+
+### Codex and other tools
+
+Pick the **Tool** in the New agent dialog. Every agent then wears its tool's icon: **CL** for Claude Code, **CX** for
+Codex, **>_** for another program. Point at it to see the model or the command.
+
+![A Codex agent asks to run npm test: its card in the sidebar and its header have Allow, Always and Deny, and the CX icon marks it next to a Claude agent with the CL icon](docs/images/codex.png)
+
+**Codex.** Install it with `npm install -g @openai/codex`, then run `codex` once in a terminal and sign in. At the first
+start in Helmio, Codex says that hooks need review: these are the small commands that report its status to Helmio. Choose
+**Trust all and continue**, or **Review hooks** to read them first. After an update of Helmio it may ask again. If you
+don't trust them, Codex works as usual, but Helmio can't show its status.
+
+| Permissions | What a Codex agent may do |
+|---|---|
+| **Ask** | Read files. It asks before anything that changes something. |
+| **Accept edits** | Change files and run commands inside the project folder without asking. |
+| **Plan** | Read only. |
+
+**Other.** Type the command of any terminal program, for example `gemini` or `aider --model sonnet`. Helmio can't see
+inside it: the agent is *Working* while the program prints and *Done* when it is quiet. It has no Allow buttons and no usage.
+
+Tasks, the ready-made subagents, the Advisor, the Loadout and `/rc` work with Claude Code only for now.
 
 ### Follow an agent from your phone
 
@@ -464,6 +493,7 @@ All other keys go straight to Claude Code.
 |---|---|
 | New agents end at **Exited** right away, with "claude not found" | Claude Code isn't installed on Windows, or isn't on `PATH`. Check `claude --version` in a new PowerShell window. |
 | An agent stays on **needs you** with *"Claude is showing a screen that needs you"* | Open it: Claude is on a setup screen (trust this folder, sign in, update). Answer it in the terminal. |
+| A Codex agent stays on **needs you** with *"Codex is waiting at a start screen"* | Open it: sign in if it asks, and trust the Helmio hooks. |
 | Tasks say **waiting for the usage limit** | The 5-hour limit is at 90% or more. They start again when the limit drops or resets. |
 | A banner says the background service is from another version | Click **Restart now**. Your agents stop and can be resumed. |
 | "Core offline" at the bottom of the sidebar | The app restarts the core by itself. If it stays offline, look at `%USERPROFILE%\.cc-dashboard\core.log`. |
@@ -560,12 +590,13 @@ Every push also runs [CI](.github/workflows/ci.yml) on Windows and Linux, and ke
 
 ## Roadmap
 
+- **Done (0.8):** the name Helmio, Codex agents, any other terminal program, a tool icon on every agent, both plans in the top bar.
 - **Done (0.7):** ready-made subagents and an Advisor for Main, the claude.ai login and `/rc`, CodeBurn suggestions, subagents that look like agents everywhere, Shift+Enter.
 - **Done (0.6):** subagents as agents: full cards in the sidebar, grid tiles and board cards, a read-only live view of each subagent's conversation, Ctrl+K lists them, and finished ones fold away with Show finished.
 - **Done (0.5):** tasks with ◆1–◆5 routing, git worktrees per agent with merge and discard, the review gate (a fresh reviewer and your test command), space settings, the Code index in Loadout, the View ▾ menu, coloured usage gauges, and the update notice.
 - **Done (0.4):** exact context use from the status line, the usage meter and Usage tables, subagent cards.
 - **Done (0.3):** subagents and the activity log, sessions started outside the app, Take over.
 - **Done (0.2):** session roles, the project grid, Allow / Always / Deny and the Inbox, the board, the library, dashboards, settings with light and dark themes.
-- **Next:** macOS and Linux builds.
+- **Next:** Claude and Codex agents that start each other, tasks that pick the best tool for the job, macOS and Linux builds.
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).

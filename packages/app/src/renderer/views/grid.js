@@ -13,7 +13,7 @@
 import { h, mount, icon } from '../dom.js';
 import { gridOrder, describeActivity, cardTime, stateLabel, tailLines } from '../logic.js';
 import { gaugeData } from '../components/usage.js';
-import { providerBadge } from '../providers.js';
+import { hasContext, providerBadge } from '../providers.js';
 import { roleBadge, roleOf } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
@@ -226,7 +226,8 @@ export function createGridView(ctx) {
     t.gaugeFill.style.width = `${g.pct}%`;
     t.gaugeBar.className = `gauge-bar lvl-${g.level}`;
     t.gaugePct.textContent = g.text;
-    if (t.gaugePct.parentElement) t.gaugePct.parentElement.title = g.title;
+    const ctxEl = t.gaugePct.parentElement;
+    if (ctxEl) { ctxEl.title = g.title; ctxEl.hidden = !hasContext(e.agent, e.status && e.status.usage); }
     renderGridFold(ctx, t.subsSlot, t.id); // M6: "✓ N done" + "Show finished" (the subagents are tiles after this one)
   }
 
