@@ -28,6 +28,7 @@ Every agent is a real `claude` process in a real terminal; Helmio never re-imple
 | Views | `packages/app/src/renderer/views` (sidebar, inbox, board, allow/deny) | Views (milestone 2) |
 | Orchestration | `packages/core/src/orchestrate` (`tasks.js` queue and done rule, `router.js` difficulty routing, `worktree.js` git worktrees, `review.js` review gate) | Orchestration (milestone 5, 0.5) |
 | Loadout | `packages/core/src/loadout.js` (per-space MCP servers, `mcp.json`) | Core (milestone 5, 0.5) |
+| Agents that start agents | `packages/core/src/delegate.js` (the `helmio` MCP server) | Core |
 | Main's subagents | `packages/core/src/crew.js` (the `--agents` JSON) | Core |
 | Updates | `packages/app/src/main/updates.js` (update notice), `renderer/components/update-banner.js` (core version banner) | Shell (milestone 5, 0.5) |
 | Insight | `packages/core/src/insight` (usage, loadout, timeline) | Insight (milestone 3) |
@@ -212,6 +213,26 @@ next start. Models and efforts come from `difficultyRow`, the advisor's model fr
 - "At most once per job" and "send a summary" for the advisor are instructions in its description, not hard limits. The
   reviewer has Bash for `git diff` and tests, so for it "read-only" is also an instruction.
 - They run in the session's own folder, with no worktree, and do not pass through the task queue or the review gate.
+
+## Agents that start agents (0.9)
+
+`delegate.js` is an MCP server inside the core: `POST /mcp?agent=<id>`, streamable HTTP without sessions, the same token as
+`/hook`. A `tools/call` is answered as an event stream with a comment every 15 s, because `create_agent` and `get_result` may
+wait for minutes. Closing the connection ends the wait.
+
+- **Who gets it:** Claude and Codex agents without `Agent.createdBy`. Claude: `--mcp-config=<CC_HOME>/helmio-mcp.json`, which
+  reads the URL, agent and token from the environment, so no secret is on disk. Codex: `-c mcp_servers.helmio={...}`.
+- **`Agent.createdBy`:** the creator's id; `''` when the creator was removed or the task queue made the agent; missing on the
+  user's own agents. Only the core sets it: `agents.create` ignores it.
+- **Approval** is the tool's own permission prompt. Claude gets `permissions.ask` for `create_agent` in its settings file (an
+  ask rule wins over allow rules and over the permission mode), Codex gets `approval_mode="prompt"`. The other four tools are allowed.
+- **`Space.settings.createdAgents`** `{ on, ask, max }`. `ask` and `on` are read at launch; `max` on every call.
+- **Done** means: the Stop hook came and the agent is idle (no subagent running), or its process is gone. The answer is the
+  Stop hook's `last_assistant_message`, and after a restart of the core the activity log's last `turn_end`.
+- **Limit of this design:** every agent has the core's token in its environment (the hooks need it). An agent that may run any
+  shell command without asking could call the core directly. The rules above are for the tools, not a sandbox.
+
+`createdBy` and `createdAgents` are not in the typedefs of `packages/shared/protocol.js` yet.
 
 ## Loadout and the Code index (0.5)
 

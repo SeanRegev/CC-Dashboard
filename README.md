@@ -41,6 +41,7 @@ The Codex picture shows the real Codex program with scripted answers. Some pictu
 - **Usage meter and Usage tables (0.4).** Your 5-hour and weekly limits in the top bar, in colours that get warmer as you near them, and cost and tokens per agent, space and day.
 - **Exact context use (0.4).** Each agent shows its context as `98k / 1M (10%)`, with the window size Claude really uses, and which model it runs.
 - **Tasks, worktrees and a review gate (0.5).** Write down work as tasks with a difficulty from ◆1 to ◆5. Each task gets an agent in its own git worktree, a fresh reviewer checks the change, and you press Merge.
+- **Agents that start agents (0.9).** Ask Claude to hand a job to Codex, or the other way round. You approve each one. See [Agents that start agents](#agents-that-start-agents).
 - **Codex agents, and any other terminal program (0.8).** Start Claude Code and Codex agents side by side. An icon shows which tool runs each one. See [Codex and other tools](#codex-and-other-tools).
 - **Ready-made subagents (0.7).** Main starts with a team: workers for each difficulty, Research, Docs, Tests, Reviewer, Design and Debug, each with its icon and a fitting model. Claude picks who does what. See [Main's subagents](#mains-subagents).
 - **An Advisor for hard decisions (0.7).** Main can ask Opus for a second opinion with a short summary, not the whole chat.
@@ -252,6 +253,7 @@ Open **Space settings** from the Tasks view (for the current space). It holds:
 
 - **Test command:** run after each task, in the task's worktree. Empty means review only.
 - **Max agents:** how many task agents the space runs at once (default 3).
+- **Agents that start agents:** on or off, ask first, and how many at once. See [below](#agents-that-start-agents).
 - **Difficulty table:** the model, effort, worktree and reviewer for each ◆ level, editable.
 - **Loadout:** the Code index on or off for this space (see below).
 
@@ -286,6 +288,30 @@ worktree of their own. They are set when a session starts or resumes, so a chang
 setting applies from the next start.
 
 ![Main in the landing-page project handed out three jobs: Worker ◆1 changes a button text, Docs writes a help page and Research looks for screen reader problems, each as its own tile and sidebar card](docs/images/main-subagents.png)
+
+### Agents that start agents
+
+Claude can start a Codex agent, and Codex can start a Claude agent. Ask for it in your own words:
+
+> Plan this change. Then start a Codex agent to build it, wait for it, and review what it did.
+
+1. Your agent writes the task and asks to start the new agent. The Inbox shows the whole task. You press **Allow** or **Deny**.
+2. The new agent appears as its own card, marked *by* the agent that started it. You can open it and answer it like any other.
+3. When it is done, its answer goes back to the agent that started it, which can send it a follow-up.
+
+On a long job you can keep talking to Claude: after two minutes it waits in the background, and goes on by itself when the
+answer comes. Codex waits without doing anything else.
+
+The rules, which Helmio enforces:
+
+- You approve **every** new agent. You can turn that off for a space.
+- At most **3** run at once in a space (1 to 10). The next one waits for a free place. Agents you start yourself don't count.
+- An agent that was started by an agent can't start more.
+- It never gets more permissions than the agent that started it. By default it only reads.
+- If it edits files, it works in its own [worktree](#worktrees), which starts at your last commit. You merge it.
+
+The switches are in **Tasks → Space settings**. They apply to agents you start or restart after the change. Each new agent uses
+your plan like any other session. Agents from the task queue and from **Other** tools don't have this.
 
 ### Loadout and the Code index
 

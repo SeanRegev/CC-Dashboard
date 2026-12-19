@@ -101,7 +101,7 @@ export function createInboxView(ctx) {
     const p = readablePrompt(st);
     const waited = formatRelativeTime(st.needsSince || st.updatedAt);
     const ask = p
-      ? h('div', { class: 'inbox-ask', title: `${p.tool}: ${p.detail}\n${p.question}` },
+      ? h('div', { class: `inbox-ask${p.tool === 'mcp__helmio__create_agent' ? ' whole' : ''}`, title: `${p.tool}: ${p.detail}\n${p.question}` },
         h('span', { class: 'inbox-tool' }, toolLabel(p.tool)),
         p.detail ? h('code', { class: 'inbox-detail' }, p.detail) : null,
         h('span', { class: 'inbox-question' }, p.question))

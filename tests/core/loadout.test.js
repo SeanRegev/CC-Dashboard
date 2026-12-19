@@ -102,10 +102,11 @@ test('core: the agent starts with --mcp-config before its prompt; nothing for a 
   await waitFor(() => argvLog(core.home).length === 2, { what: 'both launched' });
   // The two agents start in parallel: their launch order (and so the log order) is not fixed.
   const logs = argvLog(core.home);
-  const withFlag = logs.filter((l) => l.some((x) => x.startsWith('--mcp-config')));
-  assert.equal(withFlag.length, 1, 'only the indexed space gets --mcp-config');
+  const own = (x) => x.startsWith('--mcp-config') && !x.endsWith('helmio-mcp.json'); // every agent has Helmio's own (delegate.js)
+  const withFlag = logs.filter((l) => l.some(own));
+  assert.equal(withFlag.length, 1, 'only the indexed space gets the --mcp-config of a space');
   const b = withFlag[0];
-  const flag = b.find((x) => x.startsWith('--mcp-config='));
+  const flag = b.find(own);
   assert.ok(flag, JSON.stringify(b));
   assert.equal(b[b.length - 1], 'hello', 'the prompt stays last');
   const file = flag.slice('--mcp-config='.length);

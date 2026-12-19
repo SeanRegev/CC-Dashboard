@@ -3,6 +3,7 @@
  * Pure helpers of the activity drawer, the subagent strip and the badges (no DOM, so Node tests import it).
  * Owner: the Activity UI track (M3). Types: Subagent and ActivityEntry in packages/shared/protocol.js.
  */
+import { toolLabel } from '../logic.js';
 
 /**
  * An exact copy of protocol.js SUBAGENT_TYPES / SUBAGENT_DEFAULT_EMOJI (the renderer can't import the
@@ -182,7 +183,7 @@ export function describeEntry(e, lookup) {
   switch (e.kind) {
     case 'prompt': label = ''; detail = e.text || ''; break;
     case 'tool': case 'tool_done': case 'tool_error': case 'permission':
-      label = e.tool || k.label;
+      label = e.tool ? toolLabel(e.tool) : k.label;
       detail = e.detail || '';
       if (e.kind === 'tool_error' && e.text) detail = detail ? `${detail}: ${e.text}` : e.text;
       if (e.kind === 'permission') detail = detail || 'asked for permission';

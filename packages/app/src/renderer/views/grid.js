@@ -19,7 +19,7 @@ import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
 import { renderGridFold, createSubagentTiles, isShowFinished } from '../components/subagent-cards.js';
 import { visibleSubagents } from '../components/subagent-cards-logic.js';
-import { gitBadge, taskTag } from '../components/task-badges.js';
+import { gitBadge, startedBy, taskTag } from '../components/task-badges.js';
 import { branchBadge } from '../components/task-logic.js';
 import { createExternalTiles, externalOfSpace } from '../components/external.js';
 
@@ -231,13 +231,14 @@ export function createGridView(ctx) {
     renderGridFold(ctx, t.subsSlot, t.id); // M6: "✓ N done" + "Show finished" (the subagents are tiles after this one)
   }
 
-  /** M5: the branch badge and the task's ◆ + title, re-drawn only when they change. @param {Tile} t @param {{status:any}} e */
+  /** M5: the branch badge and the task's ◆ + title, re-drawn only when they change. @param {Tile} t @param {{agent:any, status:any}} e */
   function fillTileTask(t, e) {
     const tag = taskTag(ctx, e.status);
-    const key = `${e.status && e.status.git ? branchBadge(e.status.git)?.text : ''}|${tag ? tag.textContent : ''}`;
+    const by = startedBy(ctx, e.agent);
+    const key = `${by ? by.textContent : ''}|${e.status && e.status.git ? branchBadge(e.status.git)?.text : ''}|${tag ? tag.textContent : ''}`;
     if (key === t.taskKey) return;
     t.taskKey = key;
-    mount(t.taskSlot, gitBadge(e.status), tag);
+    mount(t.taskSlot, by, gitBadge(e.status), tag);
   }
 
   function markFocus() {

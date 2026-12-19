@@ -1,5 +1,5 @@
 // @ts-check
-/** Space settings for tasks (M5 track E): test command, max agents, the difficulty table. Saved with spaces.update. */
+/** Space settings: test command, max agents, agents started by agents, the difficulty table. Saved with spaces.update. */
 import { h, icon } from '../dom.js';
 import { openModal } from '../dialogs.js';
 import { difficultyTable, settingsPatch, EFFORTS, MODELS, modelLabel, DIFFICULTY_HINTS, DEFAULT_DIFFICULTY } from './task-logic.js';
@@ -17,6 +17,14 @@ export function openSpaceSettings(ctx, spaceId) {
   const st = space.settings || {};
   const test = /** @type {HTMLInputElement} */ (h('input', { id: 'ss-test', class: 'input', value: st.testCommand || '', placeholder: 'e.g. npm test (empty: review only)', spellcheck: 'false', autocomplete: 'off' }));
   const max = /** @type {HTMLInputElement} */ (h('input', { id: 'ss-max', class: 'input', type: 'number', min: '1', max: '10', value: String(st.maxAgents || 3) }));
+  const c = st.createdAgents || {};
+  const box = (/** @type {string} */ id, /** @type {boolean} */ on) => /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id, checked: on }));
+  const cOn = box('ss-created-on', c.on !== false);
+  const cAsk = box('ss-created-ask', c.ask !== false);
+  const cMax = /** @type {HTMLInputElement} */ (h('input', { id: 'ss-created-max', class: 'input', type: 'number', min: '1', max: '10', value: String(c.max || 3) }));
+  const sync = () => { cAsk.disabled = cMax.disabled = !cOn.checked; };
+  cOn.addEventListener('change', sync);
+  sync();
   const rows = difficultyTable(space).map((r, i) => {
     const model = select(MODELS, r.model, Object.fromEntries(MODELS.map((m) => [m, modelLabel(m)])));
     const effort = select(EFFORTS, r.effort);
@@ -33,12 +41,18 @@ export function openSpaceSettings(ctx, spaceId) {
   const form = /** @type {HTMLFormElement} */ (h('form', { class: 'modal space-settings-modal', novalidate: true, role: 'dialog', 'aria-label': 'Space settings' },
     h('div', { class: 'modal-head' },
       h('span', { class: 'modal-icon' }, icon('folder')),
-      h('div', null, h('div', { class: 'modal-title' }, `${space.name}: task settings`), h('div', { class: 'modal-sub' }, 'Used by the review gate and by the router that picks an agent for a task.')),
+      h('div', null, h('div', { class: 'modal-title' }, `${space.name}: space settings`), h('div', { class: 'modal-sub' }, 'For the tasks and the agents of this space.')),
       h('button', { type: 'button', class: 'icon-btn modal-x', title: 'Close (Esc)', onclick: () => close() }, icon('close'))),
     h('div', { class: 'modal-body' },
       h('div', { class: 'field-row' },
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Test command'), test),
-        h('label', { class: 'field ss-max' }, h('span', { class: 'label' }, 'Max agents'), max)),
+        h('label', { class: 'field ss-max' }, h('span', { class: 'label' }, 'Max task agents'), max)),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Agents that start agents'),
+        h('div', { class: 'ss-created' },
+          h('label', { class: 'check' }, cOn, 'Claude and Codex may start each other'),
+          h('label', { class: 'check' }, cAsk, 'Ask me before each one'),
+          h('label', { class: 'check' }, 'At most', cMax, 'at once')),
+        h('span', { class: 'hint' }, 'For agents you start or restart from now on.')),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Difficulty table'),
         h('table', { class: 'ss-table' },
           h('thead', null, h('tr', null, h('th'), h('th', null, 'Model'), h('th', null, 'Effort'), h('th', { class: 'center' }, 'Worktree'), h('th', null, 'Reviewer'))),
@@ -48,7 +62,7 @@ export function openSpaceSettings(ctx, spaceId) {
     h('div', { class: 'modal-foot' }, h('button', { type: 'button', class: 'btn ghost', onclick: () => close() }, 'Cancel'), save)));
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const r = settingsPatch({ testCommand: test.value, maxAgents: max.value, rows: rows.map((x) => x.get()) });
+    const r = settingsPatch({ testCommand: test.value, maxAgents: max.value, rows: rows.map((x) => x.get()), created: { on: cOn.checked, ask: cAsk.checked, max: cMax.value } });
     if ('error' in r) { err.textContent = r.error; return; }
     save.disabled = true;
     err.textContent = '';

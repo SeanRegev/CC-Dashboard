@@ -12,7 +12,8 @@
  *  - one answer in flight per agent (no double press).
  */
 import { h, icon } from '../dom.js';
-import { waitingCount } from '../logic.js';
+import { toolLabel, waitingCount } from '../logic.js';
+export { toolLabel };
 import { askedByInfo } from './activity-logic.js';
 import { typeIcon } from '../roles.js';
 
@@ -35,12 +36,6 @@ export function readablePrompt(status) {
 export function optionOf(prompt, kind) {
   const list = prompt ? prompt.options.filter((/** @type {any} */ o) => o.kind === kind) : [];
   return list.length === 1 ? list[0] : null;
-}
-
-/** "mcp__github__create_issue" → "github · create_issue"; others unchanged. @param {string} tool */
-export function toolLabel(tool) {
-  const m = /^mcp__(.+?)__(.+)$/.exec(String(tool || ''));
-  return m ? `${m[1]} · ${m[2]}` : String(tool || 'Tool');
 }
 
 /** Is an answer for this agent on its way to the core? @param {string} id */

@@ -142,12 +142,14 @@ export function parsePatch(patch, maxLines = 2000) {
   return { files, truncated };
 }
 
-/** Check the settings form values; returns the patch or an error message. @param {{testCommand: string, maxAgents: string, rows: any[]}} f */
+/** Check the settings form values; returns the patch or an error message. @param {{testCommand: string, maxAgents: string, rows: any[], created: {on: boolean, ask: boolean, max: string}}} f */
 export function settingsPatch(f) {
   const max = Number(f.maxAgents);
   if (!Number.isInteger(max) || max < 1 || max > 10) return { error: 'Max agents must be a whole number from 1 to 10.' };
+  const most = Number(f.created.max);
+  if (!Number.isInteger(most) || most < 1 || most > 10) return { error: 'Agents started by agents: at most 1 to 10 at once.' };
   for (let i = 0; i < f.rows.length; i++) if (!f.rows[i].model) return { error: `◆${i + 1} needs a model.` };
-  return { patch: { testCommand: f.testCommand.trim(), maxAgents: max, difficulty: f.rows.map((r) => ({ model: r.model, effort: r.effort, worktree: !!r.worktree, reviewer: r.reviewer || '' })) } };
+  return { patch: { testCommand: f.testCommand.trim(), maxAgents: max, createdAgents: { on: f.created.on, ask: f.created.ask, max: most }, difficulty: f.rows.map((r) => ({ model: r.model, effort: r.effort, worktree: !!r.worktree, reviewer: r.reviewer || '' })) } };
 }
 
 /** A sentence from a core message: capital first letter, ends with a full stop. @param {string} msg */

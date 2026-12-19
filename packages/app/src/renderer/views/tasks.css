@@ -35,6 +35,11 @@
 .git-badge { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; color: var(--faint); font-size: 11.5px; }
 .git-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .git-icon { flex: none; }
+/* "by Boss": an agent started this one */
+.started-by { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11.5px; }
+.started-by b { font-weight: 600; color: inherit; }
+.ss-created { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.ss-created .input { width: 64px; }
 .task-tag { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; font-size: 11.5px; color: var(--muted); }
 .task-tag .diamond { line-height: 16px; font-size: 10.5px; }
 .task-tag-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

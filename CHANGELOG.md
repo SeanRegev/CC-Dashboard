@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 (not released yet)
+
+- **Agents that start agents.** Claude can start a Codex agent, give it a task and get its answer, and Codex can do the same
+  with Claude. You approve each new one. At most 3 run at once in a space, they never get more permissions than the agent
+  that started them, they can't start more, and one that edits files gets its own worktree. Space settings has the switches.
+- **Fix:** Allow and Deny work again for MCP tools in Claude Code 2.1.35x, and now also in Codex.
+- **Fix:** the red **End it and take over** button stays readable when you point at it.
+
 ## 0.8.0
 
 - **A new name and look.** CC-Dashboard is now **Helmio**, with a new logo and matching colours in the dark and light

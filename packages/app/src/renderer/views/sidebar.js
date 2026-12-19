@@ -2,7 +2,7 @@
 /** Left sidebar: quick-switch button, spaces with counts, agents of the current space. */
 import { h, mount, icon, kbd } from '../dom.js';
 import { sortAgents, spaceCounts, describeActivity, cardTime, stateLabel, groupBySpace, answeredInMain } from '../logic.js';
-import { gitBadge, taskTag } from '../components/task-badges.js';
+import { gitBadge, startedBy, taskTag } from '../components/task-badges.js';
 import { providerBadge } from '../providers.js';
 import { toolsButton } from '../components/tools.js';
 import { roleBadge } from '../roles.js';
@@ -81,6 +81,7 @@ export function renderSidebar(root, s, act, ctx) {
     h('span', { class: 'card-meta' },
       providerBadge(e.agent),
       roleBadge(e.agent),
+      ctx ? startedBy(ctx, e.agent) : null,
       ctx ? subagentBadge(ctx, id, e.status) : null, // M3 Activity UI
       gitBadge(e.status), ctx ? taskTag(ctx, e.status) : null), // M5 E
     approval);

@@ -184,10 +184,17 @@ test('space settings: test command, max agents and the table are saved with spac
   await app.click('#ss-save');
   assert.match(await app.evaluate(`document.querySelector('.space-settings-modal .form-error').textContent`), /Max agents/);
   await app.evaluate(`(() => { const i = document.querySelector('#ss-max'); i.value = '4'; const s = document.querySelector('.ss-table tr[data-level="1"] select'); s.value = 'sonnet'; })()`);
+  assert.deepEqual(await app.evaluate(`['on', 'ask'].map((k) => document.querySelector('#ss-created-' + k).checked)`), [true, true], 'on, and it asks first');
+  await app.click('#ss-created-on');
+  assert.equal(await app.evaluate(`document.querySelector('#ss-created-ask').disabled && document.querySelector('#ss-created-max').disabled`), true);
+  await app.click('#ss-created-on');
+  await app.click('#ss-created-ask');
+  await app.evaluate(`(() => { document.querySelector('#ss-created-max').value = '5'; })()`);
   await app.click('#ss-save');
   await app.waitFor(`!document.querySelector('[data-modal]')`);
   assert.equal(mock.state.spaces.find((s) => s.id === 'cc-dashboard').settings.maxAgents, 4);
   assert.equal(mock.state.spaces.find((s) => s.id === 'cc-dashboard').settings.testCommand, 'npm run lint');
+  assert.deepEqual(mock.state.spaces.find((s) => s.id === 'cc-dashboard').settings.createdAgents, { on: true, ask: false, max: 5 });
   // the new table shows in the ◆ picker
   await app.click('#tasks-new');
   await app.waitFor(`document.querySelector('.dp')`);

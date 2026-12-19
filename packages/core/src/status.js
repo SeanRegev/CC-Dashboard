@@ -210,7 +210,7 @@ function applyEvent(status, rt, event, payload, now = Date.now(), ctx = {}) {
         s.tool = tool;
         s.detail = detail;
       }
-      s.message = `Wants to use ${tool || 'a tool'}` + (detail ? `: ${detail}` : '');
+      s.message = tool === 'mcp__helmio__create_agent' ? 'Wants to start another agent' : `Wants to use ${tool || 'a tool'}` + (detail ? `: ${detail}` : '');
       s.permission = true;
       if (sid) s.askedBy = sid;
       else delete s.askedBy;

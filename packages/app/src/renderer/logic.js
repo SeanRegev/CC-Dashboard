@@ -144,6 +144,25 @@ export function modelLabel(model) {
   return m[3] ? `${fam} ${m[2]}.${m[3]}` : `${fam} ${m[2]}`;
 }
 
+/** Helmio's own tools (core/delegate.js), in words. @type {Record<string, string>} */
+const HELMIO_TOOLS = { create_agent: 'Start an agent', get_result: 'Waiting for its agent', send_message: 'Message to its agent', list_agents: 'Its agents', stop_agent: 'Stop its agent' };
+
+/** "mcp__github__create_issue" → "github · create_issue"; others unchanged. @param {string|undefined} tool */
+export function toolLabel(tool) {
+  const m = /^mcp__(.+?)__(.+)$/.exec(String(tool || ''));
+  if (m && m[1] === 'helmio' && HELMIO_TOOLS[m[2]]) return HELMIO_TOOLS[m[2]];
+  return m ? `${m[1]} · ${m[2]}` : String(tool || 'Tool');
+}
+
+/**
+ * The agent that started this one, or null (the user's own, or its creator is gone).
+ * @param {Map<string, {agent: any}>} entries @param {{createdBy?: string}} agent
+ */
+export function creatorOf(entries, agent) {
+  const e = agent.createdBy ? entries.get(agent.createdBy) : undefined;
+  return e ? e.agent : null;
+}
+
 /**
  * One line for the sidebar: what the agent is doing right now.
  * @param {{state:string, tool?:string, detail?:string, message?:string, lastPrompt?:string}|undefined} status
@@ -153,8 +172,8 @@ export function describeActivity(status) {
   switch (status.state) {
     case 'needs_you': return status.message || 'Waiting for your input';
     case 'working':
-      if (status.tool && status.detail) return `${status.tool} · ${status.detail}`;
-      if (status.tool) return status.tool;
+      if (status.tool && status.detail) return `${toolLabel(status.tool)} · ${status.detail}`;
+      if (status.tool) return toolLabel(status.tool);
       return 'Thinking…';
     case 'starting': return 'Starting…';
     case 'idle': return status.lastPrompt ? `Done · ${status.lastPrompt}` : 'Ready for a prompt';

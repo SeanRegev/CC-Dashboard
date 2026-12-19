@@ -21,13 +21,18 @@ const path = require('path');
 const SERVER = 'helmio';
 const DEFAULT_MAX = 3;
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
-/** get_result waits this long by default, and at most MAX_WAIT_S. Codex gives a tool call TOOL_TIMEOUT_S. */
-const WAIT_S = 300;
-const MAX_WAIT_S = 600;
+/**
+ * get_result waits this long unless told otherwise, and never longer: each "still working" answer costs the model a turn.
+ * Claude Code moves a tool call to the background after 2 minutes and is told when it ends; Codex waits in its turn.
+ */
+const WAIT_S = { claude: 3600, codex: 840 };
 const SLOT_WAIT_MS = 600_000;
-const TOOL_TIMEOUT_S = 900;
+/** The time limit we give the two programs for one call: a little more than the wait. */
+const TIMEOUT_S = { claude: 3700, codex: 900 };
 const TASK_MAX = 12_000;
 const RESULT_MAX = 20_000;
+/** The app shows this much of a permission prompt. */
+const SHOWN_MAX = 2000;
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 const str = (/** @type {string} */ description) => ({ type: 'string', description });
@@ -53,7 +58,7 @@ const TOOLS = Object.freeze([
     description: 'Wait for an agent you started to finish, and get its final message. If it is still working when the wait ends, you get its state: call again.',
     inputSchema: {
       type: 'object', additionalProperties: false, required: ['id'],
-      properties: { id: ID, wait_seconds: { type: 'number', minimum: 0, maximum: MAX_WAIT_S, description: `Default ${WAIT_S}. 0 answers at once.` } },
+      properties: { id: ID, wait_seconds: { type: 'number', minimum: 0, description: 'Leave it out to wait until it is done. 0 answers at once.' } },
     },
   },
   {
@@ -145,12 +150,12 @@ class Delegate {
     if (agent.provider === 'codex') {
       const url = `${this.core.coreUrl}/mcp?agent=${encodeURIComponent(agent.id)}`;
       const modes = [['create_agent', ask ? 'prompt' : 'approve'], ...QUIET_TOOLS.map((n) => [n, 'approve'])];
-      return done(['-c', `mcp_servers.${SERVER}={url=${JSON.stringify(url)},env_http_headers={x-cc-token="CC_TOKEN"},tool_timeout_sec=${TOOL_TIMEOUT_S},`
+      return done(['-c', `mcp_servers.${SERVER}={url=${JSON.stringify(url)},env_http_headers={x-cc-token="CC_TOKEN"},tool_timeout_sec=${TIMEOUT_S.codex},`
         + `tools={${modes.map(([n, m]) => `${n}={approval_mode="${m}"}`).join(',')}}}`]);
     }
     // The token and the agent come from the agent's environment, so the file holds no secret.
     const mcp = path.join(this.core.home, 'helmio-mcp.json');
-    write(mcp, { mcpServers: { [SERVER]: { type: 'http', url: '${CC_CORE_URL}/mcp?agent=${CC_AGENT_ID}', headers: { 'x-cc-token': '${CC_TOKEN}' }, timeout: TOOL_TIMEOUT_S * 1000 } } });
+    write(mcp, { mcpServers: { [SERVER]: { type: 'http', url: '${CC_CORE_URL}/mcp?agent=${CC_AGENT_ID}', headers: { 'x-cc-token': '${CC_TOKEN}' }, timeout: TIMEOUT_S.claude * 1000 } } });
     const rule = (/** @type {string} */ n) => `mcp__${SERVER}__${n}`;
     const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     // An ask rule asks in every permission mode, also when the user's own rules allow all MCP tools.
@@ -301,7 +306,8 @@ class Delegate {
   /** @param {any} me @param {any} args @param {AbortSignal} signal */
   async get_result(me, args, signal) {
     const { id, name } = this.mine(me, args);
-    const s = Number.isFinite(args.wait_seconds) ? Math.min(MAX_WAIT_S, Math.max(0, args.wait_seconds)) : WAIT_S;
+    const most = me.provider === 'codex' ? WAIT_S.codex : WAIT_S.claude;
+    const s = Number.isFinite(args.wait_seconds) ? Math.min(most, Math.max(0, args.wait_seconds)) : most;
     const done = await this.until(() => {
       if (!this.core.agents.has(id)) throw new ToolError(`The user removed "${name}".`);
       const l = this.look(id);
@@ -419,14 +425,16 @@ function friendlyPrompt(prompt, input) {
   const out = { ...prompt, options: prompt.options.map((/** @type {any} */ o) => (o.kind === 'allow_always' ? { ...o, kind: 'allow_other' } : o)) };
   const i = input && typeof input === 'object' ? input : {};
   // Only when the hook's request is the one on screen.
-  if (typeof i.name === 'string' && typeof i.task === 'string' && prompt.detail.replace(/\s+/g, '').includes(i.name.replace(/\s+/g, ''))) out.detail = describe(i).slice(0, 2000);
+  if (typeof i.name === 'string' && typeof i.task === 'string' && prompt.detail.replace(/\s+/g, '').includes(i.name.replace(/\s+/g, ''))) out.detail = describe(i);
   return out;
 }
 
 /** @param {any} i create_agent's input */
 function describe(i) {
   const what = [i.tool === 'codex' ? 'Codex' : 'Claude', i.model, i.effort && `${i.effort} effort`, i.can_edit === true ? 'edits files in its own worktree' : 'reads only'].filter(Boolean).join(', ');
-  return `"${plain(String(i.name))}" (${what}): ${plain(String(i.task))}`;
+  const all = `"${plain(String(i.name))}" (${what}): ${plain(String(i.task))}`;
+  // Never let someone allow a text they cannot see: say that there is more, first.
+  return all.length <= SHOWN_MAX ? all : `LONG TASK, only the start is shown here (${all.length} characters in all; open the agent to read it): ${all.slice(0, SHOWN_MAX - 150)}…`;
 }
 
 /** @param {string} file @param {any} data */

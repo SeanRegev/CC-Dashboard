@@ -4,12 +4,19 @@
  * the branch with ahead / dirty counts, and the ◆N difficulty (with the task title for an agent's task).
  */
 import { h } from '../dom.js';
+import { creatorOf } from '../logic.js';
 import { branchBadge } from './task-logic.js';
 
 /** The branch badge for an agent's status, or null when it has no worktree. @param {any} status AgentStatus */
 export function gitBadge(status) {
   const b = branchBadge(status && status.git);
   return b ? h('span', { class: 'git-badge', title: b.title, dataset: { branch: status.git.branch } }, h('span', { class: 'git-icon', 'aria-hidden': 'true' }, '⑂'), h('span', { class: 'git-text' }, b.text)) : null;
+}
+
+/** "by Boss": the agent that started this one, or null. @param {import('../context.js').ViewContext} ctx @param {any} agent */
+export function startedBy(ctx, agent) {
+  const by = creatorOf(ctx.state().entries, agent);
+  return by ? h('span', { class: 'started-by', title: `Started by the agent ${by.name}` }, 'by ', h('b', null, by.name)) : null;
 }
 
 /** ◆N. @param {number} n */

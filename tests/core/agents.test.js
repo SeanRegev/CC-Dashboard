@@ -41,7 +41,7 @@ test('create agent: starting -> idle, with lastPrompt, files, counts, usage and 
 
   const argv = argvLog(core.home)[0];
   assert.deepEqual(argv.slice(0, 2), ['--session-id', agent.sessionId]);
-  assert.equal(argv[argv.indexOf('--settings') + 1], path.join(core.home, 'hooks-settings.json'));
+  assert.equal(argv[argv.indexOf('--settings') + 1], path.join(core.home, 'hooks-settings-agents-ask.json')); // ours, with the rule for create_agent (delegate.js)
   assert.equal(argv[argv.indexOf('--model') + 1], 'sonnet');
   assert.equal(argv[argv.indexOf('--effort') + 1], 'high');
   assert.equal(argv[argv.indexOf('--permission-mode') + 1], 'plan');

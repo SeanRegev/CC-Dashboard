@@ -6,7 +6,7 @@
 import { h, mount } from '../dom.js';
 import { boardColumns, BOARD_COLUMNS, describeActivity, cardTime, } from '../logic.js';
 import { gaugeData } from '../components/usage.js';
-import { gitBadge, taskTag } from '../components/task-badges.js';
+import { gitBadge, startedBy, taskTag } from '../components/task-badges.js';
 import { hasContext, providerBadge } from '../providers.js';
 import { roleBadge } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
@@ -60,7 +60,7 @@ export function createBoardView(ctx) {
     },
     h('div', { class: 'bc-top' }, h('span', { class: `dot st-${st}` }), h('span', { class: 'bc-name', title: e.agent.name }, e.agent.name), h('span', { class: 'bc-time' }, cardTime(e.status))),
     h('div', { class: 'bc-meta' }, providerBadge(e.agent), roleBadge(e.agent), h('span', { class: 'bc-space' }, ctx.spaceName(e.agent.spaceId))),
-    gitBadge(e.status) || taskTag(ctx, e.status) ? h('div', { class: 'bc-task' }, gitBadge(e.status), taskTag(ctx, e.status)) : null,
+    startedBy(ctx, e.agent) || gitBadge(e.status) || taskTag(ctx, e.status) ? h('div', { class: 'bc-task' }, startedBy(ctx, e.agent), gitBadge(e.status), taskTag(ctx, e.status)) : null,
     h('div', { class: 'bc-activity', title: describeActivity(e.status) }, describeActivity(e.status)),
     !hasContext(e.agent, e.status && e.status.usage) ? null : h('div', { class: 'bc-foot' },
       h('span', { class: 'bc-ctx', title: g.title }, h('span', { class: `gauge-bar lvl-${g.level}` }, h('span', { class: 'gauge-fill', style: { width: `${g.pct}%` } })), h('span', { class: 'gauge-pct' }, g.text))),

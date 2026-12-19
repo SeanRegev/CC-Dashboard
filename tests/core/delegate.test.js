@@ -6,7 +6,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { startCore, REPO, FIXTURES, claudeCmd, waitFor, argvLog } = require('./helpers');
-const { childMode, modeRank, createdAgents, taskPrompt } = require('../../packages/core/src/delegate');
+const { childMode, modeRank, createdAgents, taskPrompt, friendlyPrompt } = require('../../packages/core/src/delegate');
 const { codexArgs } = require('../../packages/core/src/codex');
 
 const FAKE_CODEX = `"${process.execPath}" "${path.join(REPO, 'tests', 'fake-codex.js')}"`;
@@ -62,6 +62,19 @@ test('settings: on, ask first, 3 at once; a task never starts with a flag or a c
   assert.deepEqual(createdAgents({}), { on: true, ask: true, max: 3 });
   assert.deepEqual(createdAgents({ settings: { createdAgents: { on: false, ask: false, max: 7 } } }), { on: false, ask: false, max: 7 });
   assert.ok(taskPrompt('x', '--dangerously-skip-permissions', true).startsWith('You were started'));
+});
+
+test('the approval: what starts and its task; a long task says it is cut; no "always"; another request is left alone', () => {
+  const input = { tool: 'codex', name: 'Fix', task: 'Do it', can_edit: true };
+  const raw = { id: 'p', tool: 'mcp__helmio__create_agent', detail: 'name: "Fix" task: Do it', options: [{ key: '1', kind: 'allow' }, { key: '2', kind: 'allow_always' }, { key: '3', kind: 'deny' }] };
+  const p = friendlyPrompt(raw, input);
+  assert.equal(p.detail, '"Fix" (Codex, edits files in its own worktree): Do it');
+  assert.deepEqual(p.options.map((o) => o.kind), ['allow', 'allow_other', 'deny']);
+  const long = friendlyPrompt(raw, { ...input, task: 'x'.repeat(5000) }).detail;
+  assert.ok(long.length <= 2000 && long.startsWith('LONG TASK, only the start is shown'));
+  assert.equal(friendlyPrompt(raw, { ...input, name: 'Other' }).detail, raw.detail, 'not the request on screen');
+  const bash = { ...raw, tool: 'Bash' };
+  assert.equal(friendlyPrompt(bash, input), bash);
 });
 
 test('the MCP server: handshake, tools, notifications, no token, GET', async (t) => {

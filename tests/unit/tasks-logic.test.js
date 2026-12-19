@@ -64,13 +64,16 @@ test('parsePatch splits files, counts lines and caps big patches', async () => {
 test('settingsPatch validates max agents and builds 5 rows', async () => {
   const r = await load();
   const rows = r.DEFAULT_DIFFICULTY.map((/** @type {any} */ x) => ({ ...x }));
-  assert.ok(r.settingsPatch({ testCommand: ' npm test ', maxAgents: '0', rows }).error);
-  const ok = r.settingsPatch({ testCommand: ' npm test ', maxAgents: '4', rows });
+  const created = { on: true, ask: false, max: '5' };
+  assert.ok(r.settingsPatch({ testCommand: ' npm test ', maxAgents: '0', rows, created }).error);
+  assert.match(r.settingsPatch({ testCommand: '', maxAgents: '3', rows, created: { ...created, max: '11' } }).error, /1 to 10/);
+  const ok = r.settingsPatch({ testCommand: ' npm test ', maxAgents: '4', rows, created });
+  assert.deepEqual(ok.patch.createdAgents, { on: true, ask: false, max: 5 });
   assert.equal(ok.patch.testCommand, 'npm test');
   assert.equal(ok.patch.maxAgents, 4);
   assert.equal(ok.patch.difficulty.length, 5);
   rows[2].model = '';
-  assert.match(r.settingsPatch({ testCommand: '', maxAgents: '3', rows }).error, /◆3/);
+  assert.match(r.settingsPatch({ testCommand: '', maxAgents: '3', rows, created }).error, /◆3/);
 });
 
 test('parsePatch: a removed "-- x" or added "++ x" line inside a hunk is a change, not a file header', async () => {
