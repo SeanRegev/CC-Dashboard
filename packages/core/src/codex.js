@@ -47,17 +47,18 @@ function hookArgs(launcher, platform = process.platform) {
 
 /**
  * @param {{sessionId?: string, model?: string, effort?: string, mode?: string}} agent
- * @param {{resume: boolean, launcher: string, prompt?: string, platform?: NodeJS.Platform}} opts
+ * @param {{resume: boolean, launcher: string, prompt?: string, followUp?: string, extra?: string[], platform?: NodeJS.Platform}} opts
+ *   followUp: with resume, the next message of that conversation. extra: more options (delegate.js)
  * @returns {string[]}
  */
 function codexArgs(agent, opts) {
   const args = opts.resume ? ['resume'] : [];
-  args.push('--no-daemon', '--no-alt-screen', ...hookArgs(opts.launcher, opts.platform));
+  args.push('--no-daemon', '--no-alt-screen', ...hookArgs(opts.launcher, opts.platform), ...(opts.extra || []));
   if (agent.model) args.push('--model', agent.model);
   if (agent.effort) args.push('-c', `model_reasoning_effort=${JSON.stringify(agent.effort)}`);
   args.push(...(MODES[agent.mode || ''] || MODES['']));
   // Without a known session id `codex resume` shows its own list: never guess which conversation it was.
-  if (opts.resume) { if (agent.sessionId) args.push(agent.sessionId); } else if (opts.prompt) args.push('--', opts.prompt);
+  if (opts.resume) { if (agent.sessionId) args.push(agent.sessionId, ...(opts.followUp ? ['--', opts.followUp] : [])); } else if (opts.prompt) args.push('--', opts.prompt);
   return args;
 }
 

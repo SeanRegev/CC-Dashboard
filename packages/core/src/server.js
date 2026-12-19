@@ -171,6 +171,28 @@ function createServer(core, opts) {
       });
       return undefined;
     }
+    if (url.pathname === '/mcp') {
+      // Streamable HTTP without sessions (delegate.js). A tool may wait for minutes: its answer is an event stream, kept open.
+      if (req.method !== 'POST') { req.resume(); res.writeHead(405, { allow: 'POST' }); res.end(); return undefined; }
+      readJson(req, MAX_HOOK_BODY, (msg) => {
+        const gone = new AbortController();
+        res.on('close', () => gone.abort());
+        const stream = msg.method === 'tools/call' && /text\/event-stream/.test(String(req.headers.accept || ''));
+        /** @type {any} */ let beat = null;
+        if (stream) {
+          res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+          res.write(': waiting\n\n');
+          beat = setInterval(() => res.write(': waiting\n\n'), 15000);
+        }
+        core.delegate.handle(url.searchParams.get('agent') || '', msg, gone.signal).then((r) => {
+          clearInterval(beat);
+          if (gone.signal.aborted) return;
+          if (stream) res.end(`event: message\ndata: ${JSON.stringify(r)}\n\n`);
+          else if (r === null) { res.writeHead(202); res.end(); } else reply(200, r);
+        }, (e) => { clearInterval(beat); log(`mcp failed: ${e && e.stack}`); res.end(); });
+      });
+      return undefined;
+    }
     req.resume();
     return reply(404, { ok: false, error: ERRORS.NOT_FOUND });
   });

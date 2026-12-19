@@ -94,9 +94,10 @@ const looksLikePath = (s) => /^[^\s]+$/.test(s) || /[\\/]/.test(s);
 /**
  * The detail (command, file, URL, call) from the lines between the header and the question.
  * @param {'command'|'path'|'url'|'call'} kind @param {string[]} body cleaned lines @param {RegExpExecArray} q
+ * @param {string} [hookTool] the tool the PermissionRequest hook named
  * @returns {{tool?: string, detail: string}|null}
  */
-function detailOf(kind, body, q) {
+function detailOf(kind, body, q, hookTool = '') {
   const rules = body.map((s, i) => (isRule(s) ? i : -1)).filter((i) => i >= 0);
   const beforeRule = body.slice(0, rules.length ? rules[0] : body.length).filter((s) => s && !/^Tip:/i.test(s));
   if (kind === 'command') {
@@ -119,7 +120,18 @@ function detailOf(kind, body, q) {
     const m = beforeRule.map((s) => /fetch content from (\S+)/i.exec(s)).find(Boolean);
     return m ? { detail: m[1] } : null;
   }
-  // 'call': "server - tool(args) (MCP)" or "Tool(args)", possibly wrapped over a few lines.
+  // 'call', Claude Code 2.1.35x: "server — Tool Title Tool: (MCP)", then its arguments as "name: value" between two rules.
+  const at = body.findIndex((s) => /^\S.* — .+ Tool: \(MCP\)$/.test(s));
+  if (at >= 0) {
+    const m = /^(.+?) — (.+) Tool: \(MCP\)$/.exec(body[at]);
+    const [from, to] = rules.filter((i) => i > at);
+    if (!m || to === undefined || body.slice(0, at).some(Boolean)) return null;
+    const id = (/** @type {string} */ s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const shown = `mcp__${m[1].trim().replace(/\s+/g, '_')}__${id(m[2])}`;
+    const args = body.slice(from + 1, to).filter(Boolean).join(' ');
+    return { tool: hookTool && id(hookTool) === id(shown) ? hookTool : shown, detail: args || m[2] };
+  }
+  // 'call', older: "server - tool(args) (MCP)" or "Tool(args)", possibly wrapped over a few lines.
   const para = [];
   for (const s of body) {
     if (!s || isRule(s)) { if (para.length) break; continue; }
@@ -228,7 +240,7 @@ function parsePrompt(screen, opts = {}) {
     const q = header.question.exec(question);
     if (!q) return null;
     // 5. Tool and detail.
-    const got = detailOf(header.detail, lines.slice(hi + 1, qStart), q);
+    const got = detailOf(header.detail, lines.slice(hi + 1, qStart), q, opts.fallback && opts.fallback.tool);
     if (!got) return null;
     d = got;
     tool = got.tool || header.tool;

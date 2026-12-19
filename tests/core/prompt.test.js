@@ -63,6 +63,16 @@ test('WebFetch: the URL is the detail', () => {
   assert.deepEqual(kinds(p), ['1:allow', '2:allow_always', '3:deny']);
 });
 
+test('MCP tool, newer layout: the arguments between the rules; the exact tool name from the hook', () => {
+  const p = parsePrompt(screen('mcp-block'));
+  assert.ok(p);
+  assert.equal(p.tool, 'mcp__helmio__create_agent');
+  assert.match(p.detail, /^name: "Helper" effort: "low" can_edit: false task: Read only.* exactly one sentence\. tool: "codex"$/);
+  assert.deepEqual(p.options.map((o) => o.kind), ['allow', 'allow_always', 'deny']);
+  assert.equal(parsePrompt(screen('mcp-block'), { fallback: { tool: 'mcp__helmio__create-agent', detail: 'x' } }).tool, 'mcp__helmio__create-agent');
+  assert.equal(parsePrompt(screen('mcp-block'), { fallback: { tool: 'mcp__other__delete', detail: 'x' } }).tool, 'mcp__helmio__create_agent', 'the screen decides');
+});
+
 test('MCP tool: mcp__server__tool and its arguments', () => {
   const p = parsePrompt(screen('mcp'));
   assert.ok(p);

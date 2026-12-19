@@ -535,7 +535,7 @@ class Tasks {
       agent = this.core.agentsCreate({
         spaceId: space.id, name: task.title.slice(0, 40), prompt, model: choice.model, effort: choice.effort,
         role: { id: choice.role }, ...(choice.worktree ? { worktree: true } : {}),
-      });
+      }, { createdBy: '' });
     } catch (e) {
       this.setState(task, 'failed', { error: `could not start an agent: ${/** @type {Error} */ (e).message}` });
       return;

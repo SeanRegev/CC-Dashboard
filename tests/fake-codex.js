@@ -20,7 +20,8 @@ args.forEach((a, i) => {
   if (m) hooks[m[1]] = JSON.parse(m[2]);
 });
 const last = args[args.length - 1];
-const sid = args[0] === 'resume' && /^[0-9a-f-]{36}$/.test(last) ? last : crypto.randomUUID();
+const named = args.includes('--') ? args[args.lastIndexOf('--') - 1] : last; // `resume <id>` or `resume <id> -- <next message>`
+const sid = args[0] === 'resume' && /^[0-9a-f-]{36}$/.test(named) ? named : crypto.randomUUID();
 const prompt = args.includes('--') ? last : '';
 // The session file, with the records the core reads (codex-usage.js): 25% context, 5h 42%, week 17%.
 const rollout = path.join(process.env.CC_HOME, `rollout-${sid}.jsonl`);

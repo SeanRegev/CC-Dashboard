@@ -54,6 +54,7 @@ function parseCodexPrompt(screen, opts) {
   if (!screen || !hook || !hook.input || typeof hook.input !== 'object') return null;
   const lines = screen.split(/\r?\n/).map((l) => l.trim());
   while (lines.length && !lines[lines.length - 1]) lines.pop();
+  if (/^enter to submit \| esc to cancel$/i.test(lines[lines.length - 1] || '')) return parseMcpPrompt(lines, hook, opts.salt || '');
   if (!/^Press enter to confirm or esc to cancel$/i.test(lines.pop() || '')) return null;
   while (lines.length && !lines[lines.length - 1]) lines.pop();
 
@@ -92,6 +93,40 @@ function parseCodexPrompt(screen, opts) {
 
   const hash = crypto.createHash('sha256').update(JSON.stringify([opts.salt || '', hook.tool, detail, question, options])).digest('hex');
   return { id: `p-${hash.slice(0, 24)}`, tool: hook.tool, detail: detail.slice(0, 2000), question, options };
+}
+
+/**
+ * "Allow the <server> MCP server to run tool "<tool>"?", with some of the arguments (short ones) and the choices.
+ * @param {string[]} lines trimmed, ending with the footer @param {{tool: string, input: any}} hook @param {string} salt
+ * @returns {import('./prompt').PermissionPrompt|null}
+ */
+function parseMcpPrompt(lines, hook, salt) {
+  let q = lines.length - 1;
+  while (q >= 0 && !/^Allow the .+ MCP server to run tool ".+"\?$/.test(lines[q])) q--;
+  const m = q < 0 ? null : /^Allow the (.+) MCP server to run tool "(.+)"\?$/.exec(lines[q]);
+  if (!m || hook.tool !== `mcp__${m[1]}__${m[2]}`) return null;
+  /** @type {import('./prompt').PromptOption[]} */
+  const options = [];
+  for (const s of lines.slice(q + 1, -1).filter(Boolean)) {
+    const o = /^(?:› )?(\d)\. (\S.*?)(?:\s{2,}.*)?$/.exec(s);
+    if (o) {
+      const kind = o[2] === 'Allow' ? 'allow' : o[2] === 'Cancel' ? 'deny' : 'allow_other';
+      options.push({ key: o[1], label: o[2], kind });
+      continue;
+    }
+    if (options.length) return null; // text between or under the choices
+    // An argument on screen must be the one the hook named, or this is another request.
+    const a = /^([\w-]+): (.*)$/.exec(s);
+    if (a && Object.hasOwn(hook.input, a[1])) {
+      const v = hook.input[a[1]];
+      if (!squash(typeof v === 'string' ? v : JSON.stringify(v)).startsWith(squash(a[2].replace(/(?:…|\.\.\.)$/, '')))) return null;
+    }
+  }
+  if (options.some((o, i) => o.key !== String(i + 1))) return null;
+  if (options.filter((o) => o.kind === 'allow').length !== 1 || options.filter((o) => o.kind === 'deny').length !== 1) return null;
+  const detail = JSON.stringify(hook.input);
+  const hash = crypto.createHash('sha256').update(JSON.stringify([salt, hook.tool, detail, options])).digest('hex');
+  return { id: `p-${hash.slice(0, 24)}`, tool: hook.tool, detail: detail.slice(0, 2000), question: lines[q], options };
 }
 
 module.exports = { parseCodexPrompt, codexReady, normalizePayload, patchFiles };

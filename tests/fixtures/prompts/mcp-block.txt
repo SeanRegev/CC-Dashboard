@@ -1,0 +1,29 @@
+● Calling helmio…
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Tool use
+
+ helmio — Create Agent Tool: (MCP)
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ name: "Helper"
+ effort: "low"
+ can_edit: false
+ task:
+   │ Read only: do not edit any files. Find the bug in price.js in this project. Reply with the bug described in
+   │ exactly one sentence.
+ tool: "codex"
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ About the helmio — Create Agent Tool:
+ │ Start another coding agent (Claude Code or Codex) in this project, as its own session the user can see in
+ │ Helmio. Use it when the user asks for another agent, or for Codex or Claude by name, or when a separate job is…
+ (ctrl+o to expand description)
+
+ Rule mcp__helmio__create_agent from command line arguments says to ask.
+ /permissions to update rules
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and don't ask again for helmio — Create Agent commands in C:\Users\me\proj
+   3. No
+
+ tab to amend · ctrl+x r to report unwanted prompt · esc to cancel

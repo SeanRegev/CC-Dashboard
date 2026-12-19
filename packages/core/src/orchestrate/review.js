@@ -227,7 +227,7 @@ class Review {
       reviewer = this.core.agentsCreate({
         spaceId: agent.spaceId, name: `${agent.name}-review`, role: { id: 'reviewer' },
         model: g.model, mode: 'plan', worktree: agent.worktree, prompt,
-      });
+      }, { createdBy: '' });
     } catch (e) {
       g.verdict = { verdict: 'fail', notes: `The reviewer could not start: ${/** @type {Error} */ (e).message}` };
       return;

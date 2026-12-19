@@ -18,6 +18,7 @@ const { UsageReader } = require('./usage');
 const { StateStore, readJson } = require('./store');
 const { LoginCheck, hasLoginKeys, gatewayInUse, LOGIN_KEYS } = require('./login');
 const { ensureSettings } = require('./hooks-settings');
+const { Delegate, DEFAULT_MAX, CREATE, describe, friendlyPrompt } = require('./delegate');
 const { AgentTerminal, Scrollback } = require('./terminal');
 const { baseCommand, claudeArgs, spawnSpec, splitCommand } = require('./command');
 const { crewArgs } = require('./crew');
@@ -109,6 +110,11 @@ function validSpaceSetting(key, v) {
         if (row.effort && !['low', 'medium', 'high', 'xhigh', 'max'].includes(row.effort)) throw bad(`row ${i + 1}: unknown effort ${row.effort}`);
         return row;
       });
+    case 'createdAgents': { // agents started by agents (delegate.js)
+      if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('must be an object');
+      if (v.max !== undefined && (!Number.isInteger(v.max) || v.max < 1 || v.max > 10)) throw bad('max must be a whole number from 1 to 10');
+      return { on: v.on !== false, ask: v.ask !== false, max: v.max === undefined ? DEFAULT_MAX : v.max };
+    }
     case 'mcp': {
       if (typeof v !== 'object' || Array.isArray(v)) throw bad('must be an object of servers');
       /** @type {Record<string, any>} */
@@ -179,6 +185,7 @@ class Core extends EventEmitter {
     this.tasks = new Tasks(this);
     this.review = new Review(this);
     this.loadout = new Loadout(this);
+    this.delegate = new Delegate(this); // agents that start agents
     /** @type {Map<string, NodeJS.Timeout>} pending screen reads for status.prompt */
     this.promptTimers = new Map();
     /** @type {Map<string, {at: number, tool: string, input: any, payload: any}>} the PermissionRequest the status shows, per agent */
@@ -315,6 +322,7 @@ class Core extends EventEmitter {
     // One of Claude's hidden helpers ended (see Activity): it changes nothing the user sees.
     if (ctx.internal) return true;
     try { this.tasks.onHook(id, event, payload); } catch { /* v5 (track B): tasks never break status */ }
+    try { this.delegate.onHook(id, event, payload); } catch { /* nor does this */ }
     try { this.review.onHook(id, event, payload); } catch { /* v5 (track C): the review gate never breaks status */ }
     this.update(id, (s, r) => {
       const out = this.applyHook(id, s, r, event, payload, ctx);
@@ -431,9 +439,11 @@ class Core extends EventEmitter {
     if (agent && agent.provider === 'codex') {
       const h = this.lastPermission.get(id);
       const hook = h && r && h.at === r.permAt ? h : undefined;
-      return parseCodexPrompt(term.screenText(), { salt: `${id}:${(r && r.permAt) || 0}`, hook });
+      return friendlyPrompt(parseCodexPrompt(term.screenText(), { salt: `${id}:${(r && r.permAt) || 0}`, hook }), hook && hook.input);
     }
-    return parsePrompt(term.screenText(), { salt: `${id}:${(r && r.permAt) || 0}`, fallback: this.hookPromptFallback(id, r) });
+    const p = parsePrompt(term.screenText(), { salt: `${id}:${(r && r.permAt) || 0}`, fallback: this.hookPromptFallback(id, r) });
+    const h = this.lastPermission.get(id);
+    return friendlyPrompt(p, h && r && h.at === r.permAt && h.tool === CREATE ? h.input : null);
   }
 
   /**
@@ -496,7 +506,7 @@ class Core extends EventEmitter {
     if (!h || !r || h.at !== r.permAt || !h.tool) return undefined;
     const ti = h.input && typeof h.input === 'object' ? h.input : {};
     const key = ['command', 'file_path', 'notebook_path', 'url'].find((k) => typeof ti[k] === 'string' && ti[k]);
-    const detail = key ? ti[key] : '';
+    const detail = h.tool === CREATE ? describe(ti) : key ? ti[key] : /^mcp__/.test(h.tool) ? JSON.stringify(ti) : '';
     const others = (this.waiting.get(id) || []).filter((w) => !w.answered && w.payload !== h.payload).map((w) => String(w.payload.tool_name || ''));
     return detail ? { tool: h.tool, detail: String(detail).slice(0, 2000), others } : undefined;
   }
@@ -641,7 +651,11 @@ class Core extends EventEmitter {
     return t;
   }
 
-  agentsCreate(params) {
+  /**
+   * @param {any} params agents.create
+   * @param {{createdBy?: string}} [opts] only from inside the core: the agent that asked for it, '' for the task queue
+   */
+  agentsCreate(params, opts = {}) {
     params = params || {};
     const space = this.spaces.get(params.spaceId);
     if (!space) throw new RpcError(ERRORS.NOT_FOUND, `no space ${params.spaceId}`);
@@ -691,6 +705,7 @@ class Core extends EventEmitter {
       prompt: params.prompt || '',
       role,
       createdAt: Date.now(),
+      ...(opts.createdBy === undefined ? {} : { createdBy: opts.createdBy }),
     };
     if (params.worktree) agent.worktree = cwd;
     if (made) agent.branch = made.branch;
@@ -823,7 +838,7 @@ class Core extends EventEmitter {
     return true;
   }
 
-  /** @param {Agent} agent @param {{resume: boolean}} opts */
+  /** @param {Agent} agent @param {{resume: boolean, prompt?: string}} opts prompt: with resume, the next message */
   launch(agent, opts) {
     const r = this.rt.get(agent.id) || newRuntime();
     const transcript = r.transcriptPath && fs.existsSync(r.transcriptPath) ? r.transcriptPath
@@ -837,11 +852,15 @@ class Core extends EventEmitter {
     const before = this.status.get(agent.id);
     const neverRan = codex && !agent.sessionId && /^Could not start /.test((before && before.detail) || '');
     const sl = this.statusLineLaunch(agent); // also writes the hook launcher, which Codex uses too
+    let more = { args: /** @type {string[]} */ ([]), settingsPath: sl.settingsPath };
+    try { more = this.delegate.launchFor(agent, sl.settingsPath); } catch { /* the agent starts without the tools */ }
+    const prompt = resume ? opts.prompt || '' : [agent.prompt, opts.prompt].filter(Boolean).join('\n\n');
     const args = custom ? [] : codex
-      ? codexArgs(agent, { resume: opts.resume && !neverRan, launcher: path.join(this.home, launcherName()), prompt: agent.prompt })
-      : claudeArgs(agent, { resume, settingsPath: sl.settingsPath, prompt: resume ? '' : agent.prompt });
+      ? codexArgs(agent, { resume: opts.resume && !neverRan, launcher: path.join(this.home, launcherName()), prompt: agent.prompt, followUp: opts.prompt, extra: more.args })
+      : claudeArgs(agent, { resume, settingsPath: more.settingsPath, prompt });
     // Extra flags go before the prompt, which stays the last argument.
-    const at = !custom && !resume && agent.prompt ? args.length - 1 : args.length;
+    const at = !custom && prompt ? args.length - 1 : args.length;
+    if (!codex && !custom) args.splice(at, 0, ...more.args);
     if (!codex && !custom) try { args.splice(at, 0, ...this.loadout.launchArgs(agent)); } catch { /* a broken loadout never blocks a launch */ }
     // Main starts with our ready-made subagents.
     const crew = !codex && !custom && agent.role && agent.role.id === 'main' ? crewArgs(this.spaces.get(agent.spaceId), this.uiSettings()) : [];
@@ -1017,7 +1036,7 @@ class Core extends EventEmitter {
     this.waiting.delete(agent.id);
     this.scrollbacks.delete(agent.id);
     this.sizes.delete(agent.id);
-    const promoted = this.fixRoles();
+    const promoted = [...new Set([...this.fixRoles(), ...this.delegate.onAgentRemoved(agent.id)])];
     this.store.saveNow();
     try { this.activity.onRemove(agent.id); } catch { /* best effort */ }
     try { this.statusline.onRemove(agent.id); } catch { /* best effort */ }

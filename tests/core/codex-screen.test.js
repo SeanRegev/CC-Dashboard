@@ -25,6 +25,19 @@ test('a long command that wraps and has two lines, with a reason', () => {
   assert.equal(p.detail, LONG);
 });
 
+test('an MCP tool: the server, tool and shown arguments must be the ones of the hook', () => {
+  const input = { tool: 'claude', model: 'haiku', effort: 'low', can_edit: true, name: 'Helper', task: 'Fix the tax rate' };
+  const hook = { tool: 'mcp__helmio__create_agent', input };
+  const p = parseCodexPrompt(screen('mcp'), { hook });
+  assert.ok(p);
+  assert.equal(p.tool, 'mcp__helmio__create_agent');
+  assert.match(p.detail, /"task":"Fix the tax rate"/);
+  assert.deepEqual(p.options.map((o) => `${o.key}:${o.label}:${o.kind}`), ['1:Allow:allow', '2:Cancel:deny']);
+  assert.equal(parseCodexPrompt(screen('mcp'), { hook: { ...hook, tool: 'mcp__helmio__stop_agent' } }), null);
+  assert.equal(parseCodexPrompt(screen('mcp'), { hook: { ...hook, input: { ...input, model: 'opus' } } }), null);
+  assert.equal(parseCodexPrompt(screen('mcp').replace('2. Cancel', '2. Allow'), { hook }), null);
+});
+
 test('file edits: the files come from the patch', () => {
   const payload = normalizePayload({ tool_name: 'apply_patch', cwd: path.resolve('/work/proj'), tool_input: { command: '*** Begin Patch\n*** Add File: hello.txt\n+hi\n*** End Patch' } });
   assert.equal(payload.tool_name, 'Edit');
