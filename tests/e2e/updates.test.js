@@ -23,7 +23,7 @@ async function releaseServer(tag) {
     hits.push(req.url);
     if (!tag) { res.writeHead(404); res.end('{}'); return; }
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ tag_name: tag, name: tag, html_url: `https://github.com/SeanRegev/CC-Dashboard/releases/tag/${tag}` }));
+    res.end(JSON.stringify({ tag_name: tag, name: tag, html_url: `https://github.com/SeanRegev/Helmio/releases/tag/${tag}` }));
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', () => r(undefined)));
   return { url: `http://127.0.0.1:${/** @type {any} */ (server.address()).port}/latest`, hits, close: () => new Promise((r) => { server.closeAllConnections(); server.close(() => r(undefined)); }) };

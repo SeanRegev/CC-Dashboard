@@ -12,7 +12,7 @@
 Run several Claude Code and Codex agents across your projects, see at a glance which one needs you,
 and jump straight to it. Every agent is the real `claude` or `codex` in a real terminal.
 
-[**Download for Windows**](https://github.com/SeanRegev/CC-Dashboard/releases/latest) ·
+[**Download for Windows**](https://github.com/SeanRegev/Helmio/releases/latest) ·
 [Install](#install) · [Using it](#using-it) · [How it works](#how-it-works) · [Development](#development) · [Releases](#releasing)
 
 </div>
@@ -64,7 +64,7 @@ The Codex picture shows the real Codex program with scripted answers. Some pictu
 1. **Install Claude Code on Windows itself** and sign in. In PowerShell, `claude --version` must print a version.
    A Claude Code that only lives inside WSL is not visible to Windows apps. See the
    [Claude Code docs](https://docs.anthropic.com/en/docs/claude-code) for the Windows install.
-2. **Download** `Helmio-Setup-<version>.exe` from the [latest release](https://github.com/SeanRegev/CC-Dashboard/releases/latest).
+2. **Download** `Helmio-Setup-<version>.exe` from the [latest release](https://github.com/SeanRegev/Helmio/releases/latest).
    (Prefer no install? Take `Helmio-Portable-<version>.exe` and run it from anywhere.)
 3. **Run it.** The app is not code-signed yet, so Windows SmartScreen says *"Windows protected your PC"*.
    Click **More info**, then **Run anyway**. The installer lets you pick the folder and adds Start-menu and desktop shortcuts.
@@ -630,7 +630,7 @@ For plugin authors: [docs/PLUGIN-DASHBOARDS.md](docs/PLUGIN-DASHBOARDS.md) expla
 You need Node 22 and Git. On Windows the terminal library installs from prebuilt binaries, so no compiler is needed.
 
 ```bash
-git clone https://github.com/SeanRegev/CC-Dashboard.git
+git clone https://github.com/SeanRegev/Helmio.git
 cd Helmio
 npm ci
 npm run app          # start the app (it starts the core)

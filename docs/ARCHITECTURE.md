@@ -267,7 +267,7 @@ are not stopped while an outside Claude session works in that folder. See `docs/
 ## Updates (0.5)
 
 **Update notice (main process, `app/src/main/updates.js`).** Once a day, and on request, the main process reads the
-latest GitHub release (`https://api.github.com/repos/SeanRegev/CC-Dashboard/releases/latest`, 10 s timeout). A newer
+latest GitHub release (`https://api.github.com/repos/SeanRegev/Helmio/releases/latest`, 10 s timeout). A newer
 version than the app's (dotted numbers; a release beats its pre-release) becomes a notice in the ⋯ menu and in
 Settings, with a button to the release page. Drafts and pre-releases are ignored. Nothing is downloaded or installed,
 because that needs code signing. Failures are silent, except on a manual check.

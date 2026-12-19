@@ -53,7 +53,7 @@ function nextVersion(current, bump) {
  * The top of the GitHub Release notes; GitHub appends the generated changelog below it.
  * @param {string} version @param {string} [repo] owner/name, for links
  */
-function releaseNotes(version, repo = 'SeanRegev/CC-Dashboard') {
+function releaseNotes(version, repo = 'SeanRegev/Helmio') {
   const dl = `https://github.com/${repo}/releases/download/v${version}`;
   return [
     `## Install`,

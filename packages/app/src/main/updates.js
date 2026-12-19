@@ -15,7 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_URL = 'https://api.github.com/repos/SeanRegev/CC-Dashboard/releases/latest';
+const DEFAULT_URL = 'https://api.github.com/repos/SeanRegev/Helmio/releases/latest';
 const DAY_MS = 24 * 3600e3;
 const TIMEOUT_MS = 10000;
 

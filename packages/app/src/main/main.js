@@ -148,7 +148,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => focusWindow());
-  if (process.platform === 'win32') app.setAppUserModelId('dev.cc-dashboard.app');
+  if (process.platform === 'win32') app.setAppUserModelId('dev.ccdashboard.app');
 
   app.whenReady().then(() => {
     // Windows/Linux: no menu, so Ctrl+W / Ctrl+R … reach the renderer's shortcuts and the terminal.

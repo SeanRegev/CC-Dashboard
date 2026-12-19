@@ -133,3 +133,10 @@ test('the rename to Helmio keeps the old install and profile: same appId, same u
   const main = fs.readFileSync(path.join(REPO, 'packages', 'app', 'src', 'main', 'main.js'), 'utf8');
   assert.match(main, /setPath\('userData', path\.join\(app\.getPath\('appData'\), 'CC-Dashboard'\)\)/);
 });
+
+test('Windows taskbar: the window and the shortcuts have one id, and the pin is called Helmio', () => {
+  const main = read('packages/app/src/main/main.js');
+  const m = main.match(/setAppUserModelId\('([^']+)'\)/);
+  assert.equal(m && m[1], builder.appId, 'another id makes Windows show a second icon beside the pinned one');
+  assert.equal(pkg.description, 'Helmio', 'Windows names the exe, its shortcuts and the taskbar pin after the description');
+});

@@ -25,7 +25,7 @@ async function fakeServer(answer) {
   return { url, hits, close: () => new Promise((r) => { server.closeAllConnections(); server.close(() => r(undefined)); }) };
 }
 
-const release = (tag, extra = {}) => ({ tag_name: tag, name: `Release ${tag}`, html_url: `https://github.com/SeanRegev/CC-Dashboard/releases/tag/${tag}`, ...extra });
+const release = (tag, extra = {}) => ({ tag_name: tag, name: `Release ${tag}`, html_url: `https://github.com/SeanRegev/Helmio/releases/tag/${tag}`, ...extra });
 
 test('isNewerVersion: numeric, pre-releases, junk', () => {
   assert.equal(U.isNewerVersion('0.10.0', '0.9.2'), true);
@@ -40,7 +40,7 @@ test('isNewerVersion: numeric, pre-releases, junk', () => {
 });
 
 test('parseRelease: needs a version tag and an https page; drafts and pre-releases are ignored', () => {
-  assert.deepEqual(U.parseRelease(release('v0.5.0')), { version: '0.5.0', url: 'https://github.com/SeanRegev/CC-Dashboard/releases/tag/v0.5.0', name: 'Release v0.5.0' });
+  assert.deepEqual(U.parseRelease(release('v0.5.0')), { version: '0.5.0', url: 'https://github.com/SeanRegev/Helmio/releases/tag/v0.5.0', name: 'Release v0.5.0' });
   assert.equal(U.parseRelease(release('v0.5.0', { draft: true })), null);
   assert.equal(U.parseRelease(release('v0.5.0', { prerelease: true })), null);
   assert.equal(U.parseRelease(release('nightly')), null);
@@ -76,7 +76,7 @@ test('check against a fake server: a newer release becomes the notice and is rem
   assert.ok(srv.hits[0].ua && /Helmio/.test(srv.hits[0].ua));
   assert.ok(pushed.some((p) => p.checking) && pushed[pushed.length - 1].available, 'the window hears about it');
   assert.equal(up.openRelease(), true);
-  assert.deepEqual(opened, ['https://github.com/SeanRegev/CC-Dashboard/releases/tag/v9.1.0']);
+  assert.deepEqual(opened, ['https://github.com/SeanRegev/Helmio/releases/tag/v9.1.0']);
   // remembered across a restart, and compared with the version running then
   const again = U.createUpdates({ home, currentVersion: () => '0.4.0', openExternal() {}, env: { CC_UPDATE_URL: srv.url } });
   assert.equal(again.status().available, true);

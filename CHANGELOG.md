@@ -10,6 +10,9 @@
   lock a level to one tool and change the estimates. A full Claude plan no longer stops the tasks Codex can do.
 - **Fix:** Allow and Deny work again for MCP tools in Claude Code 2.1.35x, and now also in Codex.
 - **Fix:** the red **End it and take over** button stays readable when you point at it.
+- **Fix:** Helmio pinned to the Windows taskbar opens under its own icon, not as a second one. Unpin the old CC-Dashboard icon
+  and pin Helmio once.
+- The project on GitHub is now **SeanRegev/Helmio**. Old links still work.
 
 ## 0.8.0
 
