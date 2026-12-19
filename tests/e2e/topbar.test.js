@@ -2,7 +2,7 @@
 'use strict';
 /**
  * End-to-end: the M5 top bar against the dev mock core. Layout (no overlap at 1024 px with 10 tabs, with and
- * without the needs-you pill), the View menu and its keyboard, the two usage gauges and their colours, both
+ * without the needs-you pill), the page row and the layout buttons, the two usage gauges and their colours, both
  * themes, contrast of the top bar's text. Screenshots go to $CC_SHOT_DIR (default test-results/).
  */
 const test = require('node:test');
@@ -16,7 +16,7 @@ const { launchApp, sleep } = require('../../packages/app/src/renderer/dev/cdp.js
 const OUT = process.env.CC_SHOT_DIR || path.join(__dirname, '..', '..', 'test-results');
 const q = (/** @type {string} */ s) => JSON.stringify(s);
 
-/** Contrast of every visible text node in the top bar and the open View menu. */
+/** Contrast of every visible text node in the top bar and the page row. */
 const AUDIT = `(() => {
   const parse = (c) => { const m = /rgba?\\(([^)]+)\\)/.exec(c); if (!m) return null; const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -26,7 +26,7 @@ const AUDIT = `(() => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!el || !n.textContent.trim() || !el.closest('.usage-meter, .view-btn, .view-menu, .needs-pill, .crumb, .brand')) continue;
+    if (!el || !n.textContent.trim() || !el.closest('.usage-meter, .page-nav, .needs-pill, .crumb, .brand')) continue;
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || r.height < 2) continue;
@@ -40,7 +40,7 @@ const AUDIT = `(() => {
 
 /** Rects of the top-bar parts, left to right, for the ones that exist. */
 const RECTS = `(() => {
-  const parts = [['brand', '.brand'], ['crumb', '#crumb'], ['tabs', '#tabs'], ['sep', '.top-sep'], ['meter', '#usage-meter'], ['view', '#view-btn'], ['pill', '.needs-pill'], ['split', '#btn-split'], ['menu', '#btn-menu']];
+  const parts = [['brand', '.brand'], ['crumb', '#crumb'], ['tabs', '#tabs'], ['sep', '.top-sep'], ['meter', '#usage-meter'], ['view', '#layout-switch'], ['pill', '.needs-pill'], ['split', '#btn-split'], ['menu', '#btn-menu']];
   const out = [];
   for (const [name, sel] of parts) {
     const el = document.querySelector(sel);
@@ -129,64 +129,87 @@ test('top bar: no overlap at 1024 px with 10 tabs, with and without the needs-yo
   assertNoOverlap(await app.evaluate(RECTS), 'tabs scrolled');
 });
 
-test('View menu: label is the current view, list from VIEW_NAMES, keyboard (Enter, arrows, Esc), focus returns', { timeout: 90000 }, async (t) => {
+test('pages and layouts: icon buttons with names for screen readers; Agents returns to the last layout; the keyboard stays on its button', { timeout: 90000 }, async (t) => {
   const { app } = await boot({ size: '1024x768' }, t);
-  const label = () => app.evaluate(`document.querySelector('#view-btn .view-btn-label').textContent`);
-  const focused = () => app.evaluate(`document.activeElement && (document.activeElement.id || document.activeElement.dataset.view || document.activeElement.className)`);
-  assert.equal(await app.evaluate(`document.querySelectorAll('.view-switch').length`), 0, 'the button row is gone');
+  const view = () => app.evaluate(`window.__cc.snapshot().view`);
+  const pages = () => app.evaluate(`[...document.querySelectorAll('#page-nav .page-btn')].map((b) => ({ id: b.dataset.page, text: b.textContent, name: b.getAttribute('aria-label'), title: b.title, current: b.getAttribute('aria-current') }))`);
   await app.view('grid');
   await app.waitFor(`window.__cc.snapshot().view === 'grid'`);
-  assert.equal(await label(), 'Grid');
 
-  // keyboard: Enter opens on the checked item
-  await app.evaluate(`document.getElementById('view-btn').focus()`);
+  const p = await pages();
+  assert.deepEqual(p.map((/** @type {any} */ i) => i.id), ['agents', 'inbox', 'tasks', 'library', 'tools', 'dashboards']);
+  assert.deepEqual(p.filter((/** @type {any} */ i) => i.text).map((/** @type {any} */ i) => i.text), ['Agents'], 'only the current page shows its name');
+  assert.deepEqual(p.filter((/** @type {any} */ i) => i.current === 'page').map((/** @type {any} */ i) => i.id), ['agents']);
+  assert.match(p[1].name, /^Inbox, \d need you$/);
+  assert.match(p[2].title, /^Tasks \((Ctrl|Cmd)\+Shift\+K\)$/);
+  assert.equal(await app.evaluate(`!!document.querySelector('#page-inbox .page-dot')`), true);
+
+  const layouts = await app.evaluate(`[...document.querySelectorAll('#layout-switch .layout-btn')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')])`);
+  assert.deepEqual(layouts, [['Terminals', 'false'], ['Grid', 'true'], ['Board', 'false']]);
+  await app.click('#layout-board');
+  await app.waitFor(`window.__cc.snapshot().view === 'board'`);
+
+  // Enter on a page opens it, and the focus survives the sidebar being drawn again
+  await app.evaluate(`document.getElementById('page-tasks').focus()`);
   await app.press('Enter');
-  await app.waitFor(`document.querySelector('.view-menu')`);
-  assert.equal(await app.evaluate(`document.getElementById('view-btn').getAttribute('aria-expanded')`), 'true');
-  const items = await app.evaluate(`[...document.querySelectorAll('.view-menu .view-item')].map((b) => ({ view: b.dataset.view, text: b.querySelector('.view-name').textContent, key: b.querySelector('.view-key').textContent, checked: b.getAttribute('aria-checked') }))`);
-  assert.deepEqual(items.map((/** @type {any} */ i) => i.text), ['Terminals', 'Grid', 'Board', 'Tasks', 'Inbox', 'Library', 'Tools', 'Dashboards']);
-  assert.ok(!items.some((/** @type {any} */ i) => i.view === 'usage'), 'Usage is not a view');
-  assert.deepEqual(items.filter((/** @type {any} */ i) => i.checked === 'true').map((/** @type {any} */ i) => i.view), ['grid']);
-  assert.match(items[1].key, /^(Ctrl|Cmd)\+Shift\+G$/);
-  assert.match(await app.evaluate(`document.querySelector('.view-item[data-view="inbox"]').innerText`), /\d/, 'Inbox shows how many need you');
-  assert.equal(await focused(), 'grid');
+  await app.waitFor(`window.__cc.snapshot().view === 'tasks'`);
+  assert.equal(await app.evaluate(`document.activeElement.id`), 'page-tasks');
+  assert.equal(await app.evaluate(`document.querySelectorAll('.layout-btn.on').length`), 0, 'no layout is on while a page is open');
 
-  await app.press('ArrowDown', { code: 'ArrowDown', keyCode: 40 });
-  assert.equal(await focused(), 'board');
-  await app.press('ArrowUp', { code: 'ArrowUp', keyCode: 38 });
-  await app.press('ArrowUp', { code: 'ArrowUp', keyCode: 38 });
-  assert.equal(await focused(), 'terminals');
-  await app.press('ArrowUp', { code: 'ArrowUp', keyCode: 38 });
-  assert.equal(await focused(), 'dashboards', 'wraps around');
+  await app.click('#page-agents');
+  await app.waitFor(`window.__cc.snapshot().view === 'board'`);
+  assert.equal(await view(), 'board', 'the layout used last');
+});
 
-  // Esc closes and focus returns to the button
+test('no emoji anywhere in the interface', { timeout: 120000 }, async (t) => {
+  const { app } = await boot({ size: '1280x900' }, t);
+  const emoji = `(() => { const out = []; const re = /\\p{Extended_Pictographic}/u; for (const e of document.querySelectorAll('body *')) { if (e.closest('.xterm')) continue; const own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('') + (e.title || '') + (e.getAttribute('aria-label') || '') + (e.placeholder || ''); if (re.test(own)) out.push(e.className + ': ' + own.slice(0, 40)); } return out; })()`;
+  await app.click('#agents-all-spaces');
+  for (const v of ['terminals', 'grid', 'board', 'inbox', 'tasks', 'library', 'tools', 'dashboards']) {
+    await app.view(v);
+    await sleep(400);
+    assert.deepEqual(await app.evaluate(emoji), [], v);
+  }
+  await app.evaluate(`document.querySelector('.agent-card[data-agent="refactor-auth"] .sub-badge').click()`);
+  await app.waitFor(`document.querySelectorAll('#activity-drawer .act-line').length > 0`);
+  assert.deepEqual(await app.evaluate(emoji), [], 'activity log');
+  await app.press('t', { ctrl: true, code: 'KeyT' });
+  await app.waitFor(`document.querySelector('[data-modal="new-agent"]')`);
+  assert.deepEqual(await app.evaluate(emoji), [], 'New agent');
+});
+
+test('New agent is short: the rest is under More options, with what it is set to, and stays the way you left it', { timeout: 90000 }, async (t) => {
+  const { app } = await boot({ size: '1280x900' }, t);
+  const open = async () => { await app.press('t', { ctrl: true, code: 'KeyT' }); await app.waitFor(`document.querySelector('[data-modal="new-agent"]')`); };
+  const shown = (/** @type {string} */ sel) => app.evaluate(`document.querySelector(${q(sel)}).checkVisibility()`);
+  const sum = () => app.evaluate(`document.querySelector('.na-more-sum').textContent`);
+  await open();
+  assert.equal(await shown('#na-prompt'), true);
+  assert.equal(await shown('#na-name'), false);
+  assert.equal(await shown('.new-agent-modal .role-chip'), false);
+  assert.equal(await sum(), 'cc-dashboard · Worker · Ask');
+  await app.click('#na-more > summary');
+  assert.equal(await shown('#na-name'), true);
+  await app.click('.new-agent-modal .role-chip[data-role="tests"]');
+  await app.click('#na-worktree');
+  assert.equal(await sum(), 'cc-dashboard · Tests · Ask · own worktree');
+
+  // a mistake in a hidden field opens the options again
+  await app.click('.new-agent-modal .role-chip[data-role="custom"]');
+  await app.click('#na-more > summary');
+  await app.click('#na-create');
+  assert.equal(await shown('#role-custom-label'), true);
   await app.press('Escape');
-  await app.waitFor(`!document.querySelector('.view-menu')`);
-  assert.equal(await focused(), 'view-btn');
-  assert.equal(await app.evaluate(`window.__cc.snapshot().view`), 'grid', 'Esc changes nothing');
+  await app.waitFor(`!document.querySelector('[data-modal]')`);
+  await open();
+  assert.equal(await shown('#na-name'), true, 'left open, so it opens open');
+});
 
-  // Enter on an item picks it
-  await app.press('Enter');
-  await app.waitFor(`document.querySelector('.view-menu')`);
-  await app.press('ArrowDown', { code: 'ArrowDown', keyCode: 40 });
-  await app.press('Enter');
-  await app.waitFor(`window.__cc.snapshot().view === 'board' && !document.querySelector('.view-menu')`);
-  assert.equal(await label(), 'Board');
-
-  // Space picks too; ArrowDown on the button opens it
-  await app.evaluate(`document.getElementById('view-btn').focus()`);
-  await app.press('ArrowDown', { code: 'ArrowDown', keyCode: 40 });
-  await app.waitFor(`document.querySelector('.view-menu')`);
-  await app.press('End', { code: 'End', keyCode: 35 });
-  await app.press(' ', { code: 'Space', keyCode: 32 });
-  await app.waitFor(`window.__cc.snapshot().view === 'dashboards'`);
-  assert.equal(await label(), 'Dashboards');
-
-  // a click outside closes it
-  await app.click('#view-btn');
-  await app.waitFor(`document.querySelector('.view-menu')`);
-  await app.evaluate(`document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`);
-  await app.waitFor(`!document.querySelector('.view-menu')`);
+test('a full sidebar does not squash the search box', { timeout: 90000 }, async (t) => {
+  const { app } = await boot({ many: 10, size: '1024x768' }, t);
+  await app.click('#agents-all-spaces');
+  await app.waitFor(`document.querySelectorAll('.agent-card').length >= 10`);
+  assert.equal(await app.evaluate(`document.querySelector('.jump').getBoundingClientRect().height`), 32);
 });
 
 test('Usage lives in Dashboards: Ctrl+Shift+U and a click on the meter open it scrolled to the section', { timeout: 90000 }, async (t) => {
@@ -233,13 +256,5 @@ test('usage meter: two gauges, each coloured by its own percentage; contrast and
     await app.waitFor(`document.querySelector('#usage-meter .ug[data-win="five"] .ug-pct').textContent === '62%'`, 10000);
     await sleep(700);
     await app.screenshot(path.join(OUT, `topbar-${theme}-1024.png`));
-    // with the menu open
-    await app.click('#view-btn');
-    await app.waitFor(`document.querySelector('.view-menu')`);
-    const bad = (await app.evaluate(AUDIT)).filter((/** @type {any} */ r) => r.ratio < 4.5);
-    assert.deepEqual(bad.map((/** @type {any} */ r) => `${r.text} (${r.cls}) ${r.ratio}`), [], `${theme}: View menu text under 4.5:1`);
-    await app.screenshot(path.join(OUT, `topbar-${theme}-menu-1024.png`));
-    await app.press('Escape');
-    await app.waitFor(`!document.querySelector('.view-menu')`);
   }
 });

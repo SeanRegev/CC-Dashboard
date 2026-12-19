@@ -280,7 +280,6 @@ export function openSettingsDialog(ctx) {
 
   const card = h('div', { class: 'modal settings-modal', role: 'dialog', 'aria-label': 'Settings' },
     h('div', { class: 'modal-head' },
-      h('span', { class: 'modal-icon' }, icon('terminal')),
       h('div', null, h('div', { class: 'modal-title' }, 'Settings'), h('div', { class: 'modal-sub' }, 'Changes apply right away.')),
       h('button', { type: 'button', class: 'icon-btn modal-x', title: 'Close (Esc)', onclick: () => closeModal() }, icon('close'))),
     h('div', { class: 'modal-body settings-body' },

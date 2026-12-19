@@ -5,7 +5,7 @@
  *
  *   usageMeter(ctx)     top bar: two coloured gauges, 5h and week (null while no limits are known)
  *   contextGauge(usage) pane footer: the context bar + its text ("98k / 1M (10%)")
- *   limitWarning(ctx)   New agent dialog: a warning when the 5-hour limit is at 90% or more (else null)
+ *   limitWarning(ctx, provider)  New agent dialog: a warning when that tool's 5-hour limit is at 90% or more (else null)
  *
  * ctx.usage() is the latest Usage (protocol.js), or null before the first usage.get.
  */
@@ -47,12 +47,13 @@ export function usageMeter(ctx) {
   const u = ctx.usage();
   const m = planShown('claude') ? meterModel(u, Date.now(), nameLookup(ctx)) : null;
   const cx = meterModel(u && u.codexLimits && planShown('codex') ? { limits: u.codexLimits } : null, Date.now(), nameLookup(ctx), 'Codex');
-  if (cx) return bothPlans(ctx, m, cx);
-  if (!m) return null;
+  if (m && cx) return bothPlans(ctx, m, cx);
+  const one = m || cx;
+  if (!one) return null;
   return h('button', {
-    type: 'button', class: `usage-meter lvl-${m.level}`, id: 'usage-meter', title: m.title, 'aria-label': `${m.title}: ${m.text}`,
+    type: 'button', class: `usage-meter lvl-${one.level}`, id: 'usage-meter', title: one.title, 'aria-label': `${one.title}: ${one.text}`, dataset: { plan: m ? 'claude' : 'codex' },
     onclick: () => openUsageSection(ctx),
-  }, ...m.gauges.map((g) => h('span', { class: `ug ug-${g.level}`, dataset: { win: g.key, level: g.level } },
+  }, m ? null : providerBadge({ provider: 'codex' }), ...one.gauges.map((g) => h('span', { class: `ug ug-${g.level}`, dataset: { win: g.key, level: g.level } },
     // inline children with real spaces between them, so the text reads "5h 62% · 16:20" (innerText, screen readers)
     h('span', { class: 'ug-label' }, g.label), ' ',
     h('span', { class: 'ug-bar', 'aria-hidden': 'true' }, h('span', { class: 'ug-fill', style: { width: `${g.pct}%` } })),
@@ -61,17 +62,17 @@ export function usageMeter(ctx) {
 }
 
 /**
- * Codex limits are known too: both plans, each after its tool's icon. Percentages without bars, to fit the top bar.
- * @param {import('../context.js').ViewContext} ctx @param {ReturnType<typeof meterModel>} claude @param {NonNullable<ReturnType<typeof meterModel>>} codex
+ * Both limits are known: both plans, each after its tool's icon. Percentages without bars, to fit the top bar.
+ * @param {import('../context.js').ViewContext} ctx @param {NonNullable<ReturnType<typeof meterModel>>} claude @param {NonNullable<ReturnType<typeof meterModel>>} codex
  */
 function bothPlans(ctx, claude, codex) {
   const part = (/** @type {string} */ provider, /** @type {NonNullable<ReturnType<typeof meterModel>>} */ m) => h('span', { class: 'ug-plan', title: `${m.title}: ${m.text}`, dataset: { plan: provider } },
     providerBadge({ provider }),
     ...m.gauges.map((g) => h('span', { class: `ug ug-${g.level}`, dataset: { win: g.key, level: g.level } },
       h('span', { class: 'ug-label' }, g.label), ' ', h('span', { class: 'ug-dot', 'aria-hidden': 'true' }), h('span', { class: 'ug-pct' }, g.text))));
-  const label = [claude, codex].flatMap((m) => (m ? [`${m.title}: ${m.text}`] : [])).join('. ');
+  const label = [claude, codex].map((m) => `${m.title}: ${m.text}`).join('. ');
   return h('button', { type: 'button', class: 'usage-meter', id: 'usage-meter', 'aria-label': label, onclick: () => openUsageSection(ctx) },
-    claude ? part('claude', claude) : null, part('codex', codex));
+    part('claude', claude), part('codex', codex));
 }
 
 /**
@@ -93,9 +94,9 @@ export function contextGauge(usage) {
     h('span', { class: 'gauge-pct gauge-text' }, g.text));
 }
 
-/** @param {import('../context.js').ViewContext} ctx @returns {HTMLElement|null} */
-export function limitWarning(ctx) {
-  const text = limitWarningText(ctx.usage(), Date.now());
+/** @param {import('../context.js').ViewContext} ctx @param {string} provider the tool picked in the dialog @returns {HTMLElement|null} */
+export function limitWarning(ctx, provider) {
+  const text = limitWarningText(ctx.usage(), Date.now(), provider);
   if (!text) return null;
   return h('div', { class: 'limit-warning', role: 'alert' }, h('span', { class: 'limit-warning-mark', 'aria-hidden': 'true' }, '!'), h('span', { class: 'limit-warning-text' }, text));
 }

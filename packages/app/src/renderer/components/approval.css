@@ -5,7 +5,7 @@
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--muted);
 }
 .approval .appr-what.muted { color: var(--faint); font-style: italic; }
-.approval .appr-tool { color: var(--needs); font-weight: 600; flex: none; }
+.approval .appr-tool { color: var(--needs-ink); font-weight: 600; flex: none; }
 .approval .appr-detail {
   font-family: var(--mono); font-size: 11.5px; color: var(--text);
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0;
@@ -15,15 +15,16 @@
 .workspace.split .pane-head:has(.approval) { height: auto; flex-wrap: wrap; row-gap: 5px; padding-top: 6px; padding-bottom: 6px; }
 .workspace.split .pane-head .approval { order: 1; flex: 1 1 100%; }
 /* Theme tokens only (styles.css defines them for dark and light). */
-.approval .appr-allow { background: rgba(var(--working-rgb), .16); border-color: rgba(var(--working-rgb), .5); color: var(--text); }
-.approval .appr-allow:hover:not(:disabled) { background: rgba(var(--working-rgb), .28); }
-.approval .appr-always { background: rgba(var(--starting-rgb), .12); border-color: rgba(var(--starting-rgb), .45); color: var(--text); }
-.approval .appr-always:hover:not(:disabled) { background: rgba(var(--starting-rgb), .24); }
-.approval .appr-deny { background: transparent; border-color: rgba(var(--danger-rgb), .5); color: var(--danger-text); }
-.approval .appr-deny:hover:not(:disabled) { background: rgba(var(--danger-rgb), .14); }
+/* One clear answer, two quiet ones. */
+.approval .appr-allow { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.approval .appr-allow:hover:not(:disabled) { background: var(--accent-hi); }
+.approval .appr-always, .approval .appr-deny { background: transparent; }
+.approval .appr-always:hover:not(:disabled) { background: var(--tint-2); }
+.approval .appr-deny:hover:not(:disabled) { background: rgba(var(--danger-rgb), .14); border-color: rgba(var(--danger-rgb), .5); color: var(--danger-text); }
 .approval .appr-btn:disabled { opacity: .5; cursor: progress; }
 
 /* Sidebar cards and tiles: the detail on its own line, small buttons under it. */
 .approval.compact { display: flex; flex-wrap: wrap; gap: 4px 5px; margin-top: 6px; width: 100%; }
 .approval.compact .appr-what { flex: 1 1 100%; max-width: 100%; font-size: 11.5px; }
-.approval.compact .btn.small { height: 22px; padding: 0 8px; font-size: 11.5px; }
+.agent-card .approval.compact { padding-left: 15px; }
+.approval.compact .btn.small { height: 24px; padding: 0 8px; font-size: 11.5px; }

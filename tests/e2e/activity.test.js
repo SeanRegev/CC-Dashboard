@@ -61,9 +61,9 @@ test('drawer: header, list (title + type emoji + state), feed in time order, Esc
   assert.match(await text('#activity-drawer .act-badge-slot'), /Main/);
   const items = await app.evaluate(`[...document.querySelectorAll('#activity-drawer .act-item')].map((i) => i.textContent)`);
   assert.equal(items.length, 4, 'All, Session, 2 subagents');
-  assert.match(items[2], /🔭.*Find token call sites/);
+  assert.match(items[2], /Find token call sites/);
   assert.match(items[2], /4 tools/);
-  assert.match(items[3], /🔧.*Update middleware tests.*needs you/);
+  assert.match(items[3], /Update middleware tests.*Needs you/);
   assert.equal(await count('#activity-drawer .act-item.st-done .act-state'), 1);
   assert.equal(await text('#activity-drawer .act-item.st-done .act-state'), '✓');
   assert.equal(await count('#activity-drawer .act-item.st-running .act-spin'), 1, 'a running one has a spinner');
@@ -71,7 +71,7 @@ test('drawer: header, list (title + type emoji + state), feed in time order, Esc
   await app.waitFor(`document.querySelectorAll('#activity-drawer .act-line').length > 10`);
   const seqs = await app.evaluate(`[...document.querySelectorAll('#activity-drawer .act-line')].map((l) => Number(l.dataset.seq))`);
   assert.deepEqual(seqs, [...seqs].sort((a, b) => a - b));
-  assert.match(await text('#activity-drawer .act-line .act-who'), /Session|🔭|🔧/);
+  assert.match(await text('#activity-drawer .act-line .act-who'), /Session|Find token|Update middleware/);
   assert.ok(await count('#activity-drawer .act-line.k-prompt') >= 1);
   assert.ok(await count('#activity-drawer .act-line.k-subagent_start') >= 2);
   const atEnd = await app.evaluate(`(() => { const f = document.querySelector('.act-feed'); return f.scrollHeight - f.scrollTop - f.clientHeight < 30; })()`);
@@ -167,15 +167,15 @@ test('grid: running subagents are tiles after their parent, a done count on the 
   const tile = '.tile[data-agent="refactor-auth"]';
   const sub = `.tile.sub-tile[data-sub-agent="refactor-auth"]`;
   assert.equal(await count(sub), 1, 'only running subagents get a tile; the done one is folded');
-  assert.match(await text(sub), /🔧.*Update middleware tests/);
+  assert.match(await text(sub), /Update middleware tests/);
   assert.equal(await count(`${sub}.needs`), 1);
-  assert.match(await text(sub), /needs you/);
+  assert.match(await text(sub), /Needs you/);
   assert.equal(await text(`${tile} .tile-subs .sub-pill.done`), '✓ 1 done');
   assert.equal(await app.evaluate(`document.querySelector(${q(`${tile} .tile-subs`)}).previousElementSibling.className`), 'tile-head', 'right under the header');
   assert.equal(await app.evaluate(`document.querySelector(${q(tile)}).nextElementSibling.dataset.sub`), RA_SUB2, 'right after its parent');
   // fix-flaky-tests: 1 running, 1 done, 1 failed
   const t2 = '.tile[data-agent="fix-flaky-tests"]';
-  assert.match(await text(`.tile.sub-tile.st-running[data-sub-agent="fix-flaky-tests"]`), /🔭.*Map checkout fixtures/);
+  assert.match(await text(`.tile.sub-tile.st-running[data-sub-agent="fix-flaky-tests"]`), /Map checkout fixtures/);
   assert.equal(await text(`${t2} .tile-subs .sub-pill.done`), '✓ 1 done');
   assert.equal(await count(`.tile.sub-tile.st-failed[data-sub-agent="fix-flaky-tests"]`), 1, 'a failed subagent keeps its tile');
   // an agent with no done subagents has no strip
@@ -198,7 +198,7 @@ test('a subagent that starts or ends gets a tile, or folds away, at once', async
   subs.push({ id: NEW, agentId: 'fix-flaky-tests', title: 'Scan the pricing page', type: 'Plan', state: 'running', background: false, counts: { tools: 0, errors: 0 }, startedAt: Date.now(), updatedAt: Date.now() });
   mock.broadcast('subagent.updated', { agentId: 'fix-flaky-tests', subagent: { ...subs[3] } });
   await app.waitFor(`document.querySelectorAll('.tile.sub-tile.st-running[data-sub-agent="fix-flaky-tests"]').length === 2`);
-  assert.match(await text(`.tile.sub-tile[data-sub="${NEW}"]`), /📐.*Scan the pricing page/);
+  assert.match(await text(`.tile.sub-tile[data-sub="${NEW}"]`), /Scan the pricing page/);
   subs[3].state = 'done';
   mock.broadcast('subagent.updated', { agentId: 'fix-flaky-tests', subagent: { ...subs[3] } });
   await app.waitFor(`document.querySelectorAll('.tile.sub-tile.st-running[data-sub-agent="fix-flaky-tests"]').length === 1 && document.querySelector(${q(`${t} .tile-subs .sub-pill.done`)})`);
@@ -236,7 +236,7 @@ test('the approval card says which subagent asked', async () => {
   await app.click('.agent-card[data-agent="refactor-auth"] .appr-askedby').catch(() => {});
   await app.waitFor(`document.querySelector('.agent-card[data-agent="refactor-auth"] .appr-askedby')`);
   const chip = '.agent-card[data-agent="refactor-auth"] .appr-askedby';
-  assert.match(await text(chip), /asked by.*🔧.*Update middleware tests/);
+  assert.match(await text(chip), /asked by.*Update middleware tests/);
   assert.match(await text('.agent-card[data-agent="refactor-auth"] .appr-what'), /Bash/);
   // an agent whose prompt is its own has no such line
   mock.setStatus('docs-pass', { state: 'needs_you', permission: true, tool: 'Bash', message: 'x', prompt: { id: 'p-docs', tool: 'Bash', detail: 'ls', question: 'Proceed?', options: [{ key: '1', label: 'Yes', kind: 'allow' }, { key: '2', label: 'No', kind: 'deny' }] } });
@@ -249,13 +249,13 @@ test('the approval card says which subagent asked', async () => {
   await closeDrawer();
 });
 
-test('outside sessions: the drawer shows 👁 Outside instead of a role badge', async () => {
+test('outside sessions: the drawer shows Outside instead of a role badge', async () => {
   await app.evaluate(`window.__cc.openActivity(${q(EXT)})`);
   await app.waitFor(`!document.getElementById('activity-drawer').hidden && document.querySelector('#activity-drawer .act-line')`);
   assert.equal(await text('#activity-drawer .act-name'), 'review PR comments');
-  assert.match(await text('#activity-drawer .act-badge-slot'), /👁.*Outside/);
+  assert.match(await text('#activity-drawer .act-badge-slot'), /Outside/);
   assert.equal(await count('#activity-drawer .act-badge-slot [data-role]'), 0, 'no role badge');
-  assert.match(await text('#activity-drawer .act-item.sub'), /🔭.*Collect review threads/);
+  assert.match(await text('#activity-drawer .act-item.sub'), /Collect review threads/);
   live(EXT, [{ kind: 'tool', tool: 'Grep', detail: 'outside-live' }]);
   await app.waitFor(`document.querySelector('.act-line:last-child .act-detail')?.textContent === 'outside-live'`);
   await closeDrawer();

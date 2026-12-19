@@ -42,13 +42,13 @@ test('Ctrl+Shift+B shows the Board: Needs you / Working / Done / Stopped, all sp
 
 test('cards show role badge, name, space, activity, context % and open the agent on click', async () => {
   const card = await app.evaluate(`(() => { const c = document.querySelector('.board-card[data-agent="refactor-auth"]'); return { role: c.querySelector('.role-badge').textContent, name: c.querySelector('.bc-name').textContent, space: c.querySelector('.bc-space').textContent, activity: c.querySelector('.bc-activity').textContent, pct: c.querySelector('.gauge-pct').textContent, time: c.querySelector('.bc-time').textContent }; })()`);
-  assert.equal(card.role, '👑Main');
+  assert.equal(card.role, 'Main');
   assert.equal(card.name, 'refactor-auth');
   assert.equal(card.space, 'cc-dashboard');
   assert.match(card.activity, /Allow Bash/);
   assert.match(card.pct, /^~?\d+(?:\.\d)?[kM]? \/ \d+(?:\.\d)?[kM] \(~?\d+%\)$/);
   assert.match(card.time, /m$/);
-  assert.equal(await app.evaluate(`document.querySelector('.board-card[data-agent="old-spike"] .role-badge').textContent`), '🔭Research');
+  assert.equal(await app.evaluate(`document.querySelector('.board-card[data-agent="old-spike"] .role-badge').textContent`), 'Research');
   await app.click('.board-card[data-agent="docs-pass"]');
   await app.waitFor(`window.__cc.snapshot().view === 'terminals' && document.querySelector('.tab[data-agent="docs-pass"].active')`);
   await app.press('B', { ctrl: true, shift: true, code: 'KeyB' });

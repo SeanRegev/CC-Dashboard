@@ -74,11 +74,8 @@ function makeProjects() {
  * @param {{space:string, roleAgent:string}} o space: the weather-cli space id; roleAgent: the agent F2 renames
  */
 async function captureViews(d, shot, o) {
-  // M5: views are picked from the top bar's View menu (the button row is gone).
   const open = async (/** @type {string} */ name) => {
-    await d.click('#view-btn');
-    await d.waitFor(`!!document.querySelector('.view-menu .view-item[data-view="${name}"]')`);
-    await d.click(`.view-menu .view-item[data-view="${name}"]`);
+    await d.click(`#layout-${name}, #page-${name}`);
   };
   // A view that is not ready (say, plugins still listing) is shot as it is, with a warning.
   const ready = (/** @type {string} */ expr) => d.waitFor(expr).catch(() => console.warn(`not ready yet: ${expr}`));
@@ -230,8 +227,7 @@ async function main() {
 
     // 5b. Main hands three jobs to its ready-made subagents; it picks which ones.
     await rpc.call('agents.send', { id: ids.headline, text: 'Do these three small jobs at the same time, each with the subagent that fits it best: 1. In index.html, change the button text to "Try it free". 2. Write a short help.html page that explains how to sign up. 3. Find out which parts of index.html a screen reader would struggle with.' });
-    await page.click('#view-btn');
-    await page.click('.view-menu .view-item[data-view="grid"]');
+    await page.click('#layout-grid');
     await h.waitUntil(() => page.evaluate(`document.querySelectorAll('.view-grid .tile.sub-tile .sub-tile-body li').length >= 5 && document.querySelectorAll('.view-grid .tile.sub-tile').length >= 3`), 'three subagents', 90000);
     await shot('main-subagents');
 

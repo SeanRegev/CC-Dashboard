@@ -2,11 +2,11 @@
 /** Modal dialogs: new agent, quick switcher. Plus toasts. */
 import { h, icon, kbd } from './dom.js';
 import { providerBadge, providerOf } from './providers.js';
-import { roleBadge } from './roles.js';
+import { roleBadge, typeIcon } from './roles.js';
 import { createRolePicker } from './components/role-picker.js';
 import { filterAgents, describeActivity, suggestAgentName, stateLabel } from './logic.js';
 import { filterSubagents, stateWord, dotState } from './components/subagent-view-logic.js'; // M6 B
-import { subagentTitle, typeInfo } from './components/activity-logic.js';
+import { subagentTitle } from './components/activity-logic.js';
 
 const root = () => /** @type {HTMLElement} */ (document.getElementById('overlay-root'));
 
@@ -65,12 +65,16 @@ export function segmented(name, options, value) {
   return wrap;
 }
 
+const MORE_KEY = 'cc.newAgent.more';
+/** "More options" of the New agent dialog stays the way you left it. */
+const moreOpen = () => { try { return localStorage.getItem(MORE_KEY) === '1'; } catch { return false; } };
+
 /** Brings back a New agent form whose create failed while another dialog was open. @type {(() => () => void) | null} */
 let failedForm = null;
 
 /**
  * New-agent dialog.
- * @param {{spaces:any[], entries:any[], spaceId:string|null, mod:string, prompt?:string, warning?:HTMLElement|null, tools:{id:string, provider:string, label:string, command?:string, status:any}[]}} s  warning (v4): shown above the form error; tools: the Tool choices (components/tools.js)
+ * @param {{spaces:any[], entries:any[], spaceId:string|null, mod:string, prompt?:string, warning?:(provider:string)=>HTMLElement|null, tools:{id:string, provider:string, label:string, command?:string, status:any}[]}} s  warning (v4): the limit warning of a tool, shown above the form error; tools: the Tool choices (components/tools.js)
  * @param {(params:{spaceId:string, name:string, prompt:string, model:string, mode:string, worktree:boolean, role?:{id:string,label:string,emoji:string}}) => Promise<void>} onCreate
  */
 export function openNewAgentDialog(s, onCreate) {
@@ -108,6 +112,9 @@ export function openNewAgentDialog(s, onCreate) {
     if (!toolNote.hidden) toolNote.textContent = `${label}: ${st.text.toLowerCase()}. ${st.help ? `${st.help.text} ${st.help.command}` : 'Check its command under Tools.'}`;
   };
   let shownFor = 'claude';
+  const warnSlot = h('div', { style: { display: 'contents' } });
+  const showWarning = (/** @type {string} */ id) => warnSlot.replaceChildren(...[s.warning ? s.warning(id) : null].filter((w) => w !== null));
+  showWarning('claude');
   const HINTS = {
     claude: 'Ask: approve each tool. Accept edits: file edits go through. Plan: read-only planning.',
     codex: 'Ask: approve everything that changes something. Accept edits: edits and commands inside the folder go through. Plan: read-only.',
@@ -129,6 +136,7 @@ export function openNewAgentDialog(s, onCreate) {
     if (tool.id === shownFor) return;
     shownFor = tool.id;
     showNote();
+    showWarning(p.id);
     const other = p.id === 'custom';
     commandField.hidden = !other || Boolean(tool.command);
     for (const f of [promptField, modelSlot, modeField]) f.hidden = other;
@@ -146,29 +154,45 @@ export function openNewAgentDialog(s, onCreate) {
 
   const promptField = h('label', { class: 'field' }, h('span', { class: 'label' }, 'First prompt'), prompt);
   const modeField = h('div', { class: 'field' }, h('span', { class: 'label' }, 'Permissions'), mode, modeHint);
-  const form = /** @type {HTMLFormElement} */ (h('form', { class: 'modal new-agent-modal', role: 'dialog', 'aria-label': 'New agent' },
-    h('div', { class: 'modal-head' },
-      h('span', { class: 'modal-icon' }, icon('bolt')),
-      h('div', null, h('div', { class: 'modal-title' }, 'New agent'), sub),
-      h('button', { type: 'button', class: 'icon-btn modal-x', title: 'Close (Esc)', onclick: () => close() }, icon('close'))),
-    h('div', { class: 'modal-body' },
+  const moreSum = h('span', { class: 'na-more-sum' });
+  const more = /** @type {HTMLDetailsElement} */ (h('details', { class: 'na-more', id: 'na-more', open: moreOpen() },
+    h('summary', null, icon('chevron'), h('span', { class: 'na-more-title' }, 'More options'), moreSum),
+    h('div', { class: 'na-more-body' },
       h('div', { class: 'field-row' },
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Space'), spaceSel),
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Name'), name)),
-      h('div', { class: 'field', hidden: s.tools.length < 2 }, h('span', { class: 'label' }, 'Tool'), provider), toolNote,
-      commandField,
-      promptField,
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Role'), rolePicker.el),
-      modelSlot,
       modeField,
       h('label', { class: 'check', title: 'The agent works on its own branch in .cc-dashboard/worktrees, so parallel agents never edit the same files. The space must be a git repository.' }, worktree,
-        h('span', null, 'Own git worktree'), h('span', { class: 'hint' }, 'own branch, merged by you later')),
-      s.warning || null, // v4: e.g. the 5-hour limit is nearly used up (components/usage.js limitWarning)
+          h('span', null, 'Own git worktree'), h('span', { class: 'hint' }, 'own branch, merged by you later')))));
+  more.addEventListener('toggle', () => { try { localStorage.setItem(MORE_KEY, more.open ? '1' : '0'); } catch { /* storage unavailable */ } });
+  /** What "More options" is set to, so nothing is hidden from you while it is closed. */
+  const sumUp = () => {
+    const role = rolePicker.get();
+    const space = s.spaces.find((sp) => sp.id === spaceSel.value);
+    const asks = mode.querySelector('.seg.on');
+    moreSum.textContent = [space && space.name, role ? role.label : 'Custom', modeField.hidden || !asks ? '' : asks.textContent, worktree.checked ? 'own worktree' : ''].filter(Boolean).join(' · ');
+  };
+  const form = /** @type {HTMLFormElement} */ (h('form', { class: 'modal new-agent-modal', role: 'dialog', 'aria-label': 'New agent' },
+    h('div', { class: 'modal-head' },
+      h('div', null, h('div', { class: 'modal-title' }, 'New agent'), sub),
+      h('button', { type: 'button', class: 'icon-btn modal-x', title: 'Close (Esc)', onclick: () => close() }, icon('close'))),
+    h('div', { class: 'modal-body' },
+      promptField,
+      h('div', { class: 'field', hidden: s.tools.length < 2 }, h('span', { class: 'label' }, 'Tool'), provider), toolNote,
+      commandField,
+      modelSlot,
+      more,
+      warnSlot, // v4: the 5-hour limit is nearly used up (components/usage.js limitWarning)
       err),
     h('div', { class: 'modal-foot' },
       h('button', { type: 'button', class: 'btn ghost', onclick: () => close() }, 'Cancel'),
       createBtn)));
 
+  form.addEventListener('click', sumUp);
+  form.addEventListener('change', sumUp);
+  form.addEventListener('input', sumUp);
+  sumUp();
   showNote();
   if (s.tools[0].id !== 'claude') /** @type {HTMLElement} */ (provider.querySelector('.seg')).click(); // Claude is not one of the user's tools
 
@@ -180,7 +204,7 @@ export function openNewAgentDialog(s, onCreate) {
     const cmd = own || command.value.trim();
     if (tool === 'custom' && !cmd) { err.textContent = 'Type the command to run.'; command.focus(); return; }
     const role = rolePicker.get();
-    if (!role) { err.textContent = 'Give the custom role a label.'; return; }
+    if (!role) { err.textContent = 'Give the custom role a label.'; more.open = true; return; }
     err.textContent = '';
     const params = {
       // sent only when it differs from the default, which the core applies anyway
@@ -247,7 +271,7 @@ export function openQuickSwitcher(s, onPick, onPickSub) {
       const li = h('li', { class: `qs-item${i === sel ? ' sel' : ''}`, role: 'option', dataset: { agent: e.agent.id } },
         h('span', { class: `dot st-${st}` }),
         h('span', { class: 'qs-who' }, providerBadge(e.agent), roleBadge(e.agent, { compact: true }), h('span', { class: 'qs-name' }, e.agent.name)),
-        st === 'needs_you' ? h('span', { class: 'needs-badge' }, '◆ needs you') : h('span', { class: `qs-state st-${st}` }, stateLabel(st)),
+        st === 'needs_you' ? h('span', { class: 'needs-badge' }, 'Needs you') : h('span', { class: `qs-state st-${st}` }, stateLabel(st)),
         h('span', { class: 'qs-activity' }, describeActivity(e.status).replace(/^(Done|Stopped) · /, '')),
         h('span', { class: 'qs-space' }, (byId[e.agent.spaceId] || {}).name || e.agent.spaceId));
       li.addEventListener('mousemove', () => { if (sel !== i) { sel = i; render(); } });
@@ -262,7 +286,7 @@ export function openQuickSwitcher(s, onPick, onPickSub) {
     const sub = it.sub;
     const li = h('li', { class: `qs-item qs-sub${i === sel ? ' sel' : ''}`, role: 'option', dataset: { agent: it.agentId, subagent: sub.id } },
       h('span', { class: `dot st-${dotState(sub)}` }),
-      h('span', { class: 'qs-who' }, h('span', { 'aria-hidden': 'true' }, typeInfo(sub.type).emoji), h('span', { class: 'qs-name' }, subagentTitle(sub))),
+      h('span', { class: 'qs-who' }, icon(typeIcon(sub.type)), h('span', { class: 'qs-name' }, subagentTitle(sub))),
       h('span', { class: `qs-state st-${dotState(sub)}` }, stateWord(sub)),
       h('span', { class: 'qs-activity' }, `subagent of ${it.parentName}`),
       h('span', { class: 'qs-space' }, (byId[it.spaceId] || {}).name || ''));

@@ -269,7 +269,6 @@ export function openTakeOverDialog(ctx, x) {
   const go = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn primary', id: 'eo-confirm' }));
   const card = h('div', { class: 'modal eo-modal', role: 'dialog', 'aria-label': 'Take over', dataset: { ext: x.id } },
     h('div', { class: 'modal-head' },
-      h('span', { class: 'modal-icon eo-icon' }, '👁'),
       h('div', null, h('div', { class: 'modal-title', id: 'eo-title' }), h('div', { class: 'modal-sub', id: 'eo-sub' })),
       h('button', { type: 'button', class: 'icon-btn modal-x', title: 'Close (Esc)', onclick: () => close() }, icon('close'))),
     body, h('div', { class: 'modal-foot' }, cancel, go));
@@ -281,7 +280,7 @@ export function openTakeOverDialog(ctx, x) {
     /** @type {HTMLElement} */ (card.querySelector('#eo-sub')).textContent = `${runsIn(cur.entrypoint)} · ${displayPath(cur.cwd, 48)}`;
     mount(body,
       h('p', { class: 'eo-lead' }, t.lead),
-      force ? h('div', { class: 'eo-warn', role: 'note', id: 'eo-warn' }, h('span', { class: 'eo-warn-mark', 'aria-hidden': 'true' }, '⚠'), h('span', null, t.warning)) : null,
+      force ? h('div', { class: 'eo-warn', role: 'note', id: 'eo-warn' }, icon('warn', 'eo-warn-mark'), h('span', null, t.warning)) : null,
       h('dl', { class: 'eo-facts' },
         h('dt', null, 'Folder'), h('dd', { title: cur.cwd, class: 'eo-path' }, cur.cwd),
         h('dt', null, 'Space'), h('dd', null, spaceName() || `New: ${folderName(cur.cwd)}`),
@@ -335,10 +334,10 @@ export function openTakeOverDialog(ctx, x) {
 // Shared small pieces
 // ---------------------------------------------------------------------------------------------------------------
 
-/** The 👁 Outside badge. @param {any} x @param {{compact?: boolean}} [o] */
-export function externalBadge(x, o = {}) {
+/** The Outside badge. @param {any} x */
+export function externalBadge(x) {
   return h('span', { class: 'ext-badge', title: `Outside the app: ${runsIn(x.entrypoint)}. View only.`, dataset: { where: entrypointLabel(x.entrypoint) } },
-    h('span', { class: 'ext-eye', 'aria-hidden': 'true' }, '👁'), h('span', { class: 'ext-badge-label' }, o.compact ? 'Outside' : 'Outside'));
+    icon('outside'), h('span', { class: 'ext-badge-label' }, 'Outside'));
 }
 
 /**
@@ -484,7 +483,7 @@ export function createExternalTiles(ctx) {
     const subs = ctx.subagents(x.id);
     const running = subs.length ? subs.filter((s) => s.state === 'running').length : (x.subagents ? x.subagents.running : 0);
     const total = subs.length || (x.subagents ? x.subagents.total : 0);
-    t.subs.textContent = total ? `⑂ ${running ? `${running} subagent${running === 1 ? '' : 's'} running` : `${total} subagent${total === 1 ? '' : 's'}`}` : '';
+    t.subs.textContent = total ? `${running ? `${running} subagent${running === 1 ? '' : 's'} running` : `${total} subagent${total === 1 ? '' : 's'}`}` : '';
     t.subs.hidden = !total;
   }
 
@@ -548,7 +547,7 @@ export function externalCard(ctx, x, o = {}) {
   h('span', { class: 'card-meta' },
     externalBadge(x),
     h('span', { class: 'ext-where' }, entrypointLabel(x.entrypoint)),
-    x.state === 'needs_you' ? h('span', { class: 'needs-badge' }, '◆ waiting') : null),
+    x.state === 'needs_you' ? h('span', { class: 'needs-badge' }, 'Waiting') : null),
   h('span', { class: 'card-activity', title: externalActivityText(x) }, externalActivityText(x)),
   o.folder ? h('span', { class: 'card-activity ext-path', title: x.cwd }, displayPath(x.cwd, 34)) : null,
   externalActions(ctx, x, { addSpace: !!o.folder }));
@@ -575,20 +574,22 @@ export function outsideBlock(ctx, sessions, key) {
 }
 
 /**
- * "Other folders": sessions that are in no space, each with Add as space. Null when there are none.
+ * "Other folders": sessions that are in no space, each with Add as space. One line until you open it. Null when there are none.
  * @param {import('../context.js').ViewContext} ctx @param {any[]} sessions
  */
 export function otherFoldersBlock(ctx, sessions) {
   if (!sessions.length) return null;
   const key = 'other-folders';
-  const collapsed = !!loadCollapsed()[key];
+  const collapsed = !loadCollapsed()['other-folders-open'];
+  const waiting = sessions.filter((x) => x.state === 'needs_you').length;
   const head = h('button', {
     type: 'button', class: 'ext-block-head', 'aria-expanded': String(!collapsed), dataset: { key },
     title: 'Claude sessions outside the app whose folder is not a space',
-    onclick: () => { setCollapsed(key, !collapsed); ctx.render(); },
+    onclick: () => { setCollapsed('other-folders-open', collapsed); ctx.render(); },
   },
   h('span', { class: 'ext-chev', 'aria-hidden': 'true' }, collapsed ? '▸' : '▾'),
-  h('span', { class: 'ext-block-title' }, `Other folders (${sessions.length})`));
+  h('span', { class: 'ext-block-title' }, `Other folders (${sessions.length})`),
+  waiting ? h('span', { class: 'space-needs', title: `${waiting} waiting for you` }, String(waiting)) : null);
   return h('section', { class: `sb-section sb-other ext-block${collapsed ? ' collapsed' : ''}`, dataset: { block: key } },
     head,
     collapsed ? null : h('ul', { class: 'ext-block-list' }, sessions.map((x) => h('li', null, externalCard(ctx, x, { folder: true })))));

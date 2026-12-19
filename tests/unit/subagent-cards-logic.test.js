@@ -102,7 +102,7 @@ test('subUsage: tokens and an estimated context percentage; null without usage',
 
 test('transcriptRow and mergeLines', async () => {
   const L = await load();
-  assert.deepEqual(L.transcriptRow({ kind: 'tool', tool: 'Grep', detail: 'foo' }), { icon: '⚙', text: 'Grep foo', kind: 'tool' });
+  assert.deepEqual(L.transcriptRow({ kind: 'tool', tool: 'Grep', detail: 'foo' }), { icon: '▸', text: 'Grep foo', kind: 'tool' });
   assert.equal(L.transcriptRow({ kind: 'tool_error', tool: 'Bash' }).text, 'Bash failed');
   assert.equal(L.transcriptRow({ kind: 'text', text: 'hi  there' }).text, 'hi there');
   const m = L.mergeLines([{ seq: 1 }, { seq: 2 }], [{ seq: 2 }, { seq: 3 }, { seq: 4 }], 3);

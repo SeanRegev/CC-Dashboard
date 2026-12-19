@@ -7,8 +7,8 @@
  * Filter: null = all lines, '' = the session's own lines, else a subagent id. The log comes from
  * activity.list (newest page, "Load older" with before) and live from ctx.onActivity.
  */
-import { h, mount } from '../dom.js';
-import { roleBadge } from '../roles.js';
+import { h, mount, icon } from '../dom.js';
+import { roleBadge, typeIcon } from '../roles.js';
 import {
   MAX_LINES, PAGE, typeInfo, subagentTitle, clip, formatDuration, subagentDuration, stateInfo, mergeEntries, filterEntries,
   listParams, initialFilter, describeEntry, atBottom, badgeCount, windowOf,
@@ -124,7 +124,7 @@ export function createActivityDrawer(ctx) {
   function row(d, f) {
     return h('div', { class: `act-line k-${d.kind}${d.error ? ' is-error' : ''}${d.needs ? ' is-needs' : ''}`, dataset: { seq: String(d.seq), kind: d.kind } },
       h('span', { class: 'act-time' }, d.time),
-      f.filter === null ? h('span', { class: 'act-who', title: d.whoTitle }, d.who) : null,
+      f.filter === null ? h('span', { class: 'act-who', title: d.whoTitle }, d.whoType ? icon(typeIcon(d.whoType)) : null, d.who) : null,
       h('span', { class: 'act-icon', 'aria-hidden': 'true' }, d.icon),
       h('span', { class: 'act-text' },
         d.label ? h('span', { class: 'act-label' }, d.label) : null,
@@ -200,7 +200,7 @@ export function createActivityDrawer(ctx) {
     const S = ctx.state();
     if (id.startsWith('ext:')) {
       const x = (ctx.external() || []).find((s) => s.id === id);
-      return { name: x ? x.name : 'Outside session', badge: h('span', { class: 'role-badge act-outside', title: 'A session Helmio did not start (view only)' }, h('span', { class: 'role-emoji', 'aria-hidden': 'true' }, '👁'), h('span', { class: 'role-label' }, 'Outside')) };
+      return { name: x ? x.name : 'Outside session', badge: h('span', { class: 'role-badge act-outside', title: 'A session Helmio did not start (view only)' }, icon('outside', 'role-icon'), h('span', { class: 'role-label' }, 'Outside')) };
     }
     const e = S.entries.get(id);
     return { name: e ? e.agent.name : id, badge: e ? roleBadge(e.agent) : null };
@@ -224,11 +224,11 @@ export function createActivityDrawer(ctx) {
         const info = typeInfo(s.type);
         const st = stateInfo(s.state);
         const meta = [`${s.counts ? s.counts.tools : 0} tool${s.counts && s.counts.tools === 1 ? '' : 's'}`, s.counts && s.counts.errors ? `${s.counts.errors} error${s.counts.errors === 1 ? '' : 's'}` : '', subagentDuration(s, now)].filter(Boolean).join(' · ');
-        const doing = s.needsYou ? h('span', { class: 'act-needs' }, '◆ needs you')
+        const doing = s.needsYou ? h('span', { class: 'act-needs' }, 'Needs you')
           : s.state === 'running' && s.tool ? h('span', { class: 'act-doing', title: `${s.tool} ${s.detail || ''}` }, s.tool, s.detail ? ` ${clip(s.detail, 40)}` : '') : null;
         return item(s.id, [
           h('span', { class: `act-state st-${s.state}`, title: st.label, 'aria-label': st.label }, s.state === 'running' ? h('span', { class: 'act-spin' }) : st.glyph),
-          h('span', { class: 'act-item-emoji', title: info.label }, info.emoji),
+          h('span', { class: 'act-item-icon', title: info.label }, icon(typeIcon(s.type))),
           h('span', { class: 'act-item-title', title: subagentTitle(s) }, subagentTitle(s)),
           h('span', { class: 'act-item-meta', dataset: s.state === 'running' ? { since: String(s.startedAt || 0) } : {} }, meta),
           doing,

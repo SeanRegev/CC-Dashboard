@@ -109,11 +109,9 @@ async function launchApp(o = {}) {
     if (!ok) throw new Error(`no element ${selector}`);
   }
 
-  /** Switch view through the top bar's View menu. @param {string} name */
+  /** Switch view with the layout buttons (top bar) or the page row (sidebar). @param {string} name */
   async function view(name) {
-    await click('#view-btn');
-    await waitFor(`!!document.querySelector('.view-menu .view-item[data-view="${name}"]')`, 5000);
-    await click(`.view-menu .view-item[data-view="${name}"]`);
+    await click(`#layout-${name}, #page-${name}`);
   }
 
   /** Type text into whatever has focus (like an IME commit). @param {string} text */

@@ -78,8 +78,9 @@ function usageMethods(ctx) {
   }
 
   /** Replace the limits (tests). @param {any} limits */
-  function setLimits(limits) {
+  function setLimits(limits, codex) {
     usage.limits = { ...limits };
+    if (codex) usage.codexLimits = { ...codex };
     usage.updatedAt = Date.now();
     ctx.broadcast('usage.changed', { usage: methods['usage.get']() });
   }

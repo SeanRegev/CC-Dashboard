@@ -7,13 +7,13 @@
 .tasks-space { color: var(--muted); font-weight: 400; }
 .tasks-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(170px, 1fr)); gap: 10px; overflow-x: auto; }
 .tasks-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); }
-.tasks-col-head { display: flex; justify-content: space-between; padding: 9px 12px 6px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.tasks-col-head { display: flex; justify-content: space-between; padding: 9px 12px 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .tch-count { font-variant-numeric: tabular-nums; }
 .tasks-col-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 10px; display: flex; flex-direction: column; gap: 8px; }
 .tasks-col-empty { color: var(--muted); font-size: 12px; padding: 8px 4px; }
 .tasks-empty { padding: 24px; }
 
-.task-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; min-width: 0; flex: none; }
+.task-card { background: var(--card); border: 1px solid var(--line-soft); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; min-width: 0; flex: none; }
 .task-card:hover { background: var(--card-hi); }
 .task-card.st-failed { border-color: rgba(var(--danger-rgb), .6); }
 .task-card.st-ready { border-color: rgba(var(--working-rgb), .6); }
@@ -30,9 +30,9 @@
 .tc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ◆ badge */
-.diamond { flex: none; display: inline-block; font-size: 11px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--diamond-text, var(--accent-text)); font-variant-numeric: tabular-nums; }
+.diamond { flex: none; display: inline-block; font-size: 11px; font-weight: 600; line-height: 18px; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 /* branch badge (sidebar cards, grid tiles, board cards, task cards) */
-.git-badge { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; height: 17px; padding: 0 6px; border-radius: 6px; background: var(--tint-2); border: 1px solid var(--line-soft); color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+.git-badge { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; color: var(--faint); font-size: 11.5px; }
 .git-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .git-icon { flex: none; }
 .task-tag { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; font-size: 11.5px; color: var(--muted); }
@@ -79,5 +79,5 @@
 .tr-stale[hidden] { display: none; }
 .review-modal .muted, .tasks-view .muted { color: var(--muted); }
 /* ◆ text on the accent tint sits on tinted cards too (selected, needs-you): the light theme's accent text is a shade darker for 4.5:1 */
-:root[data-theme="light"] { --diamond-text: #8F3A22; --pass-text: #1E5E2B; }
-@media (prefers-color-scheme: light) { :root[data-theme="system"] { --diamond-text: #8F3A22; --pass-text: #1E5E2B; } }
+:root[data-theme="light"] { --pass-text: #1E5E2B; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"] { --pass-text: #1E5E2B; } }

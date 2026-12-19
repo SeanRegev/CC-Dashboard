@@ -65,7 +65,7 @@ test('real core: two tasks in two worktrees, merge one, retry the other, a third
   const A = q(a.id);
   const B = q(b.id);
 
-  // View ▾ → Tasks, and the cards show their ◆
+  // the Tasks page, and the cards show their ◆
   await app.view('tasks');
   await app.waitFor(`window.__cc.snapshot().view === 'tasks' && document.querySelector('.task-card[data-task=${A}]') && document.querySelector('.task-card[data-task=${B}]')`, 15000);
   assert.equal(await app.evaluate(`document.querySelector('.task-card[data-task=${A}] .diamond').textContent`), '◆2');
@@ -133,5 +133,5 @@ test('real core: two tasks in two worktrees, merge one, retry the other, a third
   // Ctrl+Shift+U opens Dashboards at the Usage section
   await app.press('u', { ctrl: true, shift: true });
   await app.waitFor(`window.__cc.snapshot().view === 'dashboards' && document.querySelector('.usage-section')`, 15000);
-  assert.match(await app.evaluate(`document.getElementById('view-btn').textContent`), /Dashboards/);
+  assert.match(await app.evaluate(`document.querySelector('.page-btn.on').textContent`), /Dashboards/);
 });

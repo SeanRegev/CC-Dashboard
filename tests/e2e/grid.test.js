@@ -45,7 +45,7 @@ test('clicking a space selects it and shows the Grid: Main first, then needs you
   assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('.tile')].map((t) => t.dataset.agent)`), ORDER);
   // role badges on the tiles; the Main session is the one with the crown
   const badges = await app.evaluate(`Object.fromEntries([...document.querySelectorAll('.tile')].map((t) => [t.dataset.agent, t.querySelector('.role-badge').textContent]))`);
-  assert.equal(badges['agent-01'], '👑Main');
+  assert.equal(badges['agent-01'], 'Main');
   assert.equal(Object.values(badges).filter((b) => b.includes('Main')).length, 1);
   assert.match(await app.evaluate(`document.querySelector('${tileSel('agent-03')}').textContent`), /Which option\?/);
 });
@@ -167,8 +167,8 @@ test('right-click a tile: Make Main moves the crown', async () => {
   await until(() => mock.calls.some((c) => c.method === 'agents.update' && c.params.id === 'agent-05' && c.params.role.id === 'main'));
   await app.waitFor(`document.querySelector('.tile').dataset.agent === 'agent-05'`);
   const badges = await app.evaluate(`Object.fromEntries([...document.querySelectorAll('.tile')].map((t) => [t.dataset.agent, t.querySelector('.role-badge').textContent]))`);
-  assert.equal(badges['agent-05'], '👑Main');
-  assert.equal(badges['agent-01'], '🔧Worker');
+  assert.equal(badges['agent-05'], 'Main');
+  assert.equal(badges['agent-01'], 'Worker');
   assert.equal(await app.evaluate(`!document.querySelector('.ctx-menu')`), true);
   // Resume / Restart / Stop go to the core
   await contextMenu(tileSel('agent-05'));
@@ -217,7 +217,7 @@ test('sidebar: All spaces groups every agent by space, needs-you first, and name
   assert.deepEqual(groups, ['cc-dashboard', 'data-pipeline', 'big-project', 'storefront']);
   const trunc = await app.evaluate(`(() => { const n = document.querySelector('.agent-card[data-agent="refactor-auth"] .agent-name'); return { full: n.scrollWidth <= n.clientWidth, text: n.textContent }; })()`);
   assert.deepEqual(trunc, { full: true, text: 'refactor-auth' });
-  const roleLine = await app.evaluate(`(() => { const c = document.querySelector('.agent-card[data-agent="refactor-auth"]'); return !!c.querySelector('.card-meta .role-badge') && !!c.querySelector('.card-meta .needs-badge') && c.getAttribute('role') === 'button' && c.tagName === 'DIV'; })()`);
+  const roleLine = await app.evaluate(`(() => { const c = document.querySelector('.agent-card[data-agent="refactor-auth"]'); return !!c.querySelector('.card-meta .role-badge') && !!c.querySelector('.card-line .needs-badge') && c.getAttribute('role') === 'button' && c.tagName === 'DIV'; })()`);
   assert.equal(roleLine, true);
   // clicking an agent card still opens it in Terminals
   await app.click('.agent-card[data-agent="landing-copy"]');

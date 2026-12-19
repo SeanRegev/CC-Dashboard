@@ -46,7 +46,7 @@ test('Grid: outside sessions are view-only tiles after the space\'s agents', asy
     now: t.querySelector('.ext-now').textContent, lines: t.querySelectorAll('.ext-line').length, foot: t.querySelector('.ext-subs').textContent,
     buttons: [...t.querySelectorAll('button')].map((b) => b.textContent), term: !!t.querySelector('.term-slot, .xterm'), approval: !!t.querySelector('.approval'),
     note: t.querySelector('.ext-note').textContent, state: t.dataset.state }; })()`);
-  assert.match(t.badge, /👁\s*Outside/);
+  assert.match(t.badge, /^Outside/);
   assert.equal(t.name, 'review PR comments');
   assert.equal(t.where, 'VS Code');
   assert.equal(t.now, 'Read src/core/server.js');
@@ -98,6 +98,9 @@ test('sidebar: "Outside the app (N)" under the space, collapsible and remembered
   await app.waitFor(`document.querySelectorAll('.ext-block[data-block="cc-dashboard"] .ext-card').length === 2`);
   // other folders
   assert.equal(await app.evaluate(`document.querySelector('.sb-other .ext-block-title').textContent`), 'Other folders (1)');
+  assert.equal(await app.evaluate(`document.querySelectorAll('.sb-other .ext-card').length`), 0, 'one line until you open it');
+  await app.click('.sb-other .ext-block-head');
+  await app.waitFor(`document.querySelector('.sb-other .ext-card')`);
   assert.match(await app.evaluate(`document.querySelector('.sb-other .ext-card .ext-path').textContent`), /notes$/);
   // card click opens the activity of that session
   await app.click(`.ext-card${q(CLI)} .ext-activity`);

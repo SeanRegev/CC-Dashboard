@@ -9,13 +9,22 @@
 - **Trust the hooks once.** Codex asks you to trust Helmio's hooks at the first start. Helmio never skips that question
   and never edits your Codex settings. Until you trust them, Codex works, but its status does not show.
 - **Any other terminal program.** Choose **Other** and type a command. Helmio shows when it prints and when it is quiet.
+- **A calmer, sharper interface.** Line icons instead of emojis, quieter agent and subagent cards, thinner lines, and colour
+  only where something needs you. **Allow** is the one button that stands out.
+- **Pages in the sidebar.** Agents, Inbox, Tasks, Library, Tools and Dashboards are a row of icons. Three buttons in the top
+  bar switch between one terminal, the grid and the board. Both replace the View ▾ menu; every shortcut stays the same.
+- **A shorter New agent window.** Prompt, tool and model. The space, name, role, permissions and worktree are under
+  **More options**, with a line that says what they are set to.
+- **Custom roles pick an icon** instead of typing an emoji. Custom roles you already have get a star.
+- **Fix:** a full sidebar no longer squashes the search box.
 - **A tool icon on every agent.** The Claude logo, the OpenAI logo for Codex and a terminal for
   other programs, wherever an agent is shown.
 - **Your tools.** The welcome screen asks which tools you have, finds the installed ones and shows how to install or sign
   in to the others. The new **Tools** view (`Ctrl+Shift+O`) keeps that list and lets you add your own tools by name and
   command. New agent and the usage in the top bar follow it.
 - **A failed start says why.** If Codex or another tool is not installed, the agent shows the reason and what to do.
-- **Both plans in the top bar.** Once a Codex agent has reported limits, the bar shows the 5-hour and weekly use of your
+- **Both plans in the top bar.** With Codex alone you get the same bars as with Claude alone, and New agent warns about
+  the limit of the tool you pick. Once a Codex agent has reported limits, the bar shows the 5-hour and weekly use of your
   Claude plan and your ChatGPT plan.
 - **Only Claude for now:** tasks and their difficulty table, ready-made subagents, the Advisor, the Loadout and `/rc`.
 - **Protocol v8.** `provider` and `command` on agents, `codexLimits` in usage, `tools.check`.

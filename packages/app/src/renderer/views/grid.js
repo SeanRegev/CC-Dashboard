@@ -14,7 +14,7 @@ import { h, mount, icon } from '../dom.js';
 import { gridOrder, describeActivity, cardTime, stateLabel, tailLines } from '../logic.js';
 import { gaugeData } from '../components/usage.js';
 import { hasContext, providerBadge } from '../providers.js';
-import { roleBadge, roleOf } from '../roles.js';
+import { roleBadge, roleIcon, roleOf } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
 import { renderGridFold, createSubagentTiles, isShowFinished } from '../components/subagent-cards.js';
@@ -157,7 +157,7 @@ export function createGridView(ctx) {
       if (!e) return;
       ctx.rpc(isRunning(e) ? 'agents.stop' : 'agents.resume', { id });
     });
-    const expandBtn = h('button', { class: 'icon-btn small tile-expand', type: 'button', title: 'Expand (Enter or double-click)', 'aria-label': 'Expand tile', onclick: (/** @type {Event} */ ev) => { ev.stopPropagation(); toggleExpand(id); } }, '⤢');
+    const expandBtn = h('button', { class: 'icon-btn small tile-expand', type: 'button', title: 'Expand (Enter or double-click)', 'aria-label': 'Expand tile', onclick: (/** @type {Event} */ ev) => { ev.stopPropagation(); toggleExpand(id); } }, icon('expand'));
     const head = h('div', { class: 'tile-head' }, dot, badgeSlot, name, activity, time, approvalSlot, runBtn, expandBtn);
     const subsSlot = h('div', { class: 'tile-subs', hidden: true }); // M3 Activity UI
     const host = h('div', { class: 'tile-term' });
@@ -202,7 +202,7 @@ export function createGridView(ctx) {
     t.root.className = `tile st-${st}${expandedId === t.id ? ' expanded' : ''}${focusedId === t.id ? ' focused' : ''}${roleOf(e.agent).id === 'main' ? ' is-main' : ''}`;
     t.dot.className = `dot st-${st}`;
     const r = roleOf(e.agent);
-    const bkey = `${r.id}|${r.label}|${r.emoji}`;
+    const bkey = `${r.id}|${r.label}|${roleIcon(r)}`;
     if (bkey !== t.badgeKey) { t.badgeKey = bkey; mount(t.badgeSlot, providerBadge(e.agent), roleBadge(e.agent)); }
     t.name.textContent = e.agent.name;
     t.name.title = `${e.agent.name} · ${ctx.spaceName(e.agent.spaceId)}`;

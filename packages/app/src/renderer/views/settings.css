@@ -26,16 +26,19 @@
 .role-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .role-chip {
   display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px;
-  border-radius: 999px; border: 1px solid var(--line); background: var(--bg);
+  border-radius: var(--radius-sm); border: 1px solid var(--line-soft);
   color: var(--muted); font-weight: 550; font-size: 12.5px;
 }
 .role-chip:hover { color: var(--text); background: var(--tint-2); }
 .role-chip.on { color: var(--text); background: var(--accent-soft); border-color: rgba(var(--accent-rgb), .6); }
-.role-chip-emoji { font-size: 13px; }
+.role-chip .icon, .role-chip .icon svg { width: 14px; height: 14px; }
 .role-custom-fields { display: flex; gap: 10px; }
 .role-custom-fields[hidden], .role-note[hidden] { display: none; }
-.emoji-field { flex: 0 0 90px; }
-.emoji-input { text-align: center; }
+.role-icon-field { flex: none; }
+.role-icons { display: flex; gap: 2px; }
+.role-icon-btn { width: 30px; height: 34px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.role-icon-btn:hover { background: var(--tint-2); color: var(--text); }
+.role-icon-btn.on { background: var(--accent-soft); color: var(--accent-text); }
 .role-note { color: var(--needs-text); }
 
 /* ⋯ menu */

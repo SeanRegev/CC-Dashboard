@@ -102,7 +102,7 @@ test(`M6 contrast: subagent cards, tiles, board cards and the subagent view, bot
     await go('terminals');
     await app.evaluate(`document.querySelectorAll('.sub-done-toggle[aria-expanded="false"]').forEach((b) => b.click())`);
     await app.waitFor(`document.querySelector('.sub-card.st-failed') && document.querySelector('.sub-card.st-done') && document.querySelector('.sub-card.needs')`);
-    await check(app, n('sidebar-cards'), '.sub-group', '.sub-card.needs', 40);
+    await check(app, n('sidebar-cards'), '.sub-group', '.sub-card.needs', 30);
 
     // grid: running, needs you, failed and (Show finished) done tiles, and the fold strip
     await go('grid');

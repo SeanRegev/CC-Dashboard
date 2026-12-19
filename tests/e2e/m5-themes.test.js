@@ -98,12 +98,8 @@ test(`M5 contrast: Tasks, review panel, settings, badges, View menu, gauges, bot
     await app.waitFor(`window.__cc.snapshot().view === 'grid' && document.querySelector('.tile .git-badge') && document.querySelector('.agent-card .git-badge')`, 15000);
     await check(app, n('badges'), '.git-badge, .task-tag', '.agent-card .git-badge');
 
-    // View menu
-    await app.click('#view-btn');
-    await app.waitFor(`document.querySelector('.view-menu .view-item')`);
-    await check(app, n('view-menu'), '.view-menu, .view-btn', '.view-menu .view-item.on');
-    await app.press('Escape');
-    await app.waitFor(`!document.querySelector('.view-menu')`);
+    // pages and layout buttons
+    await check(app, n('pages'), '.page-nav', '.page-btn.on');
 
     // Tasks view
     await app.press('K', { ctrl: true, shift: true, code: 'KeyK' });

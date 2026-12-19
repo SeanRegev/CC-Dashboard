@@ -97,7 +97,9 @@ test('describeEntry: tools, errors, permission, subagent lines, who column', asy
   assert.equal(t.detail, 'npm test');
   assert.equal(t.dur, '');
   const d = L.describeEntry({ seq: 2, at: 0, subagentId: 's1', kind: 'tool_done', tool: 'Bash', detail: 'npm test', ms: 4200 }, lookup);
-  assert.equal(d.who, '🔭 Find token call sites');
+  assert.equal(d.who, 'Find token call sites');
+  assert.equal(d.whoType, 'Explore');
+  assert.equal(t.whoType, '', 'the session itself has no type icon');
   assert.equal(d.dur, '4.2 s');
   assert.equal(d.error, false);
   const err = L.describeEntry({ seq: 3, at: 0, subagentId: '', kind: 'tool_error', tool: 'Bash', detail: 'npm test', ms: 90, text: 'exit 1' });
@@ -105,7 +107,7 @@ test('describeEntry: tools, errors, permission, subagent lines, who column', asy
   assert.equal(err.detail, 'npm test: exit 1');
   assert.equal(L.describeEntry({ seq: 4, at: 0, subagentId: '', kind: 'permission', tool: 'Bash' }).needs, true);
   assert.equal(L.describeEntry({ seq: 5, at: 0, subagentId: 'zz', kind: 'subagent_start', text: 'Plan it', type: 'Plan' }).detail, '"Plan it" (Plan)');
-  assert.match(L.describeEntry({ seq: 6, at: 0, subagentId: 'zz', kind: 'tool' }).who, /^🤖 subagent$/, 'unknown subagent');
+  assert.match(L.describeEntry({ seq: 6, at: 0, subagentId: 'zz', kind: 'tool' }).who, /^subagent$/, 'unknown subagent');
   assert.equal(L.describeEntry({ seq: 7, at: 0, subagentId: '', kind: 'prompt', text: 'Fix it' }).detail, 'Fix it');
   assert.equal(L.describeEntry({ seq: 8, at: 0, subagentId: '', kind: 'weird' }).icon, '·');
 });
@@ -146,8 +148,8 @@ test('badgeCount prefers the live list, falls back to status.subagents', async (
 test('askedByInfo: the subagent a prompt came from', async () => {
   const L = await load();
   const subs = [{ id: 'a', title: 'Update middleware tests', type: 'general-purpose' }];
-  assert.deepEqual(L.askedByInfo(subs, 'a'), { id: 'a', emoji: '🔧', title: 'Update middleware tests' });
-  assert.deepEqual(L.askedByInfo(subs, 'zz'), { id: 'zz', emoji: '🤖', title: '' });
+  assert.deepEqual(L.askedByInfo(subs, 'a'), { id: 'a', type: 'general-purpose', title: 'Update middleware tests' });
+  assert.deepEqual(L.askedByInfo(subs, 'zz'), { id: 'zz', type: '', title: '' });
   assert.equal(L.askedByInfo(subs, ''), null);
   assert.equal(L.askedByInfo(subs, undefined), null);
 });

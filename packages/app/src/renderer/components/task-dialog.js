@@ -42,7 +42,7 @@ export function openTaskDialog(ctx, o = {}) {
   const picker = difficultyPicker(space, t ? t.difficulty : 3);
   const role = /** @type {HTMLSelectElement} */ (h('select', { id: 'nt-role', class: 'input' },
     h('option', { value: '' }, 'Any (a Worker)'),
-    ROLES.filter((r) => r.id !== 'main').map((r) => h('option', { value: r.id, selected: !!(t && t.role === r.id) }, `${r.emoji} ${r.label}`))));
+    ROLES.filter((r) => r.id !== 'main').map((r) => h('option', { value: r.id, selected: !!(t && t.role === r.id) }, r.label))));
   const err = h('div', { class: 'form-error', role: 'alert' });
   const save = /** @type {HTMLButtonElement} */ (h('button', { type: 'submit', class: 'btn primary', id: 'nt-save' }, t ? 'Save' : 'Add task'));
   const form = /** @type {HTMLFormElement} */ (h('form', { class: 'modal task-modal', role: 'dialog', 'aria-label': t ? 'Edit task' : 'New task' },

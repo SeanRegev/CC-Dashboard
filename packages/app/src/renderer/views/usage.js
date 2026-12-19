@@ -48,7 +48,7 @@ export function createUsageSection(ctx) {
       drawn = u; drawnLive = live.size;
       const head = h('div', { class: 'usage-head' },
         h('h2', { id: 'usage-section-title' }, 'Usage — API-equivalent estimate'),
-        h('span', { class: 'usage-note' }, 'On a subscription these amounts are not a bill: they are what the same tokens would cost at API prices.'));
+        h('span', { class: 'usage-note' }, 'On a subscription these amounts are not a bill: they are what the same tokens would cost at API prices. Counts Claude agents only.'));
       if (!u) { mount(el, head, h('p', { class: 'muted usage-loading' }, 'Loading…')); return; }
       const agents = totalsRows(u.byAgent, { label: (k, t) => t.name || k });
       const spaces = totalsRows(u.bySpace, { label: (k) => ctx.spaceName(k) || k });

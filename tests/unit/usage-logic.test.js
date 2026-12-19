@@ -120,6 +120,12 @@ test('limitWarningText: at 90% or more, and not when stale or unknown', async ()
   assert.equal(limitWarningText(mk(97, NOW - 1), NOW), null);
   assert.equal(limitWarningText(mk(97, at(16, 5), 0), NOW), null);
   assert.equal(limitWarningText(null, NOW), null);
+  // each tool warns about its own plan; a tool without a plan never does
+  const both = { ...mk(95, at(16, 5)), codexLimits: { fiveHour: { usedPct: 91, resetsAt: at(17, 0) }, updatedAt: NOW } };
+  assert.match(limitWarningText(both, NOW, 'claude'), /^Claude's 5-hour limit is 95%/);
+  assert.match(limitWarningText(both, NOW, 'codex'), /^Codex's 5-hour limit is 91% used \(resets 17:00\)/);
+  assert.equal(limitWarningText(both, NOW, 'custom'), null);
+  assert.equal(limitWarningText(mk(95, at(16, 5)), NOW, 'codex'), null);
 });
 
 test('totalsRows: biggest cost first; days newest first; names via label', async () => {

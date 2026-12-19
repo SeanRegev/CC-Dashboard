@@ -22,7 +22,6 @@
 .act-head .grow { flex: 1; }
 .act-name { font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .act-badge-slot { display: inline-flex; flex: none; }
-.role-badge.act-outside { --role-fg: var(--muted); --role-bg: var(--tint-2); --role-line: var(--line-soft); }
 .act-close { flex: none; }
 
 /* subagent list */
@@ -46,7 +45,8 @@
 .act-state.st-done { color: var(--working); }
 .act-state.st-failed { color: var(--danger-text); }
 .act-state.st-stopped { color: var(--faint); }
-.act-item-emoji { font-size: 13px; }
+.act-item-icon, .act-item-icon .icon, .act-item-icon svg, .act-who .icon, .act-who .icon svg { display: inline-block; width: 13px; height: 13px; color: var(--muted); }
+.act-who .icon { margin-right: 5px; vertical-align: -2px; }
 .act-spin { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgba(var(--working-rgb), .3); border-top-color: var(--working); animation: spin .8s linear infinite; }
 
 /* feed */
@@ -78,34 +78,17 @@
 .act-jump { position: absolute; right: 14px; bottom: 12px; box-shadow: var(--shadow-pop); background: var(--card-hi); }
 .act-jump[hidden] { display: none; }
 
-/* ---------- subagent strip under a tile header ---------- */
-.tile-subs {
-  flex: none; display: flex; align-items: center; gap: 5px; padding: 4px 8px; min-width: 0; overflow: hidden;
-  border-bottom: 1px solid var(--line-soft); background: var(--tint-1);
-}
-.tile-subs[hidden] { display: none; }
-.sub-pill {
-  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 999px;
-  border: 1px solid var(--line-soft); background: var(--card); font: inherit; font-size: 11.5px; line-height: 1;
-  cursor: pointer; white-space: nowrap; min-width: 0; flex: none; color: var(--muted);
-}
-.sub-pill:hover { background: var(--card-hi); border-color: var(--line); }
-.sub-pill.done { color: var(--working); }
-
 /* ---------- sidebar badge ---------- */
-.sub-badge {
-  flex: none; height: 17px; padding: 0 6px; border-radius: 999px; border: 1px solid rgba(var(--working-rgb), .4);
-  background: rgba(var(--working-rgb), .12); color: var(--text); font: inherit; font-size: 10.5px; font-weight: 600; line-height: 15px; cursor: pointer;
-}
-.sub-badge:hover { background: rgba(var(--working-rgb), .24); }
+.sub-badge { flex: none; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; }
+.sub-badge:hover { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- "asked by" on an approval card ---------- */
 .appr-askedby {
-  display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 20px; padding: 0 7px; border-radius: 999px;
-  border: 1px solid rgba(var(--needs-rgb), .45); background: rgba(var(--needs-rgb), .1); color: var(--text);
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; color: var(--muted);
   font: inherit; font-size: 11.5px; cursor: pointer; white-space: nowrap;
 }
-.appr-askedby:hover { background: rgba(var(--needs-rgb), .2); }
+.appr-askedby:hover .by-title { text-decoration: underline; text-underline-offset: 2px; }
+.appr-askedby .icon, .appr-askedby .icon svg { width: 13px; height: 13px; }
 .appr-askedby .by { color: var(--muted); }
-.appr-askedby .by-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.appr-askedby .by-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
 .approval.compact .appr-askedby { flex: 0 1 auto; }

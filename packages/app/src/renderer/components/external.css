@@ -1,13 +1,11 @@
 /* Outside sessions (view only): badge, grid tile, sidebar block, take-over dialog. Owner: Outside UI (M3). Theme tokens only. */
 .ext-badge {
-  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 18px; padding: 0 7px; border-radius: 999px;
-  font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap;
-  color: var(--text); background: rgba(var(--starting-rgb), .13); border: 1px solid rgba(var(--starting-rgb), .4);
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  font-size: 11.5px; font-weight: 500; line-height: 16px; white-space: nowrap; color: var(--starting);
 }
-.ext-eye { font-size: 11px; }
+.ext-badge .icon, .ext-badge .icon svg { width: 13px; height: 13px; }
 .ext-where { color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ext-actions { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.ext-takeover { border-color: rgba(var(--starting-rgb), .5); }
 .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 .btn.danger-solid:hover:not(:disabled) { filter: brightness(1.08); }
 
@@ -36,7 +34,8 @@
 
 /* sidebar */
 .ext-block { margin-top: 6px; min-width: 0; }
-.ext-block-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 4px; border-radius: 6px; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); text-align: left; }
+.ext-block-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 4px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; }
+.ext-block-head .space-needs { margin-left: auto; }
 .ext-block-head:hover { color: var(--text); background: var(--tint-1); }
 .ext-chev { width: 10px; flex: none; }
 .ext-block-list { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
@@ -46,17 +45,19 @@
 .ext-card {
   width: 100%; min-width: 0; text-align: left; box-sizing: border-box; cursor: pointer; position: relative;
   display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 9px 10px 9px 11px;
-  border-radius: 10px; background: transparent; border: 1px dashed var(--line-soft);
+  border-radius: 8px; background: transparent; border: 1px solid var(--line-soft);
 }
 .ext-card:hover { background: var(--tint-1); border-color: var(--line); }
 .ext-card:focus-visible, .ext-board-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.ext-card.st-needs_you { background: rgba(var(--needs-rgb), .06); border-color: rgba(var(--needs-rgb), .3); }
+.ext-card.st-needs_you { border-left: 2px solid var(--needs); }
 .ext-card .card-row { gap: 8px; }
 .ext-card .card-activity { padding-left: 16px; }
 .ext-card.st-needs_you .card-activity { color: var(--needs-text); }
 .ext-card .card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 16px; flex-wrap: wrap; }
 .ext-card .card-activity.ext-path { font-family: var(--mono); font-size: 11px; color: var(--faint); }
-.ext-card .ext-actions { padding-left: 12px; margin-top: 2px; }
+.ext-card .ext-actions { padding-left: 8px; margin-top: 2px; flex-wrap: nowrap; }
+.ext-card .ext-actions .btn { padding: 0 7px; }
+.ext-card .ext-actions .icon { display: none; }
 .agent-group .ext-block { margin-top: 4px; }
 
 /* board and inbox */
@@ -72,7 +73,6 @@
 
 /* dialog */
 .eo-modal { width: min(540px, calc(100vw - 48px)); }
-.eo-icon { font-size: 16px; background: rgba(var(--starting-rgb), .13); border-color: rgba(var(--starting-rgb), .4); color: var(--text); }
 .eo-lead { margin: 0; color: var(--text); line-height: 1.5; }
 .eo-warn { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: rgba(var(--needs-rgb), .1); border: 1px solid rgba(var(--needs-rgb), .4); color: var(--text); }
 .eo-warn-mark { color: var(--needs-ink); }

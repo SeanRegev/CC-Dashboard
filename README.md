@@ -32,7 +32,7 @@ The Codex picture shows the real Codex program with scripted answers. Some pictu
 - **"Needs you" first.** When Claude asks for permission or a question, the agent turns amber, moves to the top, and shows what it wants (*"Wants to use Bash: npm test"*). The top bar counts how many agents are waiting, and Windows shows a notification.
 - **Agents keep running when you close the window.** A small background service (the *core*) owns the sessions. Reopen the app and you're back where you were, scrollback included.
 - **Split view, tabs and a quick switcher** to move between agents without the mouse.
-- **Roles and a project grid (0.2).** Each agent wears a role tab, like 👑 Main or 🔧 Worker. Open a project as a grid of live terminals.
+- **Roles and a project grid (0.2).** Each agent has a role with its own icon, like Main or Worker. Open a project as a grid of live terminals.
 - **Answer prompts where you see them (0.2).** Allow, Always or Deny from the sidebar, grid, board or Inbox, without opening the terminal.
 - **Board, Library and Dashboards (0.2).** A board of your agents by state, your plugins and skills in one place, and the dashboards your tools ship.
 - **Subagents and an activity log (0.3).** See each helper agent a session starts, with its title and what it is doing. A full log of what each session does, built without spending tokens.
@@ -46,7 +46,7 @@ The Codex picture shows the real Codex program with scripted answers. Some pictu
 - **An Advisor for hard decisions (0.7).** Main can ask Opus for a second opinion with a short summary, not the whole chat.
 - **Your Claude subscription and `/rc` (0.7).** Agents use your claude.ai login, so you can [follow them from your phone](#follow-an-agent-from-your-phone).
 - **Tips to spend less (0.7).** Once a day a small card shows [CodeBurn's suggestions](#codeburn-suggestions). Claude can carry one out, and asks before each change.
-- **A cleaner top bar (0.5).** One **View ▾** menu holds all the views, and the usage gauges are easy to read at a glance.
+- **A calm interface (0.8).** Thin line icons, quiet cards, and colour only where something needs you. Dark and light themes.
 - **Nothing re-implemented.** It's Claude Code as you know it, with your settings, skills and `CLAUDE.md`. Helmio only adds its own hooks (to learn each agent's status) when it starts `claude`; your settings files are never edited.
 
 | Two agents side by side (`Ctrl+\`) | Jump to any agent in any project (`Ctrl+K`) |
@@ -132,12 +132,14 @@ This is Claude Code's own Remote Control, and it needs a claude.ai login. Helmio
 when `ANTHROPIC_API_KEY` is set on your computer. If `/rc` is missing, run `claude` in a normal terminal, sign in with
 `/login`, and start a new agent. The switch is **Use my Claude subscription** in [Settings](#settings).
 
-### The View menu
+### Getting around
 
-The top bar has one **View ▾** button in place of a row of view buttons. It shows the view you are in, for example
-"Grid ▾". Open it to pick another view. Each entry shows its shortcut, the current view is ticked, and the Inbox shows
-how many prompts need you. Use the arrow keys and `Enter` to choose, or `Esc` to close it. The view shortcuts
-(`Ctrl+Shift+…`) work as before.
+The row of icons at the top of the sidebar holds the pages: **Agents**, **Inbox**, **Tasks**, **Library**, **Tools** and
+**Dashboards**. The page you are on shows its name; point at another icon to see its name and shortcut. An amber dot on the
+Inbox means an agent needs you.
+
+The three small buttons in the top bar choose how you see your agents: one terminal, a **Grid** or a **Board**. Agents
+returns to the one you used last.
 
 ### What the colours mean
 
@@ -151,11 +153,11 @@ how many prompts need you. Use the arrow keys and `Enter` to choose, or `Esc` to
 
 ### Session roles
 
-Every agent wears a role tab: 👑 **Main**, 🔧 **Worker**, 🔍 **Reviewer**, 🔭 **Research**, 🧪 **Tests**,
-📝 **Docs**, 🐛 **Debug**, 🎨 **Design**, or a label and emoji of your own.
+Every agent has a role, shown as an icon and a word: **Main**, **Worker**, **Reviewer**, **Research**, **Tests**, **Docs**,
+**Debug**, **Design**, or a label of your own with an icon you pick.
 
 - One Main per project. The first agent in a project is Main.
-- **Make Main** moves the crown to another agent in the same project.
+- **Make Main** moves the role to another agent in the same project.
 - Change the role or rename an agent with `F2` on the focused agent, or from its right-click menu.
 
 ![The rename and role dialog for fix-tests, with the role choices: Main, Worker, Reviewer, Research, Tests, Docs, Debug, Design and Custom](docs/images/roles.png)
@@ -232,7 +234,7 @@ summary, with a simple per-file diff.
 
 An agent with its own **worktree** works in its own copy of the project, on its own branch `cc/<agent>`, made from the
 space's current branch. Parallel agents never edit the same files. Task agents always get one (◆2 and up, by default).
-For any other agent in a git project, tick **Own git worktree** in the New agent dialog. In a folder that is not a git
+For any other agent in a git project, tick **Own git worktree** in the New agent dialog (under **More options**). In a folder that is not a git
 repository the box is off, and it says why.
 
 - The worktree is in `<project>/.cc-dashboard/worktrees/<agent>`. Git ignores that folder.
@@ -269,11 +271,11 @@ Every **Main** session starts with ready-made subagents, so it can hand each job
 
 | Subagent | For | Model and effort |
 |---|---|---|
-| 🔧 Worker ◆1 to ◆5 | building and fixing, by difficulty. The result of ◆5 is shown to you before it counts as finished | the space's row for that ◆ |
-| 🔭 Research, 📝 Docs | finding things out (read-only), documentation | ◆2 |
-| 🧪 Tests, 🔍 Reviewer | tests, checking a change (the Reviewer is told not to change files) | ◆3 |
-| 🎨 Design, 🐛 Debug | user interface, hard bugs | ◆4 |
-| 🧠 Advisor | a second opinion on a hard decision | Opus, Sonnet or off, in Settings |
+| Worker ◆1 to ◆5 | building and fixing, by difficulty. The result of ◆5 is shown to you before it counts as finished | the space's row for that ◆ |
+| Research, Docs | finding things out (read-only), documentation | ◆2 |
+| Tests, Reviewer | tests, checking a change (the Reviewer is told not to change files) | ◆3 |
+| Design, Debug | user interface, hard bugs | ◆4 |
+| Advisor | a second opinion on a hard decision | Opus, Sonnet or off, in Settings |
 
 Claude decides when to use them. Main is told to ask the Advisor at most once per job and to send it a short summary, not
 the chat. That is an instruction to Claude, not a hard limit. These subagents work in the session's own folder, with no
@@ -331,7 +333,7 @@ When the app opens, a small card in the bottom-right corner can offer tips from 
 
 ### Usage
 
-The top bar shows your account's limits, as Claude Code reports them, as two small gauges: `5h ▰▰▰▱▱ 62% · 16:20`
+The top bar shows your account's limits, as Claude Code or Codex reports them, as two small gauges: `5h ▰▰▰▱▱ 62% · 16:20`
 and `Week ▰▱▱▱▱ 31%`, one for the 5-hour limit and one for the weekly limit. The first also shows its reset time. Each gauge has its own colour:
 
 | Used | Colour |
@@ -345,7 +347,14 @@ Click a gauge to open the **Usage** section of Dashboards. Hover over it to see 
 reported it. After a reset time has passed, it says so instead of showing an old percentage. It stays empty until an
 agent reports its limits.
 
-- The New agent dialog warns you when the 5-hour limit is at 90% or more.
+| Your tools | The top bar shows |
+|---|---|
+| Claude only | two gauges: 5-hour and weekly |
+| Codex only | the same two gauges, after the OpenAI logo |
+| Claude and Codex | both plans side by side, each after its logo, as percentages |
+| only other tools, or an API key without a plan | nothing: there are no limits to read |
+
+- The New agent dialog warns you when the 5-hour limit of the tool you pick is at 90% or more.
 - The **Usage** tables sit at the top of **Dashboards** (`Ctrl+Shift+D`), above the dashboard entries. `Ctrl+Shift+U`
   opens Dashboards at that section: cost and tokens per agent, per space and per day. A removed agent keeps
   its name in the list.
@@ -353,7 +362,7 @@ agent reports its limits.
   of that window. A number that is only estimated from the transcript is marked with `~`.
 
 **The cost is an API-equivalent estimate, not a bill.** It is what the same tokens would cost at API prices. If you
-use Claude Code on a subscription, you pay your plan, not these amounts. The Usage section says so too.
+use Claude Code on a subscription, you pay your plan, not these amounts. The tables count Claude agents only. The Usage section says so too.
 
 ![The Usage view: cost, input and output tokens per agent, per space and per day, labelled API-equivalent estimate, with the 5-hour and weekly meter in the top bar](docs/images/usage.png)
 
@@ -382,8 +391,8 @@ Subagents of sessions started outside the app get the same cards, tiles and read
 The **activity drawer** is still there. Open it with `Ctrl+Shift+Y` (`Cmd+Shift+Y` on macOS), or from **Activity** in an
 agent's menu.
 
-- The drawer lists the **Session** first, then each subagent. Its type shows as an icon: 🔧 General, 🔭 Explore,
-  📐 Plan, the icons of [Main's subagents](#mains-subagents), 🤖 anything else. Its state is running, ✓ done, ✗ failed or ■ stopped.
+- The drawer lists the **Session** first, then each subagent. Its type shows as an icon; [Main's subagents](#mains-subagents)
+  have the icon of the same role. Its state is running, ✓ done, ✗ failed or ■ stopped.
 - Click a subagent to show only its lines. The feed updates live. **Load older** shows earlier lines.
 - The **"✓ N done"** pill under a session counts the finished subagents that are folded away.
 
@@ -411,7 +420,7 @@ tool it is using and its recent activity. The app has no terminal for these sess
 Allow or Deny. **Activity** shows what they do.
 
 - In the sidebar, each project lists its outside sessions below its agents. Sessions outside every project are under
-  **Other folders**, where **Add as space** adds the folder as a project.
+  **Other folders** (click it to open the list), where **Add as space** adds the folder as a project.
 
 **Take over** moves a session into the app:
 
@@ -487,7 +496,7 @@ On macOS use `Cmd` where it says `Ctrl`.
 | `Esc` | Close a dialog |
 
 Plain `Ctrl+B`, `Ctrl+L` and `Ctrl+I` belong to the terminal and Claude Code, so the views use `Ctrl+Shift`.
-In the Inbox, `J` `K` `A` `S` `D` and `Enter` answer prompts (see above). The View ▾ menu lists the views with these keys.
+In the Inbox, `J` `K` `A` `S` `D` and `Enter` answer prompts (see above). Point at a page or layout button to see its key.
 
 All other keys go straight to Claude Code.
 

@@ -37,7 +37,6 @@
 .sv-input-mark { color: var(--muted); font-family: var(--mono); }
 .sv-input-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sv-input-text b { color: var(--text); font-weight: 600; }
-.sv-emoji { flex: none; }
 .sv-type { flex: none; color: var(--muted); font-size: 12px; }
 .sv-parent-link { flex: 0 1 auto; min-width: 0; background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sv-parent-link b { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }

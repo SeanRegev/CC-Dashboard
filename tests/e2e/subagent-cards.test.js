@@ -80,12 +80,12 @@ test.after(async () => {
   if (mock) await mock.close();
 });
 
-test('sidebar: child cards under the session with emoji, title, model, tool, time and state', async () => {
+test('sidebar: child cards under the session with icon, title, model, tool, time and state', async () => {
   const group = '.sub-group[data-agent="refactor-auth"]';
   assert.equal(await count(`${group} .sub-card`), 1, 'the running one; the done one is folded');
-  assert.match(await text(`${group} .sub-card`), /🔧/);
+  assert.equal(await count(`${group} .sub-card .role-icon svg`), 1, 'the type has an icon');
   assert.match(await text(`${group} .sub-card .sub-card-title`), /Update middleware tests/);
-  assert.match(await text(`${group} .sub-card .needs-badge`), /needs you/, 'the needs-you badge of an agent card');
+  assert.match(await text(`${group} .sub-card .needs-badge`), /Needs you/, 'the needs-you badge of an agent card');
   assert.match(await text(`${group} .sub-card .card-activity`), /Bash npm install/, 'the activity line: its tool');
   assert.match(await text(`${group} .sub-card .sub-card-time`), /\d/);
   assert.equal(await count(`${group} .sub-card.needs`), 1, 'needs-you stands out');

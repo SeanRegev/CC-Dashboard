@@ -87,7 +87,7 @@ for (const size of ['1024x768', '1440x900']) {
     const tip = await app.evaluate(`document.getElementById('usage-meter').title`);
     assert.match(tip, /as of \d\d:\d\d \(reported by fix-flaky-tests\)/);
     const fit = await app.evaluate(`(() => {
-      const m = document.getElementById('usage-meter').getBoundingClientRect(), v = document.getElementById('view-btn').getBoundingClientRect(), a = document.querySelector('.top-actions').getBoundingClientRect();
+      const m = document.getElementById('usage-meter').getBoundingClientRect(), v = document.getElementById('layout-switch').getBoundingClientRect(), a = document.querySelector('.top-actions').getBoundingClientRect();
       const btns = [v];
       return { overlap: m.right > v.left + 0.5, inside: m.left >= a.left - 0.5 && Math.max(...btns.map((b) => b.right)) <= a.right + 0.5, right: a.right, width: innerWidth, nBtns: btns.length, pr: parseFloat(getComputedStyle(document.querySelector('.topbar')).paddingRight) || 0, clipped: document.getElementById('usage-meter').scrollWidth > document.getElementById('usage-meter').clientWidth };
     })()`);
@@ -156,6 +156,36 @@ for (const size of ['1024x768', '1440x900']) {
   });
 }
 
+test('usage per tool: Claude alone, Codex alone, both, none; New agent warns about the tool you pick', { timeout: 90000 }, async (t) => {
+  const { app, mock } = await boot({ size: '1440x900' }, t);
+  const lim = (/** @type {number} */ five) => ({ fiveHour: { usedPct: five, resetsAt: Date.now() + 3600e3 }, sevenDay: { usedPct: 20, resetsAt: Date.now() + 86400e3 }, updatedAt: Date.now() });
+  const look = () => app.evaluate(`(() => { const m = document.getElementById('usage-meter'); return m && { logos: [...m.querySelectorAll('.prov-badge')].map((b) => b.dataset.provider), bars: m.querySelectorAll('.ug-bar').length, resets: m.querySelectorAll('.ug-reset').length }; })()`);
+  mock.usage.setLimits(lim(10));
+  await app.waitFor(`(${METER}).includes('10%')`);
+  assert.deepEqual(await look(), { logos: [], bars: 2, resets: 1 });
+  mock.usage.setLimits({ updatedAt: 0 }, lim(95));
+  await app.waitFor(`(${METER}).includes('95%')`);
+  assert.deepEqual(await look(), { logos: ['codex'], bars: 2, resets: 1 });
+  mock.usage.setLimits(lim(10), lim(95));
+  await app.waitFor(`document.querySelectorAll('#usage-meter .prov-badge').length === 2`);
+  assert.deepEqual(await look(), { logos: ['claude', 'codex'], bars: 0, resets: 0 });
+
+  await app.press('t', { ctrl: true });
+  await app.waitFor(`document.querySelector('[data-modal="new-agent"]')`);
+  assert.equal(await app.evaluate(`!!document.querySelector('.limit-warning')`), false, 'Claude has room');
+  await app.click('[data-name="provider"] [data-value="codex"]');
+  assert.match(await app.evaluate(`document.querySelector('.limit-warning').innerText`), /Codex's 5-hour limit is 95% used/);
+  await app.click('[data-name="provider"] [data-value="claude"]');
+  assert.equal(await app.evaluate(`!!document.querySelector('.limit-warning')`), false);
+  await app.press('Escape');
+
+  mock.usage.setLimits({ updatedAt: 0 }, { updatedAt: 0 });
+  await app.waitFor(`!document.getElementById('usage-meter')`);
+  await app.view('dashboards');
+  await app.waitFor(`document.querySelector('.usage-note')`);
+  assert.match(await app.evaluate(`document.querySelector('.usage-note').textContent`), /Counts Claude agents only/);
+});
+
 test('usage: no warning below 90%, a passed reset time shows "reset", the meter is hidden without limits', { timeout: 90000 }, async (t) => {
   const { app, mock } = await boot({ size: '1440x900' }, t);
   await app.press('t', { ctrl: true });
@@ -192,7 +222,7 @@ test('usage: the Usage view with no totals shows an empty state', { timeout: 600
   const mock = await startMockCore({ home, static: true, empty: true, usage: 'none' });
   const app = await launchApp({ env: { CC_HOME: home }, size: '1440x900' });
   t.after(async () => { await app.close(); await mock.close(); });
-  await app.waitFor(`document.getElementById('view-btn')`, 20000);
+  await app.waitFor(`document.getElementById('layout-switch')`, 20000);
   assert.equal(await app.evaluate(`!!document.getElementById('usage-meter')`), false);
   mock.usage.usage.byAgent = {}; mock.usage.usage.bySpace = {}; mock.usage.usage.byDay = {};
   mock.usage.setLimits({ updatedAt: 0 });

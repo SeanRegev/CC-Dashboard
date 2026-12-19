@@ -1,0 +1,12 @@
+/* The page row (sidebar) and the layout buttons (top bar). Colours: tokens only. */
+.page-nav { flex: none; display: flex; gap: 2px; padding: 4px 10px 6px; }
+.page-btn {
+  position: relative; flex: 1 1 0; min-width: 0; height: 30px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: var(--faint);
+}
+.page-btn:hover { background: var(--tint-1); color: var(--text); }
+.page-btn.on { flex: none; padding: 0 11px; background: var(--card-hi); color: var(--text); font-weight: 600; font-size: 12.5px; }
+.page-dot { position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--needs); }
+.page-btn.on .page-dot { display: none; }
+.layout-switch { flex: none; display: inline-flex; gap: 2px; -webkit-app-region: no-drag; }
+.icon-btn.layout-btn.on { color: var(--text); background: var(--card-hi); border-color: transparent; }

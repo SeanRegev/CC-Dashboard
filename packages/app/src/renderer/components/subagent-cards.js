@@ -12,8 +12,8 @@
  * Every click, Enter or Space opens ctx.openSubagent(agentId, subagentId).
  * Data: ctx.subagents(agentId) → Subagent[] (protocol.js; v4 model, v6 usage + lastText), ctx.onSubagentOutput.
  */
-import { h, mount } from '../dom.js';
-import { ROLES } from '../roles.js';
+import { h, mount, icon } from '../dom.js';
+import { ROLES, typeIcon } from '../roles.js';
 import { providerBadge } from '../providers.js';
 import { typeInfo, subagentTitle, stateInfo } from './activity-logic.js';
 import {
@@ -78,11 +78,11 @@ function toolBadge(ctx, agentId) {
   return parent ? providerBadge({ provider: parent.agent.provider }) : null;
 }
 
-/** The type badge: the role badge of an agent ("🔭 Explore"), same markup, same CSS. @param {string} [type] */
+/** The type badge: the role badge of an agent ("Explore"), same markup, same CSS. @param {string} [type] */
 export function typeBadge(type) {
   const info = typeInfo(type);
-  return h('span', { class: `role-badge role-${typeRoleId(type)} sub-type`, title: `${info.emoji} ${info.label} subagent`, dataset: { type: type || '' } },
-    h('span', { class: 'role-emoji', 'aria-hidden': 'true' }, info.emoji), h('span', { class: 'role-label' }, info.label));
+  return h('span', { class: `role-badge role-${typeRoleId(type)} sub-type`, title: `${info.label} subagent`, dataset: { type: type || '' } },
+    icon(typeIcon(type), 'role-icon'), h('span', { class: 'role-label' }, info.label));
 }
 
 /**
@@ -126,7 +126,6 @@ function actAsButton(el, open) {
  * @param {import('../context.js').ViewContext} ctx @param {string} agentId @param {any} s @param {boolean} [full]
  */
 function card(ctx, agentId, s, full = false) {
-  const info = typeInfo(s.type);
   const st = stateInfo(s.state);
   const model = subModelLabel(s);
   const doing = subDoing(s);
@@ -138,11 +137,11 @@ function card(ctx, agentId, s, full = false) {
     },
     h('span', { class: 'sub-card-top' },
       h('span', { class: `sub-card-state st-${s.state}`, 'aria-hidden': 'true', title: st.label }, s.state === 'running' ? h('span', { class: 'act-spin' }) : st.glyph),
-      h('span', { class: 'sub-card-emoji', 'aria-hidden': 'true' }, info.emoji),
+      icon(typeIcon(s.type), 'sub-card-icon'),
       h('span', { class: 'sub-card-title' }, subagentTitle(s))),
     h('span', { class: 'sub-card-meta' },
       model ? h('span', { class: 'sub-card-model' }, model) : null,
-      doing ? h('span', { class: `sub-card-tool${s.needsYou ? ' is-needs' : ''}` }, s.needsYou ? '◆ needs you' : doing) : null,
+      doing ? h('span', { class: `sub-card-tool${s.needsYou ? ' is-needs' : ''}` }, s.needsYou ? 'Needs you' : doing) : null,
       timeEl(s, '')));
   }
   let tabs = /** @type {string[]} */ ([]);
@@ -154,12 +153,12 @@ function card(ctx, agentId, s, full = false) {
   },
   // line 1: the dot, the name, the time (an agent's card-row)
   h('span', { class: 'card-row' }, stateDot(s), h('span', { class: 'agent-name sub-card-title' }, subagentTitle(s)), timeEl(s)),
-  // line 2: type badge, needs badge, activity (an agent's card-meta)
-  h('span', { class: 'card-meta' },
-    toolBadge(ctx, agentId),
-    typeBadge(s.type),
-    s.needsYou ? h('span', { class: 'needs-badge' }, '◆ needs you') : null,
-    h('span', { class: 'card-activity sub-card-tool', title: subActivity(s) }, subActivity(s))));
+  // line 2: what it does (an agent's card-line)
+  h('span', { class: 'card-line' },
+    s.needsYou ? h('span', { class: 'needs-badge' }, 'Needs you') : null,
+    h('span', { class: 'card-activity sub-card-tool', title: subActivity(s) }, subActivity(s))),
+  // line 3: the tool and the type (an agent's card-meta)
+  h('span', { class: 'card-meta' }, toolBadge(ctx, agentId), typeBadge(s.type)));
   actAsButton(el, open);
   return el;
 }
@@ -244,7 +243,7 @@ export function subagentBoardCard(ctx, agentId, parentName, s) {
     'aria-label': `${cardLabel(s)}, subagent of ${parentName}`, title: `${cardTitle(s)}\nsubagent of ${parentName}`,
   },
   h('div', { class: 'bc-top' }, stateDot(s), h('span', { class: 'bc-name' }, subagentTitle(s)), timeEl(s, 'bc-time')),
-  h('div', { class: 'bc-meta' }, toolBadge(ctx, agentId), typeBadge(s.type), h('span', { class: 'bc-space sub-of' }, `↳ subagent of ${parentName}`)),
+  h('div', { class: 'bc-meta' }, toolBadge(ctx, agentId), typeBadge(s.type), h('span', { class: 'bc-space sub-of' }, `subagent of ${parentName}`)),
   h('div', { class: 'bc-activity', title: subActivity(s) }, subActivity(s)),
   h('div', { class: 'bc-foot' }, usageBits(s, 'bc-ctx')));
   actAsButton(el, () => ctx.openSubagent(agentId, s.id));
@@ -344,8 +343,8 @@ export function createSubagentTiles(ctx) {
     const model = subModelLabel(s);
     t.model.textContent = model;
     t.model.hidden = !model;
-    t.state.textContent = s.needsYou ? '◆ needs you' : stateInfo(s.state).label;
-    t.of.textContent = `↳ subagent of ${parentName}`;
+    t.state.textContent = s.needsYou ? 'Needs you' : stateInfo(s.state).label;
+    t.of.textContent = `subagent of ${parentName}`;
     t.of.title = t.of.textContent;
     t.time.textContent = subElapsed(s);
     if (s.state === 'running' && s.startedAt) t.time.dataset.since = String(s.startedAt); else delete t.time.dataset.since;

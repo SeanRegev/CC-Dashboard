@@ -131,13 +131,14 @@ export function meterModel(usage, now, nameOf, plan = 'Claude') {
  * Warning for the New agent dialog, or null.
  * @param {any} usage Usage
  * @param {number} now
+ * @param {string} [provider] the tool the agent will run; one without a plan never warns
  * @returns {string|null}
  */
-export function limitWarningText(usage, now) {
-  const lim = usage && usage.limits;
+export function limitWarningText(usage, now, provider = 'claude') {
+  const lim = usage && (provider === 'claude' ? usage.limits : provider === 'codex' ? usage.codexLimits : null);
   const five = lim && lim.updatedAt ? windowView(lim.fiveHour, now) : null;
   if (!five || five.reset || five.pct < DANGER_PCT) return null;
-  return `Claude's 5-hour limit is ${five.pct}% used${five.resetsAt ? ` (resets ${clock(five.resetsAt)})` : ''}. A new agent may be rate limited.`;
+  return `${provider === 'codex' ? 'Codex' : 'Claude'}'s 5-hour limit is ${five.pct}% used${five.resetsAt ? ` (resets ${clock(five.resetsAt)})` : ''}. A new agent may be rate limited.`;
 }
 
 /**

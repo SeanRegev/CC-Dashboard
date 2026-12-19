@@ -143,7 +143,7 @@ function applyChrome(win, settings) {
   try {
     const { nativeTheme } = require('electron');
     const light = settings.theme === 'light' || (settings.theme === 'system' && !nativeTheme.shouldUseDarkColors);
-    const bg = light ? '#EAEAF7' : '#0B0B1F';
+    const bg = light ? '#F1F1F8' : '#08081A';
     win.setBackgroundColor(bg);
     if (process.platform !== 'darwin' && typeof win.setTitleBarOverlay === 'function') {
       win.setTitleBarOverlay({ color: bg, symbolColor: light ? '#4A4B7C' : '#B0B0D4', height: 44 });

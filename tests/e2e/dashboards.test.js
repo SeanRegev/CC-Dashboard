@@ -25,7 +25,7 @@ test.before(async () => {
   mock = await startMockCore({ home, static: true });
   app = await launchApp({ env: { CC_HOME: home }, size: '1280x800' });
   // The sidebar element is in the static HTML; wait for the switcher app.js renders instead.
-  await app.waitFor(`document.getElementById('view-btn')`);
+  await app.waitFor(`document.getElementById('layout-switch')`);
   await app.view('dashboards');
   await app.waitFor(`document.querySelectorAll('.dash-card').length >= 5`);
 });

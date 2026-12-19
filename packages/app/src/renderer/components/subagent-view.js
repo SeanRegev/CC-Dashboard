@@ -11,6 +11,7 @@
  * agent's). Subagent.usage (v6) feeds the footer: tokens, and context against the parent's window when it is known.
  */
 import { h, icon } from '../dom.js';
+import { typeIcon } from '../roles.js';
 import { formatTokens, modelLabel } from '../logic.js';
 import { contextGauge } from './usage.js';
 import { mergeEntries, subagentTitle, typeInfo, clip } from './activity-logic.js';
@@ -55,7 +56,7 @@ export function subagentHeader(ctx, agentId, subagentId, closePane) {
   const model = (s.usage && s.usage.model) || s.model;
   return [
     h('span', { class: `dot st-${dotState(s)}` }),
-    h('span', { class: 'sv-emoji', title: ti.label, 'aria-hidden': 'true' }, ti.emoji),
+    icon(typeIcon(s.type)),
     h('span', { class: 'pane-title', title: subagentTitle(s) }, subagentTitle(s)),
     h('span', { class: 'sv-type' }, ti.label),
     h('button', { class: 'sv-parent-link', type: 'button', title: `Open ${parent.name}`, onclick: () => openParent(ctx, agentId) },

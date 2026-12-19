@@ -14,7 +14,7 @@
 .inbox-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px; outline: none; }
 .inbox-row {
   display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-  background: var(--card); border: 1px solid var(--line-soft); border-left: 3px solid var(--needs);
+  background: var(--card); border: 1px solid var(--line-soft); border-left: 2px solid var(--needs);
   border-radius: var(--radius-sm); cursor: default;
 }
 .inbox-row:hover { background: var(--card-hi); }

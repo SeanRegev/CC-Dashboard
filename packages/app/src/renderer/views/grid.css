@@ -31,24 +31,24 @@
 .tile:hover { border-color: var(--line); }
 .tile.focused { border-color: rgba(var(--accent-rgb), .55); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .14); }
 .tile:focus-visible { border-color: var(--accent); }
-.tile.st-needs_you { border-color: rgba(var(--needs-rgb), .38); }
-.tile.is-main { border-top: 2px solid rgba(var(--needs-rgb), .55); }
+.tile.st-needs_you { box-shadow: inset 0 2px 0 var(--needs); }
 
 .tile-head {
-  flex: none; min-height: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 0 6px 0 11px;
+  flex: none; min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 0 6px 0 11px;
   border-bottom: 1px solid var(--line-soft); min-width: 0;
 }
-.tile-badge { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.tile-badge { flex: none; display: inline-flex; align-items: center; gap: 8px; }
 .tile-ctx[hidden] { display: none; }
 .tile-name { font-weight: 600; flex: 0 1 auto; min-width: 3ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-activity { flex: 1 1 0; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile.st-needs_you .tile-activity { color: var(--needs-text); }
-.tile-time { flex: none; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tile-time { flex: none; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 /* Allow / Always / Deny get their own row under the header, so the name keeps its room. */
 .tile-approval { order: 10; flex: 1 1 100%; display: flex; padding: 0 0 7px; }
 .tile-approval .approval.compact { margin-top: 0; }
 .tile-approval:empty { display: none; }
 .tile-run { flex: none; }
+.tile-run.ghost { color: var(--faint); }
 .tile-expand { flex: none; width: 24px; height: 24px; }
 
 .tile-term { position: relative; flex: 1 1 auto; min-height: 0; background: var(--panel); }
@@ -63,7 +63,7 @@
 
 .tile-foot {
   flex: none; height: 24px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
-  border-top: 1px solid var(--line-soft); background: rgba(0,0,0,.12);
+  border-top: 1px solid var(--line-soft); 
   font-size: 11px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden;
 }
 .tile-foot .grow { flex: 1; }
@@ -78,17 +78,21 @@
 /* ---------- sidebar: cards, grouping, mode toggle ---------- */
 :is(.agent-card, .sub-card.full) .card-row { gap: 8px; }
 :is(.agent-card, .sub-card.full) .agent-name { flex: 1 1 0; }
-:is(.agent-card, .sub-card.full) .card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 16px; }
-:is(.agent-card, .sub-card.full) .card-meta .card-activity { padding-left: 0; flex: 1 1 0; min-width: 0; }
-:is(.agent-card, .sub-card.full) .card-meta .needs-badge { font-size: 10px; padding: 0 5px; line-height: 16px; }
-:is(.agent-card, .sub-card.full) .card-meta .role-badge { height: 17px; }
-.seg-mini { flex: none; display: flex; gap: 2px; padding: 2px; margin: 0 0 6px; border-radius: 8px; background: var(--panel); }
-.seg-mini button { flex: 1; height: 22px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; }
+:is(.agent-card, .sub-card.full) :is(.card-line, .card-meta) { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 15px; }
+:is(.agent-card, .sub-card.full) .card-line .card-activity { padding-left: 0; flex: 1 1 0; min-width: 0; }
+/* The quiet line: no boxes, the branch gives way first; the task is named on its tile. */
+:is(.agent-card, .sub-card.full) .card-meta { color: var(--faint); overflow: hidden; }
+:is(.agent-card, .sub-card.full) .card-meta .prov-badge, :is(.agent-card, .sub-card.full) .card-meta .prov-badge svg { width: 13px; height: 13px; }
+.card-meta .task-tag { flex: none; }
+.card-meta .task-tag-title { display: none; }
+.seg-mini { flex: none; display: flex; gap: 2px; border-radius: 8px; }
+.sb-head .seg-mini { margin-left: auto; }
+.seg-mini button { flex: none; height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: transparent; color: var(--faint); font: inherit; font-size: 11.5px; cursor: pointer; }
 .seg-mini button:hover { color: var(--text); }
 .seg-mini button.on { background: var(--tint-2); color: var(--text); }
 .agent-list.grouped { gap: 8px; }
 .agent-group { min-width: 0; }
-.group-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px 4px; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.group-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-group-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .agent-group-list > li { min-width: 0; }

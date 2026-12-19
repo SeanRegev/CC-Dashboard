@@ -13,6 +13,7 @@
  */
 import { h, icon } from '../dom.js';
 import { askedByInfo } from './activity-logic.js';
+import { typeIcon } from '../roles.js';
 
 /** agentId → promptId of the answer in flight. Module-level: buttons are rebuilt on every render. */
 const inFlight = new Map();
@@ -95,7 +96,7 @@ export function approvalButtons(ctx, entry, opts = {}) {
     box.append(h('button', {
       class: 'appr-askedby', type: 'button', dataset: { sub: by.id }, title: by.title ? `Asked by ${by.title}: open its activity` : 'Asked by a subagent: open its activity',
       onclick: () => ctx.openActivity(id, by.id),
-    }, h('span', { class: 'by' }, 'asked by'), h('span', { 'aria-hidden': 'true' }, by.emoji), h('span', { class: 'by-title' }, by.title || 'a subagent')));
+    }, h('span', { class: 'by' }, 'asked by'), icon(typeIcon(by.type)), h('span', { class: 'by-title' }, by.title || 'a subagent')));
   }
   if (!p) {
     box.append(

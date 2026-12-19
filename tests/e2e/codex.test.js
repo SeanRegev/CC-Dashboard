@@ -62,8 +62,9 @@ test('pick Codex in the dialog, see its icon beside the Claude one, allow its co
     await new Promise((r) => setTimeout(r, 250));
   }
   // The ChatGPT plan's limits in the top bar, after the Codex icon; the context in the pane footer.
-  await app.waitFor(`document.querySelector('#usage-meter [data-plan="codex"]')`, 10000);
-  assert.match(String(await app.evaluate(`document.querySelector('#usage-meter [data-plan="codex"]').textContent`)), /^5h 42%Week 17%/);
+  await app.waitFor(`document.querySelector('#usage-meter[data-plan="codex"]')`, 10000);
+  assert.match(String(await app.evaluate(`document.querySelector('#usage-meter[data-plan="codex"]').textContent`)), /^5h 42%( · \d\d:\d\d)?Week 17%$/);
+  assert.equal(await app.evaluate(`document.querySelectorAll('#usage-meter .ug-bar').length`), 2, 'Codex alone has the same bars as Claude alone');
   assert.match(String(await app.evaluate(`document.querySelector('.foot-item.gauge').textContent`)), /65k \/ 258k \(25%\)/);
 
   // Any other program: only a command to type, and its own icon.

@@ -22,7 +22,7 @@ function setAllSpaces(on) { allSpaces = on; try { localStorage.setItem(ALL_KEY, 
  * @param {HTMLElement} root
  * @param {{
  *   spaces: any[], entries: any[], currentSpace: string|null, visible: Set<string>, openTabs: Set<string>,
- *   conn: string, version: string, mod: string, view?: string,
+ *   conn: string, version: string, mod: string, nav: HTMLElement,
  * }} s
  * @param {{
  *   selectSpace: (id:string) => void, addSpace: () => void, openAgent: (id:string) => void,
@@ -35,7 +35,6 @@ export function renderSidebar(root, s, act, ctx) {
   const space = s.spaces.find((x) => x.id === s.currentSpace) || null;
   const agents = sortAgents(s.entries.filter((e) => e.agent.spaceId === s.currentSpace));
   const groups = allSpaces ? groupBySpace(s.entries, s.spaces) : [];
-  const shownCount = allSpaces ? s.entries.length : agents.length;
   const scrollTop = root.querySelector('.agent-list')?.scrollTop || 0;
 
   const spaceItems = s.spaces.map((sp) => {
@@ -48,7 +47,7 @@ export function renderSidebar(root, s, act, ctx) {
     },
     h('span', { class: 'space-icon', style: { '--hue': String(hueFor(sp.id)) } }, (sp.name || '?').slice(0, 1).toUpperCase()),
     h('span', { class: 'space-name' }, sp.name),
-    c.needs ? h('span', { class: 'space-needs', title: `${c.needs} need${c.needs === 1 ? 's' : ''} you` }, `◆ ${c.needs}`) : null,
+    c.needs ? h('span', { class: 'space-needs', title: `${c.needs} need${c.needs === 1 ? 's' : ''} you` }, String(c.needs)) : null,
     h('span', { class: 'space-count', title: `${c.total} agent${c.total === 1 ? '' : 's'}` }, String(c.total))));
   });
 
@@ -56,6 +55,7 @@ export function renderSidebar(root, s, act, ctx) {
   const card = (e) => {
     const st = e.status ? e.status.state : 'stopped';
     const id = e.agent.id;
+    const approval = ctx ? approvalButtons(ctx, e, { compact: true }) : null;
     // A div acting as a button, not a <button>: it holds real buttons (Allow / Deny), and buttons can't nest.
     const el = h('div', {
       class: `agent-card st-${st}${s.visible.has(id) ? ' visible' : ''}${s.openTabs.has(id) ? ' open' : ''}`,
@@ -70,15 +70,17 @@ export function renderSidebar(root, s, act, ctx) {
       h('span', { class: `dot st-${st}`, 'aria-label': stateLabel(st) }),
       h('span', { class: 'agent-name' }, e.agent.name),
       h('span', { class: 'card-time' }, cardTime(e.status))),
-    // line 2: role tab, needs badge, activity
+    // line 2: what it does, or that it needs you (what it asks for stands above the buttons)
+    h('span', { class: 'card-line' },
+      st === 'needs_you' ? h('span', { class: 'needs-badge' }, 'Needs you') : null,
+      approval ? null : h('span', { class: 'card-activity', title: describeActivity(e.status) }, describeActivity(e.status))),
+    // line 3, quiet: tool, role, running subagents, branch, task
     h('span', { class: 'card-meta' },
       providerBadge(e.agent),
       roleBadge(e.agent),
-      st === 'needs_you' ? h('span', { class: 'needs-badge' }, '◆ needs you') : null,
       ctx ? subagentBadge(ctx, id, e.status) : null, // M3 Activity UI
-      h('span', { class: 'card-activity', title: describeActivity(e.status) }, describeActivity(e.status))),
-    gitBadge(e.status) || (ctx && taskTag(ctx, e.status)) ? h('span', { class: 'card-task' }, gitBadge(e.status), ctx ? taskTag(ctx, e.status) : null) : null, // M5 E
-    ctx ? approvalButtons(ctx, e, { compact: true }) : null);
+      gitBadge(e.status), ctx ? taskTag(ctx, e.status) : null), // M5 E
+    approval);
     if (ctx) attachAgentMenu(el, ctx, id);
     return h('li', null, el, ctx ? sidebarSubagents(ctx, id) : null); // M4: child cards
   };
@@ -102,6 +104,7 @@ export function renderSidebar(root, s, act, ctx) {
   mount(root,
     h('button', { class: 'jump', onclick: act.quickSwitch, title: 'Jump to an agent' },
       icon('search'), h('span', { class: 'jump-label' }, 'Jump to agent…'), kbd(s.mod, 'K')),
+    s.nav,
 
     h('section', { class: 'sb-section sb-spaces' },
       h('div', { class: 'sb-head' },
@@ -115,11 +118,9 @@ export function renderSidebar(root, s, act, ctx) {
     h('section', { class: 'sb-section sb-agents' },
       h('div', { class: 'sb-head' },
         h('span', { class: 'sb-title' }, 'Agents'),
-        h('span', { class: 'sb-sub' }, allSpaces ? `${shownCount} in ${s.spaces.length} space${s.spaces.length === 1 ? '' : 's'}` : space ? `${agents.length} in ${space.name}` : '')),
-
-      h('div', { class: 'seg-mini', role: 'group', 'aria-label': 'Which agents to list' },
+        h('div', { class: 'seg-mini', role: 'group', 'aria-label': 'Which agents to list' },
           h('button', { class: allSpaces ? '' : 'on', type: 'button', id: 'agents-this-space', 'aria-pressed': String(!allSpaces), title: 'Agents of the selected space', onclick: () => { setAllSpaces(false); ctx ? ctx.render() : null; } }, 'This space'),
-          h('button', { class: allSpaces ? 'on' : '', type: 'button', id: 'agents-all-spaces', 'aria-pressed': String(allSpaces), title: 'Every agent, grouped by space, needs-you first', onclick: () => { setAllSpaces(true); ctx ? ctx.render() : null; } }, 'All spaces')),
+          h('button', { class: allSpaces ? 'on' : '', type: 'button', id: 'agents-all-spaces', 'aria-pressed': String(allSpaces), title: 'Every agent, grouped by space, needs-you first', onclick: () => { setAllSpaces(true); ctx ? ctx.render() : null; } }, 'All spaces'))),
       h('button', { class: 'new-agent', id: 'new-agent', onclick: act.newAgent, disabled: !s.spaces.length },
         icon('plus'), h('span', null, 'New agent'), kbd(s.mod, 'T')),
       allSpaces && (groups.length || extGroups.length)

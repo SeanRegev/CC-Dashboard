@@ -7,9 +7,9 @@
 .board-filter button { padding: 0 12px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
 .board-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
 .board-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); }
-.board-col-head { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-bottom: 1px solid var(--line-soft); font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.col-needs .board-col-head { color: var(--needs); }
-.bch-count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--tint-2); text-align: center; line-height: 18px; font-size: 11px; }
+.board-col-head { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.col-needs .board-col-head { color: var(--needs-ink); }
+.bch-count { margin-left: auto; color: var(--faint); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .board-col-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .board-col-empty { color: var(--faint); font-size: 12px; text-align: center; padding: 18px 0; }
 :is(.board-card, .sub-board-card) {
@@ -18,7 +18,8 @@
 }
 :is(.board-card, .sub-board-card):hover { border-color: var(--line); background: var(--card-hi); }
 :is(.board-card, .sub-board-card):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-:is(.board-card, .sub-board-card).st-needs_you { background: rgba(var(--needs-rgb), .07); border-color: rgba(var(--needs-rgb), .28); }
+:is(.board-card, .sub-board-card).st-needs_you { position: relative; }
+:is(.board-card, .sub-board-card).st-needs_you::before { content: ""; position: absolute; left: -1px; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--needs); }
 .bc-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bc-name { flex: 1 1 0; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bc-time { flex: none; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }

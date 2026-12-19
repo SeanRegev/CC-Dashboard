@@ -29,7 +29,7 @@ if (process.env.CC_HOME) app.setPath('userData', path.join(homeDir(), 'electron-
 else app.setPath('userData', path.join(app.getPath('appData'), 'CC-Dashboard'));
 
 const APP_ROOT = path.join(__dirname, '..', '..', '..', '..');
-const BG = '#0B0B1F';
+const BG = '#08081A';
 
 /** @type {BrowserWindow|null} */
 let win = null;

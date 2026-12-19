@@ -121,7 +121,7 @@ export function subUsage(s) {
 export function transcriptRow(l) {
   switch (l.kind) {
     case 'prompt': return { icon: '▸', text: clip(l.text, 400), kind: 'prompt' };
-    case 'tool': return { icon: '⚙', text: clip(`${l.tool || ''} ${l.detail || ''}`, 400), kind: 'tool' };
+    case 'tool': return { icon: '▸', text: clip(`${l.tool || ''} ${l.detail || ''}`, 400), kind: 'tool' };
     case 'tool_result': return { icon: '↳', text: clip(l.text || `${l.tool || ''} done`, 400), kind: 'result' };
     case 'tool_error': return { icon: '✗', text: clip(l.text || `${l.tool || ''} failed`, 400), kind: 'error' };
     default: return { icon: '', text: clip(l.text, 400), kind: 'text' };

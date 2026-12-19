@@ -150,7 +150,7 @@ const KIND = /** @type {Record<string, {icon: string, label: string}>} */ ({
   tool_done: { icon: '✓', label: 'Done' },
   tool_error: { icon: '✗', label: 'Error' },
   permission: { icon: '◆', label: 'Permission' },
-  subagent_start: { icon: '▶', label: 'Subagent started' },
+  subagent_start: { icon: '▸', label: 'Subagent started' },
   subagent_end: { icon: '■', label: 'Subagent finished' },
   turn_end: { icon: '↵', label: 'Turn ended' },
   session_start: { icon: '●', label: 'Session started' },
@@ -162,18 +162,20 @@ const KIND = /** @type {Record<string, {icon: string, label: string}>} */ ({
  * What the feed shows for one entry.
  * @param {any} e ActivityEntry
  * @param {(subagentId: string) => any} [lookup] finds a Subagent by id (for the "who" column)
- * @returns {{kind: string, time: string, icon: string, who: string, whoTitle: string, label: string, detail: string, dur: string, error: boolean, needs: boolean}}
+ * @returns {{kind: string, time: string, icon: string, who: string, whoTitle: string, whoType: string, label: string, detail: string, dur: string, error: boolean, needs: boolean}}
  */
 export function describeEntry(e, lookup) {
   const k = KIND[e.kind] || { icon: '·', label: String(e.kind || '') };
   let who = 'Session';
   let whoTitle = 'The session itself';
+  let whoType = '';
   if (e.subagentId) {
     const s = lookup ? lookup(e.subagentId) : null;
     const info = typeInfo(s ? s.type : e.type);
     const title = s ? subagentTitle(s) : '';
-    who = `${info.emoji} ${clip(title || 'subagent', 24)}`;
-    whoTitle = title ? `${info.emoji} ${title} (${info.label})` : `Subagent ${e.subagentId}`;
+    who = clip(title || 'subagent', 24);
+    whoType = (s ? s.type : e.type) || 'unknown';
+    whoTitle = title ? `${title} (${info.label})` : `Subagent ${e.subagentId}`;
   }
   let label = '';
   let detail = '';
@@ -193,7 +195,7 @@ export function describeEntry(e, lookup) {
     default: label = ''; detail = e.text || e.detail || '';
   }
   return {
-    kind: e.kind, time: formatTime(e.at), icon: k.icon, who, whoTitle, label, detail,
+    kind: e.kind, time: formatTime(e.at), icon: k.icon, who, whoTitle, whoType, label, detail,
     dur: e.kind === 'tool_done' || e.kind === 'tool_error' ? formatDuration(e.ms) : '',
     error: e.kind === 'tool_error', needs: e.kind === 'permission',
   };
@@ -258,12 +260,12 @@ export function stripKey(subs) {
 /**
  * The subagent a permission prompt came from (status.askedBy), for the approval card.
  * @param {any[]} subs @param {string|undefined} askedBy
- * @returns {{id: string, emoji: string, title: string}|null}  title '' when the subagent is not known (yet)
+ * @returns {{id: string, type: string, title: string}|null}  title '' when the subagent is not known (yet)
  */
 export function askedByInfo(subs, askedBy) {
   if (!askedBy) return null;
   const s = (subs || []).find((x) => x.id === askedBy);
-  return s ? { id: s.id, emoji: typeInfo(s.type).emoji, title: subagentTitle(s) } : { id: askedBy, emoji: SUBAGENT_DEFAULT_EMOJI, title: '' };
+  return s ? { id: s.id, type: s.type || '', title: subagentTitle(s) } : { id: askedBy, type: '', title: '' };
 }
 
 /**

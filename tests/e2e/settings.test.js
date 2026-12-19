@@ -41,7 +41,7 @@ test('defaults: dark theme, 13px terminal, nothing saved yet', async () => {
   await app.waitFor(`document.querySelector('.term-slot[data-agent="docs-pass"] .xterm-rows')`);
   assert.equal(await app.evaluate('document.documentElement.dataset.theme'), 'dark');
   assert.equal(await rowFont('docs-pass'), '13px');
-  assert.equal(await theme('docs-pass'), 'rgb(18, 18, 44)');
+  assert.equal(await theme('docs-pass'), 'rgb(14, 14, 35)');
 });
 
 test('Ctrl+, opens Settings; Light changes the page and every terminal', async () => {
@@ -51,8 +51,8 @@ test('Ctrl+, opens Settings; Light changes the page and every terminal', async (
   for (const w of ['Appearance', 'Terminal', 'Notifications', 'About', 'Quit and stop all agents', 'Only when an agent needs me']) assert.match(text, new RegExp(w));
   await app.click('[data-name="theme"] [data-value="light"]');
   await app.waitFor(`document.documentElement.dataset.theme === 'light'`);
-  await app.waitFor(`getComputedStyle(document.body).backgroundColor === 'rgb(234, 234, 247)'`);
-  await until(async () => (await theme('docs-pass')) === 'rgb(248, 248, 254)');
+  await app.waitFor(`getComputedStyle(document.body).backgroundColor === 'rgb(241, 241, 248)'`);
+  await until(async () => (await theme('docs-pass')) === 'rgb(255, 255, 255)');
   await until(() => (savedSettings() || {}).theme === 'light');
   await app.press('Escape');
   await app.waitFor(`!document.querySelector('[data-modal]')`);
@@ -73,7 +73,7 @@ test('font size applies to the terminals and the preview', async () => {
   await app.click('.agent-card[data-agent="old-spike"]');
   await app.waitFor(`document.querySelector('.term-slot[data-agent="old-spike"] .xterm-rows')`);
   await until(async () => (await rowFont('old-spike')) === '18px');
-  assert.equal(await theme('old-spike'), 'rgb(248, 248, 254)');
+  assert.equal(await theme('old-spike'), 'rgb(255, 255, 255)');
 });
 
 test('settings persist across an app restart', async () => {
@@ -86,7 +86,7 @@ test('settings persist across an app restart', async () => {
   await app.click('.agent-card[data-agent="docs-pass"]');
   await app.waitFor(`document.querySelector('.term-slot[data-agent="docs-pass"] .xterm-rows')`);
   await until(async () => (await rowFont('docs-pass')) === '18px');
-  assert.equal(await theme('docs-pass'), 'rgb(248, 248, 254)');
+  assert.equal(await theme('docs-pass'), 'rgb(255, 255, 255)');
   await app.press(',', comma);
   await app.waitFor(`document.querySelector('[data-modal="settings"]')`);
   assert.equal(await app.evaluate(`document.querySelector('[data-name="theme"] .seg.on').dataset.value`), 'light');
@@ -156,18 +156,20 @@ test('F2 renames the focused agent and changes its role', async () => {
   await app.waitFor(`document.querySelector('.agent-card[data-agent="docs-pass"] .role-badge').dataset.role === 'reviewer'`);
 });
 
-test('a custom role takes a label and an emoji', async () => {
+test('a custom role takes a label and an icon', async () => {
   await app.press('F2', { code: 'F2', keyCode: 113 });
   await app.waitFor(`document.querySelector('[data-modal="agent-edit"]')`);
   await app.click('.role-chip[data-role="custom"]');
   await app.click('#ae-save');
   assert.match(await app.evaluate(`document.querySelector('.form-error').textContent`), /label/);
-  await app.evaluate(`(() => { const l = document.getElementById('role-custom-label'); l.value = 'Release'; l.dispatchEvent(new Event('input', { bubbles: true })); const e = document.getElementById('role-custom-emoji'); e.value = '🚀'; e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await app.evaluate(`(() => { const l = document.getElementById('role-custom-label'); l.value = 'Release'; l.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await app.click('#role-custom-icons [data-icon="rocket"]');
   await app.click('#ae-save');
   await app.waitFor(`!document.querySelector('[data-modal]')`);
   const call = mock.calls.filter((c) => c.method === 'agents.update').pop();
-  assert.deepEqual(call.params.role, { id: 'custom', label: 'Release', emoji: '🚀' });
-  await app.waitFor(`document.querySelector('.agent-card[data-agent="docs-pass"] .role-badge').textContent === '🚀Release'`);
+  assert.deepEqual(call.params.role, { id: 'custom', label: 'Release', emoji: 'rocket' });
+  await app.waitFor(`document.querySelector('.agent-card[data-agent="docs-pass"] .role-badge').textContent === 'Release'`);
+  assert.equal(await app.evaluate(`!!document.querySelector('.agent-card[data-agent="docs-pass"] .role-badge svg')`), true);
 });
 
 test('Make Main through the dialog moves the crown', async () => {
@@ -176,7 +178,7 @@ test('Make Main through the dialog moves the crown', async () => {
   await app.press('F2', { code: 'F2', keyCode: 113 });
   await app.waitFor(`document.querySelector('[data-modal="agent-edit"]')`);
   await app.click('.role-chip[data-role="main"]');
-  assert.match(await app.evaluate(`document.querySelector('.role-note').textContent`), /Moves 👑 Main from refactor-auth to this agent/);
+  assert.match(await app.evaluate(`document.querySelector('.role-note').textContent`), /Moves Main from refactor-auth to this agent/);
   await app.click('#ae-save');
   await app.waitFor(`!document.querySelector('[data-modal]')`);
   await until(async () => JSON.stringify(await mains()) === '["docs-pass"]');
@@ -201,7 +203,7 @@ test('New agent: picking Main says which agent it moves it from', async () => {
   await app.press('t', { ctrl: true });
   await app.waitFor(`document.querySelector('[data-modal="new-agent"]')`);
   await app.click('.new-agent-modal .role-chip[data-role="main"]');
-  assert.match(await app.evaluate(`document.querySelector('.new-agent-modal .role-note').textContent`), /Moves 👑 Main from docs-polish/);
+  assert.match(await app.evaluate(`document.querySelector('.new-agent-modal .role-note').textContent`), /Moves Main from docs-polish/);
   await app.press('Escape');
   await app.waitFor(`!document.querySelector('[data-modal]')`);
 });

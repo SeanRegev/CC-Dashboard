@@ -8,10 +8,10 @@ import { shortcutFor, shiftEnterNewline } from './logic.js';
 export const TERMINAL_FONT = '"Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace';
 
 export const TERMINAL_THEME = Object.freeze({
-  background: '#12122C',
+  background: '#0E0E23',
   foreground: '#ECECFB',
   cursor: '#9A7DFF',
-  cursorAccent: '#12122C',
+  cursorAccent: '#0E0E23',
   selectionBackground: 'rgba(154, 125, 255, 0.30)',
   selectionInactiveBackground: 'rgba(154, 125, 255, 0.16)',
   black: '#26264C', red: '#E5786D', green: '#86CF86', yellow: '#F0B44C',
@@ -21,10 +21,10 @@ export const TERMINAL_THEME = Object.freeze({
 });
 
 export const TERMINAL_THEME_LIGHT = Object.freeze({
-  background: '#F8F8FE',
+  background: '#FFFFFF',
   foreground: '#0A0B4A',
   cursor: '#5E2BE6',
-  cursorAccent: '#F8F8FE',
+  cursorAccent: '#FFFFFF',
   selectionBackground: 'rgba(94, 43, 230, 0.25)',
   selectionInactiveBackground: 'rgba(94, 43, 230, 0.14)',
   black: '#0A0B4A', red: '#B8342A', green: '#2B7A2B', yellow: '#8A6100',

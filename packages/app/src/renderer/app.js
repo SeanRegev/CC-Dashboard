@@ -13,7 +13,7 @@ import { TerminalView } from './terminal.js';
 import { renderSidebar } from './views/sidebar.js';
 import { openNewAgentDialog, openQuickSwitcher, isModalOpen, foreignModalOpen, modalKind, closeModal, toast } from './dialogs.js';
 import { hasContext, providerBadge, providerOf } from './providers.js';
-import { roleBadge } from './roles.js';
+import { roleBadge, typeIcon } from './roles.js';
 import { approvalButtons, updateAttention } from './components/approval.js';
 import { createActivityDrawer } from './components/activity.js';
 import { toggleTarget } from './components/activity-logic.js';
@@ -23,7 +23,8 @@ import { createInboxView } from './views/inbox.js';
 import { createLibraryView } from './views/library.js';
 import { createDashboardsView } from './views/dashboards.js';
 import { openUsageSection } from './views/usage.js';
-import { viewMenuButton } from './components/view-menu.js';
+import { layoutSwitch, pageNav } from './components/nav.js';
+import { LAYOUTS } from './components/nav-logic.js';
 import { createTasksView } from './views/tasks.js';
 import { createToolsView } from './views/tools.js';
 import { dialogTools, settleMarks, startTools, toolsList } from './components/tools.js';
@@ -32,7 +33,7 @@ import { formatCost } from './components/usage-logic.js';
 import { paneSubagentBar } from './components/subagent-cards.js';
 import { createSubagentView, subagentHeader, subagentFooter, parentInfo } from './components/subagent-view.js'; // M6 B
 import { isSubTab, parseSubTabId, subTabId, subTabValid, dotState } from './components/subagent-view-logic.js'; // M6 B
-import { subagentTitle, typeInfo } from './components/activity-logic.js';
+import { subagentTitle } from './components/activity-logic.js';
 import { createUpdateBanner, initUpdates } from './components/update-banner.js'; // M5 D
 import { createCodeburnPopup } from './components/codeburn.js'; // v7: CodeBurn suggestions
 import { openSettingsDialog, openAgentEditDialog, applySettings, prepareNotification, appMenuButton } from './views/settings.js';
@@ -363,9 +364,8 @@ function subTabEl(id, i, focused, visible) {
     onclick: () => selectTab(id),
   },
   h('span', { class: `dot st-${st}` }),
-  h('span', { class: 'sv-emoji', 'aria-hidden': 'true' }, typeInfo(s ? s.type : '').emoji),
+  icon(typeIcon(s ? s.type : '')),
   h('span', { class: 'tab-name' }, title),
-  s && s.needsYou ? h('span', { class: 'tab-needs', title: 'Needs you' }, '◆') : null,
   h('button', { class: 'tab-close', title: `Close tab (${MOD}+W)`, onclick: (/** @type {Event} */ ev) => { ev.stopPropagation(); closeTab(id); } }, icon('close')));
 }
 
@@ -549,7 +549,7 @@ function emptyState() {
       h('button', { class: 'btn primary', onclick: newAgent, disabled: !S.spaces.length }, icon('plus'), 'New agent', kbd(MOD, 'T')),
       h('button', { class: 'btn', onclick: quickSwitch }, icon('search'), 'Jump to agent', kbd(MOD, 'K'))),
     needy.length ? h('div', { class: 'empty-needs' },
-      h('div', { class: 'empty-needs-title' }, '◆ Waiting for you'),
+      h('div', { class: 'empty-needs-title' }, 'Waiting for you'),
       needy.map((e) => h('button', { class: 'empty-need', onclick: () => openAgent(e.agent.id) },
         h('span', { class: 'dot st-needs_you' }),
         h('span', { class: 'empty-need-name' }, e.agent.name),
@@ -576,6 +576,8 @@ const els = {
 let renderCount = 0;
 function renderChrome() {
   renderCount++;
+  const at = document.activeElement; // the sidebar and the top bar are rebuilt: keep the keyboard on the same button
+  const atId = at && (els.sidebar.contains(at) || els.actions.contains(at)) ? at.id : '';
   pruneSubTabs(); // M6 B
   const visible = visibleIds();
   const focused = focusedId();
@@ -604,7 +606,6 @@ function renderChrome() {
       e ? providerBadge(e.agent) : null,
       e ? roleBadge(e.agent, { compact: true }) : null,
       h('span', { class: 'tab-name' }, e ? e.agent.name : id),
-      st === 'needs_you' ? h('span', { class: 'tab-needs', title: 'Needs you' }, '◆') : null,
       h('button', { class: 'tab-close', title: `Close tab (${MOD}+W); the agent keeps running`, onclick: (/** @type {Event} */ ev) => { ev.stopPropagation(); closeTab(id); } }, icon('close')));
       return tab;
     }),
@@ -614,11 +615,12 @@ function renderChrome() {
 
   const split = S.layout.panes.length > 1;
   const needs = entries.filter((e) => e.status && e.status.state === 'needs_you').length;
+  const nav = { names: VIEW_NAMES, labels: VIEW_LABELS, current: S.view, lastLayout, needs, mod: MOD, pick: (/** @type {string} */ name) => setView(/** @type {any} */ (name)) };
   mount(els.actions,
     h('span', { class: 'top-sep', 'aria-hidden': 'true' }),
     usageMeter(ctx), // M4 track B
-    viewMenuButton({ names: VIEW_NAMES, labels: VIEW_LABELS, current: S.view, needs, mod: MOD, pick: (name) => setView(/** @type {any} */ (name)) }),
-    needs ? h('button', { class: 'needs-pill', title: 'Open the agent that has waited longest', onclick: openNextNeedy }, `◆ ${needs} need${needs === 1 ? 's' : ''} you`) : null,
+    layoutSwitch(nav),
+    needs ? h('button', { class: 'needs-pill', title: 'Open the agent that has waited longest', onclick: openNextNeedy }, `${needs} need${needs === 1 ? 's' : ''} you`) : null,
     h('button', { class: `icon-btn${split ? ' on' : ''}`, id: 'btn-split', title: `${split ? 'Unsplit' : 'Split'} (${MOD}+\\)`, onclick: doToggleSplit }, icon(split ? 'unsplit' : 'split')),
     appMenuButton(ctx));
   document.title = needs ? `(${needs}) Helmio` : 'Helmio';
@@ -627,7 +629,7 @@ function renderChrome() {
 
   renderSidebar(els.sidebar, {
     spaces: S.spaces, entries, currentSpace: S.currentSpace, visible, openTabs: new Set(S.tabs),
-    conn: S.conn, version: S.version, mod: MOD, view: S.view,
+    conn: S.conn, version: S.version, mod: MOD, nav: pageNav(nav),
   }, {
     // Picking a space shows its agents as the Grid (the Board filters by space itself, so stay on it).
     selectSpace: (id) => { ctx.selectSpace(id); if (S.view !== 'grid' && S.view !== 'board') setView('grid'); },
@@ -640,11 +642,15 @@ function renderChrome() {
   codeburnPopup.update(); // v7
   const cur = S.view !== 'terminals' ? viewInstance(S.view) : null;
   if (cur) cur.update();
+  const again = atId && document.activeElement === document.body ? document.getElementById(atId) : null;
+  if (again) again.focus({ preventScroll: true });
 }
 
-// ---------- views (Grid, Board, Tasks, Inbox, Library, Dashboards); the View menu lists VIEW_NAMES ----------
+// ---------- views (Grid, Board, Tasks, Inbox, Library, Dashboards); components/nav.js draws the buttons ----------
 /** @type {import('./context.js').ViewName[]} */
-const VIEW_NAMES = ['terminals', 'grid', 'board', 'tasks', 'inbox', 'library', 'tools', 'dashboards'];
+const VIEW_NAMES = ['terminals', 'grid', 'board', 'inbox', 'tasks', 'library', 'tools', 'dashboards'];
+/** Terminals, Grid or Board: where the Agents page returns to. */
+let lastLayout = 'terminals';
 const VIEW_FACTORIES = /** @type {Record<string, (ctx: any) => import('./context.js').View>} */ ({
   grid: createGridView, board: createBoardView, inbox: createInboxView, library: createLibraryView, dashboards: createDashboardsView,
   tasks: createTasksView, tools: createToolsView,
@@ -677,6 +683,7 @@ function setView(name, opts = {}) {
     if (pv) { pv.el.hidden = true; if (pv.hide) pv.hide(); }
   }
   S.view = name;
+  if (LAYOUTS.includes(name)) lastLayout = name;
   const terminals = name === 'terminals';
   workspace.hidden = !terminals;
   viewHost.hidden = terminals;
@@ -806,7 +813,7 @@ async function rpc(method, params) {
 /** @param {{prompt?: string}} [preset] e.g. the Library's "Try it" fills in "/skill-name " */
 function newAgent(preset = {}) {
   if (!S.spaces.length) { addSpace(); return; }
-  openNewAgentDialog({ tools: dialogTools(ctx), spaces: S.spaces, entries: entriesArr(), spaceId: S.currentSpace, mod: MOD, prompt: preset.prompt, warning: limitWarning(ctx) }, async (p) => {
+  openNewAgentDialog({ tools: dialogTools(ctx), spaces: S.spaces, entries: entriesArr(), spaceId: S.currentSpace, mod: MOD, prompt: preset.prompt, warning: (provider) => limitWarning(ctx, provider) }, async (p) => {
     /** @type {any} */
     const params = { spaceId: p.spaceId, name: p.name };
     if (p.prompt) params.prompt = p.prompt;

@@ -40,7 +40,7 @@ test('sidebar shows the spaces and agents, needs-you first', async () => {
   assert.equal(names[0], 'refactor-auth');
   assert.deepEqual([...names].sort(), ['api-client', 'docs-pass', 'fix-flaky-tests', 'old-spike', 'refactor-auth']);
   const first = await app.evaluate(`document.querySelector('.agent-card').textContent`);
-  assert.match(first, /needs you/);
+  assert.match(first, /Needs you/);
   const spaces = await app.evaluate(`[...document.querySelectorAll('.space')].map((s) => s.textContent)`);
   assert.equal(spaces.length, 3);
   assert.match(spaces[0], /cc-dashboard.*5/);
@@ -205,14 +205,14 @@ test('the app starts a missing core detached, and closing the window leaves it r
   }
 });
 
-test('role badges: 👑 Main on the space\'s first agent, other roles on the rest', async () => {
+test('role badges: Main on the space\'s first agent, other roles on the rest', async () => {
   await app.click('.space[data-space="cc-dashboard"]');
   // picking a space shows its agents as the Grid (M2); the sidebar cards stay where they are
   await app.waitFor(`window.__cc.snapshot().view === 'grid' && document.querySelectorAll('.tile').length >= 5`);
   await app.waitFor(`document.querySelector('.agent-card[data-agent="refactor-auth"] .role-badge')`);
   const roles = await app.evaluate(`Object.fromEntries([...document.querySelectorAll('.agent-card')].map((c) => [c.dataset.agent, c.querySelector('.role-badge').textContent]))`);
-  assert.equal(roles['refactor-auth'], '👑Main');
-  assert.equal(roles['fix-flaky-tests'], '🧪Tests');
+  assert.equal(roles['refactor-auth'], 'Main');
+  assert.equal(roles['fix-flaky-tests'], 'Tests');
   assert.equal(Object.values(roles).filter((r) => r.includes('Main')).length, 1, 'one Main per space');
 });
 
@@ -220,7 +220,7 @@ test('views: the switcher and Ctrl+Shift+<letter> change the main area; opening 
   for (const [key, view] of [['L', 'library'], ['G', 'grid'], ['B', 'board'], ['A', 'inbox'], ['O', 'tools'], ['D', 'dashboards']]) {
     await app.press(key, { ctrl: true, shift: true, code: `Key${key}` });
     await app.waitFor(`window.__cc.snapshot().view === '${view}' && !document.getElementById('view-host').hidden && document.getElementById('workspace').hidden`);
-    await app.waitFor(`!document.querySelector('.view-${view}').hidden && document.getElementById('view-btn').dataset.view === '${view}'`);
+    await app.waitFor(`!document.querySelector('.view-${view}').hidden && document.getElementById('layout-switch').dataset.view === '${view}'`);
   }
   await app.view('library');
   await app.waitFor(`window.__cc.snapshot().view === 'library'`);
@@ -229,7 +229,7 @@ test('views: the switcher and Ctrl+Shift+<letter> change the main area; opening 
   await app.waitFor(`document.querySelector('.tab[data-agent="docs-pass"].active')`);
 });
 
-test('tabs keep a readable name next to the role emoji, even with the view switcher in the top bar', async () => {
+test('tabs keep a readable name next to the role icon, even with the view switcher in the top bar', async () => {
   await app.press('T', { ctrl: true, shift: true, code: 'KeyT' });
   for (const id of ['docs-pass', 'refactor-auth', 'fix-flaky-tests']) await app.click(`.agent-card[data-agent="${id}"]`).catch(() => {});
   await app.waitFor(`document.querySelectorAll('.tab .tab-name').length >= 2`);
