@@ -159,7 +159,7 @@ test('shortcutFor: terminal keys pass through untouched', async () => {
 
 test('shortcutFor: views on Ctrl+Shift+<letter>, settings on Ctrl+comma, F2 edits the agent', async () => {
   const L = await load();
-  const views = { T: 'terminals', G: 'grid', B: 'board', A: 'inbox', L: 'library', D: 'dashboards' };
+  const views = { T: 'terminals', G: 'grid', B: 'board', A: 'inbox', L: 'library', D: 'dashboards', O: 'tools' };
   for (const [k, view] of Object.entries(views)) {
     assert.deepEqual(L.shortcutFor(kev(k, { ctrl: true, shift: true, code: `Key${k}` })), { action: 'view', view }, `Ctrl+Shift+${k}`);
   }

@@ -144,7 +144,7 @@ test('View menu: label is the current view, list from VIEW_NAMES, keyboard (Ente
   await app.waitFor(`document.querySelector('.view-menu')`);
   assert.equal(await app.evaluate(`document.getElementById('view-btn').getAttribute('aria-expanded')`), 'true');
   const items = await app.evaluate(`[...document.querySelectorAll('.view-menu .view-item')].map((b) => ({ view: b.dataset.view, text: b.querySelector('.view-name').textContent, key: b.querySelector('.view-key').textContent, checked: b.getAttribute('aria-checked') }))`);
-  assert.deepEqual(items.map((/** @type {any} */ i) => i.text), ['Terminals', 'Grid', 'Board', 'Tasks', 'Inbox', 'Library', 'Dashboards']);
+  assert.deepEqual(items.map((/** @type {any} */ i) => i.text), ['Terminals', 'Grid', 'Board', 'Tasks', 'Inbox', 'Library', 'Tools', 'Dashboards']);
   assert.ok(!items.some((/** @type {any} */ i) => i.view === 'usage'), 'Usage is not a view');
   assert.deepEqual(items.filter((/** @type {any} */ i) => i.checked === 'true').map((/** @type {any} */ i) => i.view), ['grid']);
   assert.match(items[1].key, /^(Ctrl|Cmd)\+Shift\+G$/);

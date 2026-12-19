@@ -4,6 +4,7 @@ import { h, mount, icon, kbd } from '../dom.js';
 import { sortAgents, spaceCounts, describeActivity, cardTime, stateLabel, groupBySpace } from '../logic.js';
 import { gitBadge, taskTag } from '../components/task-badges.js';
 import { providerBadge } from '../providers.js';
+import { toolsButton } from '../components/tools.js';
 import { roleBadge } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
@@ -133,6 +134,7 @@ export function renderSidebar(root, s, act, ctx) {
     h('footer', { class: 'sb-foot' },
       h('span', { class: `conn-dot conn-${s.conn}` }),
       h('span', { class: 'sb-foot-label' }, connLabel),
+      toolsButton(ctx),
       s.version && s.conn === 'open' ? h('span', { class: 'sb-foot-ver' }, `v${s.version.replace(/^v/, '')}`) : null),
   );
   const list = root.querySelector('.agent-list');

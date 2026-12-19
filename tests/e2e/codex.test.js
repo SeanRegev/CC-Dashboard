@@ -18,6 +18,7 @@ test('pick Codex in the dialog, see its icon beside the Claude one, allow its co
   const ccHome = h.makeCcHome();
   const dir = path.join(ccHome, 'proj');
   fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(ccHome, 'ui-settings.json'), JSON.stringify({ tools: { claude: true, codex: true, custom: true } }));
   /** @type {any[]} */ const closers = [];
   t.after(async () => { for (const c of closers.reverse()) { try { await c(); } catch { /* best effort */ } } h.removeCcHome(ccHome); });
   const core = await h.startCore({ ccHome, name: 'codex', env: { CC_CODEX: FAKE_CODEX } });
@@ -48,7 +49,7 @@ test('pick Codex in the dialog, see its icon beside the Claude one, allow its co
   assert.equal(made.model, 'gpt-6.3-astra');
   // One icon per agent in the sidebar, and on the open tab, each with a name for screen readers.
   const icons = (/** @type {string} */ root) => `[...document.querySelectorAll('${root} .prov-badge')].map((b) => (b.querySelector('svg') && !b.textContent ? 'icon' : b.textContent) + ':' + b.getAttribute('aria-label')).sort().join('|')`;
-  await app.waitFor(`document.querySelectorAll('.sidebar .prov-badge, #sidebar .prov-badge').length === 2`, 5000);
+  await app.waitFor(`document.querySelectorAll('.agent-card .prov-badge').length === 2`, 5000);
   assert.match(String(await app.evaluate(icons('.tab'))), /^icon:Codex · Astra 6\.3$/);
   assert.ok(claude.id);
 

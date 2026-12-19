@@ -12,11 +12,11 @@ import { roleOf, isMain } from '../roles.js';
 import { updateInfo } from '../components/update-banner.js';
 
 /**
- * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off', showCodeburnSuggestions:boolean}} UiSettings
+ * @typedef {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off', showCodeburnSuggestions:boolean, tools:{claude:boolean, codex:boolean, custom:boolean}|null, customTools:{id:string, name:string, command:string}[]}} UiSettings
  */
 
 /** @type {UiSettings} */
-const DEFAULTS = { theme: 'dark', terminalFontSize: 13, terminalFontFamily: TERMINAL_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus', showCodeburnSuggestions: true };
+const DEFAULTS = { theme: 'dark', terminalFontSize: 13, terminalFontFamily: TERMINAL_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus', showCodeburnSuggestions: true, tools: null, customTools: [] };
 /** @type {UiSettings} */
 let current = { ...DEFAULTS };
 let subscribed = false;
@@ -95,7 +95,7 @@ export function applySettings(ctx) {
 }
 
 /** Save a patch through the main process and apply the result. @param {import('../context.js').ViewContext} ctx @param {Partial<UiSettings>} patch */
-async function save(ctx, patch) {
+export async function save(ctx, patch) {
   applyNow({ ...current, ...patch });
   try {
     const s = await ctx.bridge.setSettings(patch);
@@ -291,6 +291,9 @@ export function openSettingsDialog(ctx) {
         preview),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Notifications'), notif,
         h('label', { class: 'check' }, sound, h('span', null, 'Play a sound with notifications'))),
+      h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Tools'),
+        h('div', { class: 'quit-row' }, h('button', { type: 'button', class: 'btn', id: 'set-tools', onclick: () => { closeModal(); ctx.setView('tools'); } }, 'Open Tools'),
+          h('span', { class: 'hint' }, 'Mark the tools you have, see if they are ready, and add your own.'))),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'Claude login'),
         h('label', { class: 'check' }, subscription, h('span', null, 'Use my Claude subscription')),
         h('div', { class: 'hint' }, 'Agents use your claude.ai login instead of ANTHROPIC_API_KEY. Needed for /rc. Applies to agents started from now on.')),

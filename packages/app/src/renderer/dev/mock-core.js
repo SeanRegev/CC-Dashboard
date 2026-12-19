@@ -33,6 +33,7 @@ const { activityMethods } = require('./mock-activity.js');
 const { usageMethods } = require('./mock-usage.js');
 const { taskMethods } = require('./mock-tasks.js');
 const { codeburnMethods } = require('./mock-codeburn.js');
+const { toolMethods } = require('./mock-tools.js');
 
 const roleOf = (/** @type {string} */ id) => ({ ...(ROLES.find((r) => r.id === id) || ROLES[1]) });
 /** Seeded roles: the oldest agent of each space is Main. */
@@ -465,6 +466,7 @@ async function startMockCore(opts = {}) {
   // v7: CodeBurn suggestions (mock-codeburn.js): none unless a test seeds opts.codeburn
   const codeburn = codeburnMethods({ fail, ERRORS, list: opts.codeburn, delayMs: opts.codeburnDelay });
   Object.assign(methods, codeburn.methods);
+  Object.assign(methods, toolMethods(opts.tools)); // v8
 
   /**
    * Like the real core: a permission prompt must be waiting, and with promptId it must be the one

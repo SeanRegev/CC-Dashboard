@@ -510,6 +510,10 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  *                                                                     in the background at most once a day (about 10 s, so call with a long timeout);
  *                                                                     [] when it is not installed, failed, or the setting is off. Dismissed ones are left out
  * codeburn.dismiss  { id, forever? }                                → true   (v7) forever: never again; else until the next daily run
+ * tools.check      { again?, commands? }                            → { claude, codex, commands }   (v8) what is on this computer. claude and codex:
+ *                                                                     { installed, signedIn } (signedIn null: no clear answer); commands: command line
+ *                                                                     → is its program found. again: also look in folders added to the Windows PATH
+ *                                                                     after the core started
  *
  * Events (core → app):
  * agent.created    { agent, status }
@@ -547,6 +551,7 @@ const METHODS = Object.freeze([
   'tasks.list', 'tasks.create', 'tasks.update', 'tasks.cancel', 'tasks.retry', 'tasks.merge',
   'subagents.transcript',
   'codeburn.suggestions', 'codeburn.dismiss',
+  'tools.check',
 ]);
 
 const EVENTS = Object.freeze([

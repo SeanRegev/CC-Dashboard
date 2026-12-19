@@ -1,7 +1,7 @@
 // @ts-check
 /** Modal dialogs: new agent, quick switcher. Plus toasts. */
 import { h, icon, kbd } from './dom.js';
-import { PROVIDERS, providerBadge, providerOf } from './providers.js';
+import { providerBadge, providerOf } from './providers.js';
 import { roleBadge } from './roles.js';
 import { createRolePicker } from './components/role-picker.js';
 import { filterAgents, describeActivity, suggestAgentName, stateLabel } from './logic.js';
@@ -70,7 +70,7 @@ let failedForm = null;
 
 /**
  * New-agent dialog.
- * @param {{spaces:any[], entries:any[], spaceId:string|null, mod:string, prompt?:string, warning?:HTMLElement|null}} s  warning (v4): shown above the form error
+ * @param {{spaces:any[], entries:any[], spaceId:string|null, mod:string, prompt?:string, warning?:HTMLElement|null, tools:{id:string, provider:string, label:string, command?:string, status:any}[]}} s  warning (v4): shown above the form error; tools: the Tool choices (components/tools.js)
  * @param {(params:{spaceId:string, name:string, prompt:string, model:string, mode:string, worktree:boolean, role?:{id:string,label:string,emoji:string}}) => Promise<void>} onCreate
  */
 export function openNewAgentDialog(s, onCreate) {
@@ -96,10 +96,17 @@ export function openNewAgentDialog(s, onCreate) {
   });
   const prompt = /** @type {HTMLTextAreaElement} */ (h('textarea', { id: 'na-prompt', class: 'input', rows: '4', placeholder: 'What should this agent do? (optional: you can also type in its terminal)' }));
   if (s.prompt) prompt.value = s.prompt;
-  let model = segmented('model', PROVIDERS[0].models, '');
+  let model = segmented('model', providerOf(null).models, '');
   const modelSlot = h('div', { class: 'field' }, h('span', { class: 'label' }, 'Model'), model);
   const sub = h('div', { class: 'modal-sub' }, 'Starts a fresh Claude Code session in the space folder.');
-  const provider = segmented('provider', PROVIDERS.map((p) => /** @type {[string, string]} */ ([p.id, p.label])), 'claude');
+  const provider = segmented('provider', s.tools.map((t) => /** @type {[string, string]} */ ([t.id, t.label])), 'claude');
+  const toolNow = () => s.tools.find((t) => t.id === provider.dataset.value) || s.tools[0];
+  const toolNote = h('span', { class: 'hint', id: 'na-tool-note' });
+  const showNote = () => {
+    const { label, status: st } = toolNow();
+    toolNote.hidden = !(st && st.level === 'warn');
+    if (!toolNote.hidden) toolNote.textContent = `${label}: ${st.text.toLowerCase()}. ${st.help ? `${st.help.text} ${st.help.command}` : 'Check its command under Tools.'}`;
+  };
   let shownFor = 'claude';
   const HINTS = {
     claude: 'Ask: approve each tool. Accept edits: file edits go through. Plan: read-only planning.',
@@ -111,24 +118,26 @@ export function openNewAgentDialog(s, onCreate) {
     h('span', { class: 'hint' }, 'Runs in its own terminal. Helmio shows when it works and when it is quiet; Allow buttons and usage are for Claude and Codex only.'));
   // Each tool has its own models; the choice is made by a click or with the keyboard, both end in a click event.
   for (const b of /** @type {NodeListOf<HTMLElement>} */ (provider.querySelectorAll('.seg'))) {
-    const badge = providerBadge({ provider: b.dataset.value });
+    const badge = providerBadge(s.tools.find((t) => t.id === b.dataset.value));
     badge.setAttribute('aria-hidden', 'true'); // the button's text already names the tool
     badge.removeAttribute('title');
     b.prepend(badge);
   }
   provider.addEventListener('click', () => {
-    const p = providerOf({ provider: provider.dataset.value });
-    if (p.id === shownFor) return;
-    shownFor = p.id;
+    const tool = toolNow();
+    const p = providerOf(tool);
+    if (tool.id === shownFor) return;
+    shownFor = tool.id;
+    showNote();
     const other = p.id === 'custom';
-    commandField.hidden = !other;
+    commandField.hidden = !other || Boolean(tool.command);
     for (const f of [promptField, modelSlot, modeField]) f.hidden = other;
     modeHint.textContent = p.id === 'codex' ? HINTS.codex : HINTS.claude;
     const next = segmented('model', p.models, '');
     model.replaceWith(next);
     model = next;
     sub.textContent = p.id === 'codex' ? 'Starts a fresh Codex session. The first time, it asks you to trust the Helmio hooks.'
-      : other ? 'Starts any terminal program in the space folder.' : `Starts a fresh ${p.label} session in the space folder.`;
+      : tool.command ? `Runs ${tool.command} in the space folder.` : other ? 'Starts any terminal program in the space folder.' : `Starts a fresh ${p.label} session in the space folder.`;
   });
   const mode = segmented('mode', [['', 'Ask'], ['acceptEdits', 'Accept edits'], ['plan', 'Plan']], '');
   const worktree = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'na-worktree' }));
@@ -146,7 +155,7 @@ export function openNewAgentDialog(s, onCreate) {
       h('div', { class: 'field-row' },
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Space'), spaceSel),
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Name'), name)),
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Tool'), provider),
+      h('div', { class: 'field', hidden: s.tools.length < 2 }, h('span', { class: 'label' }, 'Tool'), provider), toolNote,
       commandField,
       promptField,
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Role'), rolePicker.el),
@@ -160,12 +169,16 @@ export function openNewAgentDialog(s, onCreate) {
       h('button', { type: 'button', class: 'btn ghost', onclick: () => close() }, 'Cancel'),
       createBtn)));
 
+  showNote();
+  if (s.tools[0].id !== 'claude') /** @type {HTMLElement} */ (provider.querySelector('.seg')).click(); // Claude is not one of the user's tools
+
   let busy = false;
   const submit = async () => {
     if (busy) return; // a create is already running: Ctrl+Enter again must not start a second agent
     if (!spaceSel.value) { err.textContent = 'Add a space first.'; return; }
-    const tool = provider.dataset.value;
-    if (tool === 'custom' && !command.value.trim()) { err.textContent = 'Type the command to run.'; command.focus(); return; }
+    const { provider: tool, command: own } = toolNow();
+    const cmd = own || command.value.trim();
+    if (tool === 'custom' && !cmd) { err.textContent = 'Type the command to run.'; command.focus(); return; }
     const role = rolePicker.get();
     if (!role) { err.textContent = 'Give the custom role a label.'; return; }
     err.textContent = '';
@@ -176,7 +189,7 @@ export function openNewAgentDialog(s, onCreate) {
       name: name.value.trim() || name.placeholder,
       prompt: tool === 'custom' ? '' : prompt.value.trim(),
       ...(tool !== 'claude' ? { provider: tool } : {}),
-      ...(tool === 'custom' ? { command: command.value.trim() } : {}),
+      ...(tool === 'custom' ? { command: cmd } : {}),
       model: tool === 'custom' ? '' : model.dataset.value || '',
       mode: tool === 'custom' ? '' : mode.dataset.value || '',
       worktree: worktree.checked,

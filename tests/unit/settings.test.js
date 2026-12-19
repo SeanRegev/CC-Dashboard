@@ -14,7 +14,7 @@ const RENDERER = path.join(__dirname, '..', '..', 'packages', 'app', 'src', 'ren
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cc-settings-'));
 
 test('defaults: dark, 13px, the terminal font, all notifications, sound on, agents use the claude.ai login, Opus advisor', () => {
-  assert.deepEqual(validateSettings({}), { theme: 'dark', terminalFontSize: 13, terminalFontFamily: DEFAULT_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus', showCodeburnSuggestions: true });
+  assert.deepEqual(validateSettings({}), { theme: 'dark', terminalFontSize: 13, terminalFontFamily: DEFAULT_FONT, notifications: 'all', sound: true, useSubscription: true, advisor: 'opus', showCodeburnSuggestions: true, tools: null, customTools: [] });
   assert.equal(DEFAULTS.useSubscription, true);
   assert.equal(DEFAULTS.showCodeburnSuggestions, true);
   assert.deepEqual(validateSettings(null), { ...DEFAULTS });
@@ -29,7 +29,7 @@ test('the default font is the one terminal.js uses', async () => {
 
 test('valid values are kept, unknown keys are dropped', () => {
   const s = validateSettings({ theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet', showCodeburnSuggestions: false, evil: 1, __proto__: { x: 1 } });
-  assert.deepEqual(s, { theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet', showCodeburnSuggestions: false });
+  assert.deepEqual(s, { theme: 'light', terminalFontSize: 18, terminalFontFamily: 'Fira Code', notifications: 'needs_you', sound: false, useSubscription: false, advisor: 'sonnet', showCodeburnSuggestions: false, tools: null, customTools: [] });
 });
 
 test('wrong types and unknown enum values fall back to the default', () => {
@@ -140,4 +140,13 @@ test('shutdownCore: sends core.shutdown over the WebSocket; false when no core r
   wss.close();
   server.close();
   fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('tools: not chosen yet until the user marks them; own tools need a name and a command', () => {
+  assert.deepEqual(validateSettings({ tools: { claude: true, codex: 'yes', evil: 1 } }).tools, { claude: true, codex: false, custom: false });
+  const base = validateSettings({ tools: { claude: false, codex: true, custom: true }, customTools: [{ id: 'a', name: ' Gemini ', command: ' gemini ' }] });
+  assert.deepEqual(base.customTools, [{ id: 'a', name: 'Gemini', command: 'gemini' }]);
+  assert.deepEqual(validateSettings({ theme: 'light' }, base).tools, base.tools);
+  assert.deepEqual(validateSettings({ tools: 5, customTools: 'x' }, base).customTools, base.customTools);
+  assert.deepEqual(validateSettings({ customTools: [{ id: 'a', name: '', command: 'x' }, null, { id: 'a', name: 'n', command: 'c' }, { id: 'a', name: 'twice', command: 'c' }] }).customTools, [{ id: 'a', name: 'n', command: 'c' }]);
 });

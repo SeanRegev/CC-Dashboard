@@ -25,6 +25,8 @@ import { createDashboardsView } from './views/dashboards.js';
 import { openUsageSection } from './views/usage.js';
 import { viewMenuButton } from './components/view-menu.js';
 import { createTasksView } from './views/tasks.js';
+import { createToolsView } from './views/tools.js';
+import { dialogTools, settleMarks, startTools, toolsList } from './components/tools.js';
 import { usageMeter, contextGauge, limitWarning } from './components/usage.js';
 import { formatCost } from './components/usage-logic.js';
 import { paneSubagentBar } from './components/subagent-cards.js';
@@ -176,7 +178,7 @@ client.on('connection', (/** @type {any} */ st) => {
 });
 client.on('ready', (/** @type {any} */ hello) => {
   S.version = (hello && hello.version) || '';
-  loadAll().then(() => codeburnPopup.start(hello), (e) => toast(`Could not load agents: ${e.message}`, 'error')); // v7: the suggestions are asked for once, in the background
+  loadAll().then(() => { startTools(ctx); codeburnPopup.start(hello); }, (e) => toast(`Could not load agents: ${e.message}`, 'error')); // v7: the suggestions are asked for once, in the background
 });
 client.onReattach((id, replay) => { const v = S.views.get(id); if (v) v.reattach(replay); });
 client.on('reattach-failed', (/** @type {any} */ d) => closeTab(d.id));
@@ -263,7 +265,9 @@ client.on('agent.updated', (/** @type {any} */ d) => {
   scheduleRender();
 });
 client.on('space.changed', (/** @type {any} */ d) => {
+  const had = S.spaces.length;
   S.spaces = (d && d.spaces) || [];
+  if (S.loaded && Boolean(had) !== Boolean(S.spaces.length)) layoutPanes(); // the welcome screen goes or comes
   if (S.currentSpace && !S.spaces.some((s) => s.id === S.currentSpace)) S.currentSpace = S.spaces[0] ? S.spaces[0].id : null;
   scheduleRender();
 });
@@ -531,8 +535,10 @@ function emptyState() {
     return h('div', { class: 'empty' },
       h('div', { class: 'empty-mark' }),
       h('div', { class: 'empty-title' }, 'Welcome to Helmio'),
-      h('div', { class: 'empty-sub' }, 'Add a project folder as a space, then start agents in it. They keep running when you close this window.'),
-      h('div', { class: 'empty-actions' }, h('button', { class: 'btn primary', onclick: addSpace }, icon('folder'), 'Add space')));
+      h('div', { class: 'empty-sub' }, 'Which tools do you have? Helmio looked for them on this computer. You can change this later under Tools.'),
+      toolsList(ctx, { welcome: true }),
+      h('div', { class: 'empty-actions' }, h('button', { class: 'btn primary', id: 'welcome-go', onclick: () => settleMarks(ctx, true).then(addSpace) }, icon('folder'), 'Continue: add a project folder')),
+      h('div', { class: 'hint' }, 'Agents work in that folder and keep running when you close this window.'));
   }
   const needy = sortAgents(entriesArr()).filter((e) => e.status && e.status.state === 'needs_you').slice(0, 3);
   return h('div', { class: 'empty' },
@@ -638,13 +644,13 @@ function renderChrome() {
 
 // ---------- views (Grid, Board, Tasks, Inbox, Library, Dashboards); the View menu lists VIEW_NAMES ----------
 /** @type {import('./context.js').ViewName[]} */
-const VIEW_NAMES = ['terminals', 'grid', 'board', 'tasks', 'inbox', 'library', 'dashboards'];
+const VIEW_NAMES = ['terminals', 'grid', 'board', 'tasks', 'inbox', 'library', 'tools', 'dashboards'];
 const VIEW_FACTORIES = /** @type {Record<string, (ctx: any) => import('./context.js').View>} */ ({
   grid: createGridView, board: createBoardView, inbox: createInboxView, library: createLibraryView, dashboards: createDashboardsView,
-  tasks: createTasksView,
+  tasks: createTasksView, tools: createToolsView,
 });
 const VIEW_LABELS = /** @type {Record<string, [string, string]>} */ ({
-  terminals: ['Terminals', 'T'], grid: ['Grid', 'G'], board: ['Board', 'B'], inbox: ['Inbox', 'A'], library: ['Library', 'L'], dashboards: ['Dashboards', 'D'], tasks: ['Tasks', 'K'],
+  terminals: ['Terminals', 'T'], grid: ['Grid', 'G'], board: ['Board', 'B'], inbox: ['Inbox', 'A'], library: ['Library', 'L'], dashboards: ['Dashboards', 'D'], tasks: ['Tasks', 'K'], tools: ['Tools', 'O'],
 });
 /** @type {Map<string, import('./context.js').View>} */
 const viewInstances = new Map();
@@ -800,7 +806,7 @@ async function rpc(method, params) {
 /** @param {{prompt?: string}} [preset] e.g. the Library's "Try it" fills in "/skill-name " */
 function newAgent(preset = {}) {
   if (!S.spaces.length) { addSpace(); return; }
-  openNewAgentDialog({ spaces: S.spaces, entries: entriesArr(), spaceId: S.currentSpace, mod: MOD, prompt: preset.prompt, warning: limitWarning(ctx) }, async (p) => {
+  openNewAgentDialog({ tools: dialogTools(ctx), spaces: S.spaces, entries: entriesArr(), spaceId: S.currentSpace, mod: MOD, prompt: preset.prompt, warning: limitWarning(ctx) }, async (p) => {
     /** @type {any} */
     const params = { spaceId: p.spaceId, name: p.name };
     if (p.prompt) params.prompt = p.prompt;
@@ -834,6 +840,7 @@ async function addSpace() {
   if (space) {
     if (!S.spaces.some((s) => s.id === space.id)) S.spaces = [...S.spaces, space];
     S.currentSpace = space.id;
+    settleMarks(ctx);
     saveUi();
     layoutPanes();
     renderChrome();

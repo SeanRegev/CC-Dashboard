@@ -65,6 +65,7 @@ async function startCore(opts = {}) {
     // Never the real `codeburn` (it reads the user's session files): a name that is not on any PATH, so the core's answer is an empty list.
     CC_CODEBURN: NO_CODEBURN,
     CC_CODEX: 'cc-test-no-such-codex', // never the real Codex
+    CC_NO_SYSTEM_PATH: '1', // tools.check never reads this computer's PATH settings
     ...(opts.env || {}),
   };
   delete env.CLAUDECODE;

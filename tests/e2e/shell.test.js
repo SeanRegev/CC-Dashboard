@@ -217,7 +217,7 @@ test('role badges: 👑 Main on the space\'s first agent, other roles on the res
 });
 
 test('views: the switcher and Ctrl+Shift+<letter> change the main area; opening an agent returns to Terminals', async () => {
-  for (const [key, view] of [['L', 'library'], ['G', 'grid'], ['B', 'board'], ['A', 'inbox'], ['D', 'dashboards']]) {
+  for (const [key, view] of [['L', 'library'], ['G', 'grid'], ['B', 'board'], ['A', 'inbox'], ['O', 'tools'], ['D', 'dashboards']]) {
     await app.press(key, { ctrl: true, shift: true, code: `Key${key}` });
     await app.waitFor(`window.__cc.snapshot().view === '${view}' && !document.getElementById('view-host').hidden && document.getElementById('workspace').hidden`);
     await app.waitFor(`!document.querySelector('.view-${view}').hidden && document.getElementById('view-btn').dataset.view === '${view}'`);

@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const http = require('http');
 const { WebSocketServer } = require('ws');
 const { ERRORS, METHODS } = require('../../shared/protocol');
+const { checkTools } = require('./tools');
 const { RpcError } = require('./core');
 
 const MAX_HOOK_BODY = 32 * 1024 * 1024; // PostToolUse can carry a whole file
@@ -90,6 +91,8 @@ const HANDLERS = {
   // v7: CodeBurn's optimization suggestions
   'codeburn.suggestions': (core) => core.codeburn.suggestions(),
   'codeburn.dismiss': (core, p) => core.codeburn.dismiss(p),
+  // v8: which tools are installed and signed in
+  'tools.check': (core, p) => checkTools(core.env, p || {}),
 };
 
 /** @param {any} id */

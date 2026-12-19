@@ -12,6 +12,7 @@
 import { h } from '../dom.js';
 import { gaugeLevel } from '../logic.js';
 import { providerBadge } from '../providers.js';
+import { planShown } from './tools.js';
 import { openUsageSection } from '../views/usage.js';
 import { contextInfo, meterModel, limitWarningText, nextResetDelay } from './usage-logic.js';
 
@@ -44,8 +45,8 @@ export function usageMeter(ctx) {
     }, delay);
   }
   const u = ctx.usage();
-  const m = meterModel(u, Date.now(), nameLookup(ctx));
-  const cx = meterModel(u && u.codexLimits ? { limits: u.codexLimits } : null, Date.now(), nameLookup(ctx), 'Codex');
+  const m = planShown('claude') ? meterModel(u, Date.now(), nameLookup(ctx)) : null;
+  const cx = meterModel(u && u.codexLimits && planShown('codex') ? { limits: u.codexLimits } : null, Date.now(), nameLookup(ctx), 'Codex');
   if (cx) return bothPlans(ctx, m, cx);
   if (!m) return null;
   return h('button', {

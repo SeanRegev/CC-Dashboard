@@ -92,15 +92,25 @@ class LoginCheck {
  * Run `claude auth status` with the login keys removed. Resolves true only for a claude.ai login.
  * @param {LoginCheck} check @returns {Promise<boolean>}
  */
-function authStatus(check) {
+async function authStatus(check) {
+  const r = await runCommand(check.command(), ['auth', 'status'], { env: withoutLoginKeys(check.env), spawn: check.spawn, timeoutMs: check.timeoutMs });
+  return Boolean(r && r.code === 0 && parseAuthStatus(r.out));
+}
+
+/**
+ * Run a short command in the background. Null when it could not start or did not end in time.
+ * @param {string[]} base @param {string[]} args @param {{env: NodeJS.ProcessEnv, spawn?: typeof childProcess.spawn, timeoutMs?: number}} o
+ * @returns {Promise<{code: number|null, out: string}|null>}
+ */
+function runCommand(base, args, o) {
   return new Promise((resolve) => {
-    const env = withoutLoginKeys(check.env);
+    const env = o.env;
     /** @type {ReturnType<typeof spawnSpec>} */
     let spec;
     try {
-      spec = spawnSpec(check.command(), ['auth', 'status'], { env });
+      spec = spawnSpec(base, args, { env });
     } catch {
-      resolve(false);
+      resolve(null);
       return;
     }
     // spec.display is the exact argv for a plain executable or a node-run npm shim. Only the cmd.exe fallback
@@ -112,30 +122,30 @@ function authStatus(check) {
     /** @type {NodeJS.Timeout|null} */
     let timer = null;
     let done = false;
-    /** @param {boolean} ok */
-    const finish = (ok) => {
+    /** @param {{code: number|null, out: string}|null} r */
+    const finish = (r) => {
       if (done) return;
       done = true;
       if (timer) clearTimeout(timer);
-      resolve(ok);
+      resolve(r);
     };
     /** @type {EventEmitter & {stdout?: EventEmitter|null, kill?: () => boolean}} */
     let child;
     try {
-      child = /** @type {any} */ (check.spawn(spec.file, argv, /** @type {any} */ (opts)));
+      child = /** @type {any} */ ((o.spawn || childProcess.spawn)(spec.file, argv, /** @type {any} */ (opts)));
     } catch {
-      finish(false);
+      finish(null);
       return;
     }
     timer = setTimeout(() => {
       try { child.kill?.(); } catch { /* already gone */ }
-      finish(false);
-    }, check.timeoutMs);
+      finish(null);
+    }, o.timeoutMs ?? TIMEOUT_MS);
     timer.unref?.();
     child.stdout?.on('data', (/** @type {Buffer|string} */ d) => { out += String(d); });
-    child.on('error', () => finish(false));
-    child.on('close', (/** @type {number|null} */ code) => finish(code === 0 && parseAuthStatus(out)));
+    child.on('error', () => finish(null));
+    child.on('close', (/** @type {number|null} */ code) => finish({ code, out }));
   });
 }
 
-module.exports = { LoginCheck, parseAuthStatus, hasLoginKeys, gatewayInUse, withoutLoginKeys, LOGIN_KEYS, GATEWAY_VARS };
+module.exports = { LoginCheck, runCommand, parseAuthStatus, hasLoginKeys, gatewayInUse, withoutLoginKeys, LOGIN_KEYS, GATEWAY_VARS };

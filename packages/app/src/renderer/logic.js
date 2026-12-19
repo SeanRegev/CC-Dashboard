@@ -184,7 +184,7 @@ export function cardTime(status, now = Date.now()) {
  */
 /** Ctrl+Shift+<key> → view. 'usage' is not a view: app.js opens Dashboards at its Usage section. @type {Record<string, string>} */
 export const VIEW_KEYS = Object.freeze({
-  KeyT: 'terminals', KeyG: 'grid', KeyB: 'board', KeyA: 'inbox', KeyL: 'library', KeyD: 'dashboards', KeyU: 'usage', KeyK: 'tasks',
+  KeyT: 'terminals', KeyG: 'grid', KeyB: 'board', KeyA: 'inbox', KeyL: 'library', KeyD: 'dashboards', KeyU: 'usage', KeyK: 'tasks', KeyO: 'tools',
 });
 
 /**

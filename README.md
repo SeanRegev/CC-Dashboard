@@ -90,7 +90,17 @@ In an agent's prompt, `Enter` sends and `Shift+Enter` starts a new line. The New
 
 ### Codex and other tools
 
-Pick the **Tool** in the New agent dialog. Every agent then wears its tool's icon: the Claude logo, the OpenAI
+The first screen asks which tools you have: Claude Code, Codex or other terminal programs. Helmio looks for them on your
+computer and marks what it finds. For a marked tool that is missing or not signed in, it shows the command to run; it never
+installs anything itself. Later, the same list is in the **Tools** view (`Ctrl+Shift+O`, or **Tools** at the bottom of the
+sidebar). There you can also add your own tool: a name and the command that starts it.
+
+![The welcome screen: Claude Code is ready, Codex is marked but not installed, with its install command and the buttons Copy and Check again](docs/images/welcome.png)
+
+![The Tools view: Claude Code, Codex and a tool the user added, each with its status, and a form to add another one](docs/images/tools.png)
+
+The New agent dialog offers the tools you marked, and the top bar shows the usage of those plans. Pick the **Tool** there
+if you have more than one. Every agent then wears its tool's icon: the Claude logo, the OpenAI
 (ChatGPT) logo for Codex, or a terminal for another program. Point at it to see the model or the command.
 
 ![A Codex agent asks to run npm test: its card in the sidebar and its header have Allow, Always and Deny, and the OpenAI logo marks it next to a Claude agent with the Claude logo](docs/images/codex.png)
@@ -467,6 +477,7 @@ On macOS use `Cmd` where it says `Ctrl`.
 | `Ctrl+Shift+B` | Board |
 | `Ctrl+Shift+A` | Inbox |
 | `Ctrl+Shift+L` | Library |
+| `Ctrl+Shift+O` | Tools |
 | `Ctrl+Shift+D` | Dashboards |
 | `Ctrl+Shift+U` | Dashboards, at the Usage section: cost and tokens per agent, space and day |
 | `Ctrl+Shift+K` | Tasks |

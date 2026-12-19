@@ -35,7 +35,7 @@
  * @property {(agentId: string, subagentId: string) => void} openSubagent  (v6) open a subagent like an agent: its read-only
  *                                          conversation in a tab / pane (track B)
  *
- * @typedef {'terminals'|'grid'|'board'|'inbox'|'library'|'dashboards'|'tasks'} ViewName
+ * @typedef {'terminals'|'grid'|'board'|'inbox'|'library'|'dashboards'|'tasks'|'tools'} ViewName
  *
  * @typedef {Object} View
  * @property {HTMLElement} el

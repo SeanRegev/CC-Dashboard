@@ -10,6 +10,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const args = process.argv.slice(2);
+// `codex login status` (core/tools.js): exit 0 when signed in, else 1.
+if (args[0] === 'login') { const ok = process.env.CC_FAKE_CODEX === 'loggedin'; console.error(ok ? 'Logged in using ChatGPT' : 'Not logged in'); process.exit(ok ? 0 : 1); }
 fs.appendFileSync(path.join(process.env.CC_HOME, 'codex-args.log'), JSON.stringify(args) + '\n');
 /** @type {Record<string, string>} */
 const hooks = {};

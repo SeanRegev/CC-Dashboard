@@ -29,6 +29,10 @@ const DEFAULTS = Object.freeze({
   advisor: 'opus',
   // Once a day the core asks CodeBurn for optimization suggestions and the app shows them in a pop-up (core/codeburn.js).
   showCodeburnSuggestions: true,
+  // Which tools the user has (renderer/components/tools.js); null until they, or the first check, marked them.
+  tools: null,
+  // Their own tools: { id, name, command }.
+  customTools: Object.freeze([]),
 });
 
 /**
@@ -36,7 +40,7 @@ const DEFAULTS = Object.freeze({
  * when given, so a bad patch value keeps the value that was set before).
  * @param {any} input
  * @param {Record<string, any>} [base]
- * @returns {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off', showCodeburnSuggestions:boolean}}
+ * @returns {{theme:'dark'|'light'|'system', terminalFontSize:number, terminalFontFamily:string, notifications:'all'|'needs_you'|'off', sound:boolean, useSubscription:boolean, advisor:'opus'|'sonnet'|'off', showCodeburnSuggestions:boolean, tools:{claude:boolean, codex:boolean, custom:boolean}|null, customTools:{id:string, name:string, command:string}[]}}
  */
 function validateSettings(input, base = DEFAULTS) {
   const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
@@ -56,7 +60,24 @@ function validateSettings(input, base = DEFAULTS) {
   const useSubscription = typeof src.useSubscription === 'boolean' ? src.useSubscription : fb.useSubscription;
   const advisor = ADVISORS.includes(src.advisor) ? src.advisor : fb.advisor;
   const showCodeburnSuggestions = typeof src.showCodeburnSuggestions === 'boolean' ? src.showCodeburnSuggestions : fb.showCodeburnSuggestions;
-  return { theme, terminalFontSize: size, terminalFontFamily: family, notifications, sound, useSubscription, advisor, showCodeburnSuggestions };
+  return { theme, terminalFontSize: size, terminalFontFamily: family, notifications, sound, useSubscription, advisor, showCodeburnSuggestions, tools: validTools(src.tools, fb.tools), customTools: validCustomTools(src.customTools, fb.customTools) };
+}
+
+/** @param {any} v @param {any} before */
+function validTools(v, before) {
+  return v && typeof v === 'object' ? { claude: v.claude === true, codex: v.codex === true, custom: v.custom === true } : before;
+}
+
+/** @param {any} v @param {any} before */
+function validCustomTools(v, before) {
+  if (!Array.isArray(v)) return [...before];
+  /** @type {Map<string, {id: string, name: string, command: string}>} */
+  const out = new Map();
+  for (const t of v.slice(0, 50)) {
+    if (!t || ![t.id, t.name, t.command].every((x) => typeof x === 'string' && x.trim()) || out.has(t.id)) continue;
+    out.set(t.id, { id: t.id, name: t.name.trim().slice(0, 40), command: t.command.trim().slice(0, 500) });
+  }
+  return [...out.values()];
 }
 
 /** @param {string} home */

@@ -76,6 +76,7 @@ function testEnv({ ccHome, env = {} }) {
     CC_CLAUDE: fakeClaudeCommand(),
     CC_DISABLE_GPU: '1',
     CC_CODEX: 'cc-test-no-such-codex', // never the real Codex
+    CC_NO_SYSTEM_PATH: '1',
     // Never the real ~/.claude: the core lists outside sessions and reads transcripts from this folder.
     CLAUDE_CONFIG_DIR: path.join(ccHome, 'claude-config'),
     // Never the real `codeburn` (it reads the user's session files): a name that is not on any PATH, so the core's answer is an empty list.
