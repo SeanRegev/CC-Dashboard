@@ -833,9 +833,12 @@ class Core extends EventEmitter {
     this.checkLogin();
     const codex = agent.provider === 'codex';
     const custom = agent.provider === 'custom';
+    // A Codex that never started has no conversation to resume: start it again with its prompt.
+    const before = this.status.get(agent.id);
+    const neverRan = codex && !agent.sessionId && /^Could not start /.test((before && before.detail) || '');
     const sl = this.statusLineLaunch(agent); // also writes the hook launcher, which Codex uses too
     const args = custom ? [] : codex
-      ? codexArgs(agent, { resume: opts.resume, launcher: path.join(this.home, launcherName()), prompt: agent.prompt })
+      ? codexArgs(agent, { resume: opts.resume && !neverRan, launcher: path.join(this.home, launcherName()), prompt: agent.prompt })
       : claudeArgs(agent, { resume, settingsPath: sl.settingsPath, prompt: resume ? '' : agent.prompt });
     // Extra flags go before the prompt, which stays the last argument.
     const at = !custom && !resume && agent.prompt ? args.length - 1 : args.length;
@@ -863,6 +866,12 @@ class Core extends EventEmitter {
     } catch (e) {
       const msg = `Could not start ${custom ? agent.command : codex ? 'Codex' : 'Claude'}: ${/** @type {Error} */ (e).message}`;
       this.update(agent.id, (s) => ({ status: withState(s, 'exited', { detail: msg }) }));
+      // Its terminal would stay empty: say there too what went wrong.
+      const line = `\r\n${msg}\r\n`;
+      const sb = this.scrollbacks.get(agent.id) || new Scrollback();
+      this.scrollbacks.set(agent.id, sb);
+      sb.push(line);
+      this.emit('output', agent.id, line);
       this.broadcast('agent.exit', { id: agent.id, code: -1 });
       return;
     }

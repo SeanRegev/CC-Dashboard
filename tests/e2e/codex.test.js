@@ -35,6 +35,7 @@ test('pick Codex in the dialog, see its icon beside the Claude one, allow its co
   await app.press('t', { ctrl: true });
   await app.waitFor(`document.querySelector('[data-modal="new-agent"]')`, 5000);
   assert.equal(await app.evaluate(models), 'Default,Haiku,Sonnet,Opus');
+  assert.equal(await app.evaluate(`document.querySelectorAll('[data-name="provider"] .seg .prov-badge svg').length`), 3);
   await app.click('[data-name="provider"] [data-value="codex"]');
   assert.equal(await app.evaluate(models), 'Default,Sol 6.2,Astra 6.3');
   await app.click('[data-name="model"] [data-value="gpt-6.3-astra"]');
@@ -46,9 +47,9 @@ test('pick Codex in the dialog, see its icon beside the Claude one, allow its co
   assert.equal(made.provider, 'codex');
   assert.equal(made.model, 'gpt-6.3-astra');
   // One icon per agent in the sidebar, and on the open tab, each with a name for screen readers.
-  const icons = (/** @type {string} */ root) => `[...document.querySelectorAll('${root} .prov-badge')].map((b) => b.textContent + ':' + b.getAttribute('aria-label')).sort().join('|')`;
+  const icons = (/** @type {string} */ root) => `[...document.querySelectorAll('${root} .prov-badge')].map((b) => (b.querySelector('svg') && !b.textContent ? 'icon' : b.textContent) + ':' + b.getAttribute('aria-label')).sort().join('|')`;
   await app.waitFor(`document.querySelectorAll('.sidebar .prov-badge, #sidebar .prov-badge').length === 2`, 5000);
-  assert.match(String(await app.evaluate(icons('.tab'))), /^CX:Codex · Astra 6\.3$/);
+  assert.match(String(await app.evaluate(icons('.tab'))), /^icon:Codex · Astra 6\.3$/);
   assert.ok(claude.id);
 
   await app.waitFor(`[...document.querySelectorAll('button')].some((b) => /^Allow/.test(b.textContent.trim()) && b.offsetParent)`, 20000);
@@ -61,7 +62,7 @@ test('pick Codex in the dialog, see its icon beside the Claude one, allow its co
   }
   // The ChatGPT plan's limits in the top bar, after the Codex icon; the context in the pane footer.
   await app.waitFor(`document.querySelector('#usage-meter [data-plan="codex"]')`, 10000);
-  assert.match(String(await app.evaluate(`document.querySelector('#usage-meter [data-plan="codex"]').textContent`)), /CX5h 42%Week 17%/);
+  assert.match(String(await app.evaluate(`document.querySelector('#usage-meter [data-plan="codex"]').textContent`)), /^5h 42%Week 17%/);
   assert.match(String(await app.evaluate(`document.querySelector('.foot-item.gauge').textContent`)), /65k \/ 258k \(25%\)/);
 
   // Any other program: only a command to type, and its own icon.

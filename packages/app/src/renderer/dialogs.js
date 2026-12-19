@@ -110,6 +110,12 @@ export function openNewAgentDialog(s, onCreate) {
   const commandField = h('label', { class: 'field', hidden: true }, h('span', { class: 'label' }, 'Command'), command,
     h('span', { class: 'hint' }, 'Runs in its own terminal. Helmio shows when it works and when it is quiet; Allow buttons and usage are for Claude and Codex only.'));
   // Each tool has its own models; the choice is made by a click or with the keyboard, both end in a click event.
+  for (const b of /** @type {NodeListOf<HTMLElement>} */ (provider.querySelectorAll('.seg'))) {
+    const badge = providerBadge({ provider: b.dataset.value });
+    badge.setAttribute('aria-hidden', 'true'); // the button's text already names the tool
+    badge.removeAttribute('title');
+    b.prepend(badge);
+  }
   provider.addEventListener('click', () => {
     const p = providerOf({ provider: provider.dataset.value });
     if (p.id === shownFor) return;

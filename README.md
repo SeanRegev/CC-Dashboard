@@ -90,12 +90,14 @@ In an agent's prompt, `Enter` sends and `Shift+Enter` starts a new line. The New
 
 ### Codex and other tools
 
-Pick the **Tool** in the New agent dialog. Every agent then wears its tool's icon: **CL** for Claude Code, **CX** for
-Codex, **>_** for another program. Point at it to see the model or the command.
+Pick the **Tool** in the New agent dialog. Every agent then wears its tool's icon: the Claude logo, the OpenAI
+(ChatGPT) logo for Codex, or a terminal for another program. Point at it to see the model or the command.
 
-![A Codex agent asks to run npm test: its card in the sidebar and its header have Allow, Always and Deny, and the CX icon marks it next to a Claude agent with the CL icon](docs/images/codex.png)
+![A Codex agent asks to run npm test: its card in the sidebar and its header have Allow, Always and Deny, and the OpenAI logo marks it next to a Claude agent with the Claude logo](docs/images/codex.png)
 
-**Codex.** Install it with `npm install -g @openai/codex`, then run `codex` once in a terminal and sign in. At the first
+The Claude and OpenAI logos are trademarks of their owners. Helmio is not made or endorsed by them.
+
+**Codex.** Optional: without it, Helmio works as usual with Claude. Install it with `npm install -g @openai/codex`, then run `codex` once in a terminal and sign in. At the first
 start in Helmio, Codex says that hooks need review: these are the small commands that report its status to Helmio. Choose
 **Trust all and continue**, or **Review hooks** to read them first. After an update of Helmio it may ask again. If you
 don't trust them, Codex works as usual, but Helmio can't show its status.

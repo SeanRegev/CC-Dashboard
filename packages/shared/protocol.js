@@ -20,13 +20,13 @@
 const PROTOCOL_VERSION = 8;
 
 /**
- * (v8) The tools an agent can run. `short` is the text of our own icon (the makers' logos need their permission).
- * @type {readonly {id: string, label: string, short: string}[]}
+ * (v8) The tools an agent can run. The app has an icon for each (renderer/providers.js).
+ * @type {readonly {id: string, label: string}[]}
  */
 const PROVIDERS = Object.freeze([
-  Object.freeze({ id: 'claude', label: 'Claude Code', short: 'CL' }),
-  Object.freeze({ id: 'codex', label: 'Codex', short: 'CX' }),
-  Object.freeze({ id: 'custom', label: 'Other', short: '>_' }), // any terminal program: agent.command
+  Object.freeze({ id: 'claude', label: 'Claude Code' }),
+  Object.freeze({ id: 'codex', label: 'Codex' }),
+  Object.freeze({ id: 'custom', label: 'Other' }), // any terminal program: agent.command
 ]);
 
 /** Agent states, in the order the sidebar sorts them. */

@@ -9,7 +9,9 @@
 - **Trust the hooks once.** Codex asks you to trust Helmio's hooks at the first start. Helmio never skips that question
   and never edits your Codex settings. Until you trust them, Codex works, but its status does not show.
 - **Any other terminal program.** Choose **Other** and type a command. Helmio shows when it prints and when it is quiet.
-- **A tool icon on every agent.** CL for Claude Code, CX for Codex and >_ for other programs, wherever an agent is shown.
+- **A tool icon on every agent.** The Claude logo, the OpenAI logo for Codex and a terminal for
+  other programs, wherever an agent is shown.
+- **A failed start says why.** If Codex or another tool is not installed, the agent shows the reason and what to do.
 - **Both plans in the top bar.** Once a Codex agent has reported limits, the bar shows the 5-hour and weekly use of your
   Claude plan and your ChatGPT plan.
 - **Only Claude for now:** tasks and their difficulty table, ready-made subagents, the Advisor, the Loadout and `/rc`.

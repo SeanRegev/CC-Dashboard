@@ -119,6 +119,9 @@ test('describeActivity and cardTime', async () => {
   assert.equal(L.describeActivity({ state: 'working' }), 'Thinking…');
   assert.equal(L.describeActivity({ state: 'idle', lastPrompt: 'fix it' }), 'Done · fix it');
   assert.equal(L.describeActivity(undefined), 'No status yet');
+  assert.equal(L.describeActivity({ state: 'starting' }), 'Starting…');
+  assert.equal(L.describeActivity({ state: 'exited', detail: 'npm test' }), 'Exited');
+  assert.equal(L.describeActivity({ state: 'exited', detail: 'Could not start Codex: not found' }), 'Could not start Codex: not found');
   const now = 10_000_000;
   assert.equal(L.cardTime({ state: 'needs_you', needsSince: now - 120_000, updatedAt: now }, now), '2m');
   assert.equal(L.cardTime({ state: 'idle', updatedAt: now - 30_000 }, now), '30s');

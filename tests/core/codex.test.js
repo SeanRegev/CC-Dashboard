@@ -118,8 +118,28 @@ test('Codex not installed, an unknown provider, and Claude agents stay as they w
   const a = await core.client.call('agents.create', { spaceId: space.id, name: 'cx', provider: 'codex' });
   const s = await core.waitStatus(a.id, (x) => x.state === 'exited', 'exited');
   assert.match(s.detail, /Could not start Codex.*Install Codex/);
+  const { replay } = await core.client.call('agents.attach', { id: a.id });
+  assert.match(replay, /npm install -g @openai\/codex/, 'its terminal says what to do');
   await assert.rejects(core.client.call('agents.create', { spaceId: space.id, name: 'x', provider: 'nope' }), /unknown provider/);
   const c = await core.client.call('agents.create', { spaceId: space.id, name: 'cl' });
   assert.equal(c.provider, undefined);
   assert.match(c.sessionId, /^[0-9a-f-]{36}$/);
+});
+
+test('installed after a failed start: Resume starts it with its first prompt, not with a list of conversations', async (t) => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'cc-codex-'));
+  const exe = path.join(dir, 'codex.exe');
+  const core = await startCore({ env: { CC_CODEX: `"${exe}" "${path.join(REPO, 'tests', 'fake-codex.js')}"` } });
+  t.after(async () => { await core.dispose(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
+  const space = await core.space();
+  const a = await core.client.call('agents.create', { spaceId: space.id, name: 'cx', provider: 'codex', prompt: 'do it' });
+  await core.waitStatus(a.id, (x) => x.state === 'exited', 'exited');
+  fs.copyFileSync(process.execPath, exe);
+  await core.client.call('agents.resume', { id: a.id });
+  await core.waitStatus(a.id, (x) => x.state === 'idle', 'idle');
+  const args = log(core)[0];
+  assert.notEqual(args[0], 'resume');
+  assert.equal(args[args.length - 1], 'do it');
+  await core.client.call('agents.stop', { id: a.id }); // Windows cannot delete a running program
+  await waitFor(async () => !(await core.client.call('agents.list'))[0].running, 'the process to end');
 });

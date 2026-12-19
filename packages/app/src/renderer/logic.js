@@ -156,10 +156,10 @@ export function describeActivity(status) {
       if (status.tool && status.detail) return `${status.tool} · ${status.detail}`;
       if (status.tool) return status.tool;
       return 'Thinking…';
-    case 'starting': return 'Starting Claude…';
+    case 'starting': return 'Starting…';
     case 'idle': return status.lastPrompt ? `Done · ${status.lastPrompt}` : 'Ready for a prompt';
     case 'stopped': return 'Stopped · resume to continue';
-    case 'exited': return 'Exited';
+    case 'exited': return /^Could not start /.test(status.detail || '') ? String(status.detail) : 'Exited';
     default: return status.state;
   }
 }
