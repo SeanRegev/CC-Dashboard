@@ -173,6 +173,14 @@ test('titles: background_tasks of a later Stop, else the task notification, else
   assert.equal(typeLabel(''), 'Subagent');
 });
 
+test('a subagent\'s hand-back message is not a prompt, and stops nothing', () => {
+  const log = new SessionLog('a');
+  feed(log, [start('s1', 'Explore')]);
+  const { entries } = feed(log, [['UserPromptSubmit', { prompt: 'Another Claude session sent a message:\n<agent-message from="a1">\n[Subagent hand-back] The text below is the final report of a subagent.\n  all good\n</agent-message>' }]]);
+  assert.deepEqual(entries, []);
+  assert.equal(log.get('s1').state, 'running');
+});
+
 test('task notifications: failed and killed', () => {
   const log = new SessionLog('a');
   feed(log, [agentPre('t1', 'Flaky run', 'general-purpose', { run_in_background: true }), start('f'), start('k')]);

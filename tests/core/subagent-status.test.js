@@ -82,6 +82,12 @@ test('a <task-notification> turn is not the user\'s prompt: lastPrompt kept, don
   cur = run([['Stop', {}, { running: 1, total: 2 }]], cur);
   assert.equal(cur.rt.doneFrom, doneFrom, 'still the first turn\'s start');
   assert.equal(cur.status.detail, '1 subagent running');
+  // Claude Code 2.1.35x hands a subagent's report back as a message: not the user's prompt either.
+  for (const prompt of ['Another Claude session sent a message:\n<agent-message from="a1">\n[Subagent hand-back] The text below is the final report of a subagent.\n  all good\n</agent-message>', '<agent-message from="a1">\n[Subagent hand-back] The report']) {
+    const c = run([['UserPromptSubmit', { prompt: 'real task' }], ['UserPromptSubmit', { prompt }]]);
+    assert.equal(c.status.lastPrompt, 'real task');
+    assert.equal(c.status.state, 'working');
+  }
   assert.ok(isTaskNotification('  <task-notification>x'));
   assert.ok(!isTaskNotification('please read <task-notification>'));
 });

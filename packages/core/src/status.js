@@ -75,6 +75,11 @@ function subagentsDetail(n) {
   return `${n} subagent${n === 1 ? '' : 's'} running`;
 }
 
+/** Claude Code 2.1.35x also sends a subagent's report to its parent as a message; nobody typed it. @param {any} prompt */
+function isHandBack(prompt) {
+  return typeof prompt === 'string' && /^\s*(Another Claude session sent a message:\s*)?<agent-message\b[^>]*>\s*\[Subagent hand-back\]/.test(prompt);
+}
+
 /** Claude starts a turn by itself when a background subagent ends; that prompt is not the user's. */
 function isTaskNotification(prompt) {
   return typeof prompt === 'string' && prompt.trimStart().startsWith('<task-notification>');
@@ -168,7 +173,7 @@ function applyEvent(status, rt, event, payload, now = Date.now(), ctx = {}) {
       if (!(payload.source === 'compact' && s.state === 'working')) setState(s, 'idle', now);
       break;
     case 'UserPromptSubmit': {
-      const notice = isTaskNotification(payload.prompt);
+      const notice = isTaskNotification(payload.prompt) || isHandBack(payload.prompt);
       if (notice && waitingOnOther && s.askedBy) break; // a subagent's prompt is still up
       setState(s, 'working', now);
       if (notice) {
@@ -286,5 +291,5 @@ function fieldsAfterState(fields) {
 module.exports = {
   MAX_HISTORY, MAX_FILES, EDIT_TOOLS,
   newStatus, newRuntime, setState, applyEvent, withState, summarizeTool, isIdleReminder, isStalePermissionNotice,
-  subagentsDetail, isTaskNotification, restingStatus,
+  subagentsDetail, isTaskNotification, isHandBack, restingStatus,
 };

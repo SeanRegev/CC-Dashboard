@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const { ERRORS, SUBAGENT_TYPES } = require('../../shared/protocol');
 const { RpcError } = require('./errors');
-const { summarizeTool, isIdleReminder, isTaskNotification } = require('./status');
+const { summarizeTool, isIdleReminder, isTaskNotification, isHandBack } = require('./status');
 const { writeFileAtomic, readJson } = require('./store');
 const { SubagentFeed } = require('./subagent-transcript');
 
@@ -240,6 +240,7 @@ class SessionLog {
         if (p.source !== 'compact') this.stopRunning(now, out);
         break;
       case 'UserPromptSubmit': {
+        if (isHandBack(p.prompt)) break; // the subagent's own lines already say it
         const tn = parseTaskNotification(p.prompt);
         if (tn) {
           this.onTaskNotification(tn, now, out);

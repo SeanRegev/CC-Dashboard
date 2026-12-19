@@ -114,6 +114,7 @@ test('create validates; a task starts a Worker on the row model with the prompt;
   core.setState('w1', 'working');
   assert.equal(tasks.list({})[0].state, 'running');
   tasks.onHook('w1', 'UserPromptSubmit', { prompt: '<task-notification>\n<task-id>a1</task-id>' });
+  tasks.onHook('w1', 'UserPromptSubmit', { prompt: 'Another Claude session sent a message:\n<agent-message from="a1">\n[Subagent hand-back] The text below is the final report of a subagent.\n  all good\n</agent-message>' });
   core.setState('w1', 'idle');
   task = tasks.list({})[0];
   assert.equal(task.state, 'review');

@@ -61,6 +61,7 @@ test('tool errors, unknown line types, meta lines, reminders, commands, sidechai
     null, 42, 'text', { type: 'user' }, { type: 'assistant', message: { content: 'not an array' } },
     { type: 'user', isMeta: true, message: { content: 'meta' } },
     { type: 'user', message: { content: '<system-reminder>be nice</system-reminder>' } },
+    { type: 'user', message: { content: 'Another Claude session sent a message:\n<agent-message from="a1">\n[Subagent hand-back] The text below is the final report of a subagent.\n  all good\n</agent-message>' } },
     { type: 'user', message: { content: '<local-command-stdout>ok</local-command-stdout>' } },
     { type: 'user', timestamp: at, message: { content: '<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>' } },
     { type: 'user', timestamp: at, message: { content: '<bash-input>git status</bash-input>' } },

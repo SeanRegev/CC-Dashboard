@@ -37,6 +37,7 @@ const crypto = require('crypto');
 const { ERRORS, ROLES } = require('../../../shared/protocol');
 const { RpcError } = require('../errors');
 const { writeFileAtomic, readJson } = require('../store');
+const { isTaskNotification, isHandBack } = require('../status');
 const router = require('./router');
 const { levelRow, choose, usedOf } = require('./choose');
 const { ONLY_CLAUDE } = require('./tool-state');
@@ -374,7 +375,7 @@ class Tasks {
     payload = payload && typeof payload === 'object' ? payload : {};
     if (event === 'UserPromptSubmit') {
       const prompt = typeof payload.prompt === 'string' ? payload.prompt : '';
-      if (!prompt.trimStart().startsWith('<task-notification>')) this.done.delete(agentId);
+      if (!isTaskNotification(prompt) && !isHandBack(prompt)) this.done.delete(agentId);
     } else if (event === 'Stop') {
       const text = typeof payload.last_assistant_message === 'string' ? payload.last_assistant_message
         : lastAssistantText(typeof payload.transcript_path === 'string' ? payload.transcript_path : '');
