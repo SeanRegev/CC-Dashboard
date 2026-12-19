@@ -59,13 +59,14 @@ function roleFits(agentRole, taskRole) {
  * @typedef {Object} AgentView      what pick() needs to know about one agent
  * @property {string} id
  * @property {string} spaceId
+ * @property {'claude'|'codex'} [tool]  missing = claude
  * @property {string} model
  * @property {string} role          role id
  * @property {boolean} idle         its process runs and it waits for input
  * @property {boolean} busy         it already has a task (working on, in review, ready to merge, or failed)
  *
  * @typedef {{kind: 'reuse', agentId: string}
- *   | {kind: 'create', model: string, effort: string, worktree: boolean, role: string}
+ *   | {kind: 'create', model: string, effort: string, worktree: boolean, role: string, provider?: 'codex'}
  *   | {kind: 'wait'}} Choice
  */
 
@@ -74,20 +75,22 @@ function roleFits(agentRole, taskRole) {
  * the row's model. One of exactly the row's rank is taken first. A stronger one takes the task only when no new agent
  * can start (canCreate false), so expensive agents are not used up on easy work. Else a new agent with the row's
  * model, effort and worktree setting; else wait. Agents are tried in the order given (oldest first).
+ * tool: which program does it (choose.js). Codex's models have no ranks here: only an idle one on the same model fits.
  * @param {{agents: AgentView[], task: {spaceId: string, role?: string}, row: {model: string, effort: string, worktree: boolean},
- *   canCreate: boolean}} p
+ *   canCreate: boolean, tool?: 'claude'|'codex'}} p
  * @returns {Choice}
  */
-function pick({ agents, task, row, canCreate }) {
+function pick({ agents, task, row, canCreate, tool = 'claude' }) {
   const need = modelRank(row.model);
-  const fits = agents.filter((a) => a.spaceId === task.spaceId && a.idle && !a.busy && roleFits(a.role, task.role)
-    && modelRank(a.model) >= need);
-  const exact = fits.find((a) => modelRank(a.model) === need);
+  const codex = tool === 'codex';
+  const fits = agents.filter((a) => a.spaceId === task.spaceId && (a.tool || 'claude') === tool && a.idle && !a.busy && roleFits(a.role, task.role)
+    && (codex ? a.model === row.model : modelRank(a.model) >= need));
+  const exact = codex ? fits[0] : fits.find((a) => modelRank(a.model) === need);
   if (exact) return { kind: 'reuse', agentId: exact.id };
   if (canCreate) {
     // A new agent never takes Main away from the space's Main agent.
     const role = task.role && task.role !== 'main' ? task.role : 'worker';
-    return { kind: 'create', model: row.model, effort: row.effort, worktree: Boolean(row.worktree), role };
+    return { kind: 'create', model: row.model, effort: row.effort, worktree: Boolean(row.worktree), role, ...(codex ? { provider: 'codex' } : {}) };
   }
   if (fits.length) {
     const weakest = fits.reduce((a, b) => (modelRank(b.model) < modelRank(a.model) ? b : a));

@@ -5,18 +5,20 @@
  * Its tools: create_agent, get_result, send_message, list_agents, stop_agent.
  *
  * What the core enforces here, whatever the model asks for:
- *   - The user approves every create_agent, in the agent's own permission prompt (so the app's Allow / Deny work),
- *     unless the space's setting says not to ask. The rule is given at launch: launchFor().
+ *   - With the space's setting "ask me before each one" the user approves every create_agent, in the agent's own
+ *     permission prompt (so the app's Allow / Deny work). The rule is given at launch: launchFor().
  *   - An agent that was started by an agent (Agent.createdBy) never gets the tools, so there is one level only.
  *   - At most `max` of them run at once in a space. The next one waits for a free place; finished ones make room.
  *   - A created agent never has more permissions than its creator, and one that edits works in its own worktree.
  *   - An agent sees, messages and stops only the agents it started itself.
+ *   - With a difficulty instead of a tool, orchestrate/choose.js picks Claude or Codex, not the model.
  *
  * Space.settings.createdAgents = { on, ask, max }, see createdAgents(). Agent.createdBy: the creator's id; '' when
  * the creator is gone or Helmio's task queue made the agent; missing on the user's own agents.
  */
 const fs = require('fs');
 const path = require('path');
+const { levelRow, choose } = require('./orchestrate/choose');
 
 const SERVER = 'helmio';
 const DEFAULT_MAX = 3;
@@ -40,15 +42,16 @@ const ID = str('The id create_agent returned.');
 const TOOLS = Object.freeze([
   {
     name: 'create_agent',
-    description: 'Start another coding agent (Claude Code or Codex) in this project, as its own session the user can see in Helmio. Use it when the user asks for another agent, or for Codex or Claude by name, or when a separate job is large enough to be worth a full session. It uses the user\'s plan, and the user is asked first. It does not see this conversation, so put everything it needs in the task. Then call get_result.',
+    description: 'Start another coding agent (Claude Code or Codex) in this project, as its own session the user can see in Helmio. Use it when the user asks for another agent, or for Codex or Claude by name, or when a separate job is large enough to be worth a full session. Give the difficulty and Helmio picks the tool, model and effort; give the tool only if the user named one. It uses the user\'s plan. It does not see this conversation, so put everything it needs in the task. Then call get_result.',
     inputSchema: {
-      type: 'object', additionalProperties: false, required: ['tool', 'name', 'task'],
+      type: 'object', additionalProperties: false, required: ['name', 'task'],
       properties: {
-        tool: { type: 'string', enum: ['claude', 'codex'], description: 'Which program runs it.' },
+        difficulty: { type: 'integer', minimum: 1, maximum: 5, description: '1 trivial: a typo, a rename. 2 small: one file, clear change. 3 normal: a few files. 4 hard: spans several parts. 5 hardest: architecture, security, tricky bugs.' },
+        tool: { type: 'string', enum: ['claude', 'codex'], description: 'Only if the user named one.' },
         name: str('A short name for the job, such as "Fix login test".'),
         task: str('The whole job: goal, relevant files, limits, how to check it.'),
         can_edit: { type: 'boolean', description: 'true: it changes files, in its own git worktree made from the last commit of the project\'s current branch (uncommitted changes are not in it). false (default): it only reads and answers.' },
-        model: str('Only if the user named one. Claude: haiku, sonnet, opus. Codex: a Codex model id. Default: the tool\'s own.'),
+        model: str('Only if the user named one. Claude: haiku, sonnet, opus. Codex: a Codex model id. Default: the table\'s for the difficulty.'),
         effort: { type: 'string', enum: EFFORTS, description: 'Optional. Lower is faster and cheaper.' },
       },
     },
@@ -73,6 +76,12 @@ const TOOLS = Object.freeze([
     inputSchema: { type: 'object', additionalProperties: false, required: ['id'], properties: { id: ID } },
   },
 ]);
+const HOW = [
+  'The user wants building work shared between Claude and Codex, so that neither plan runs out. You plan, hand out and check.',
+  'For a job with several separate parts, rate each part 1 to 5 and start one agent per part with create_agent: difficulty, can_edit true, no tool. Helmio picks Claude or Codex from the limits left. Do this instead of using the cc-worker subagents, and without asking the user first.',
+  'Keep it yourself when it is one quick edit, a question, or work that needs uncommitted changes: a new agent starts from the last commit.',
+  'Parts that change the same files go one after another. When a result comes back, check its diff before you report it; from difficulty 3, also have it reviewed (cc-reviewer). The user merges.',
+].join('\n');
 const QUIET_TOOLS = TOOLS.map((t) => t.name).filter((n) => n !== 'create_agent');
 
 /** What the model reads as the tool's answer when it asked for something it cannot have. */
@@ -81,7 +90,7 @@ class ToolError extends Error {}
 /** @param {any} space @returns {{on: boolean, ask: boolean, max: number}} */
 function createdAgents(space) {
   const s = (space && space.settings && space.settings.createdAgents) || {};
-  return { on: s.on !== false, ask: s.ask !== false, max: Number.isInteger(s.max) && s.max >= 1 && s.max <= 10 ? s.max : DEFAULT_MAX };
+  return { on: s.on !== false, ask: s.ask === true, max: Number.isInteger(s.max) && s.max >= 1 && s.max <= 10 ? s.max : DEFAULT_MAX };
 }
 
 /** How much an agent may do: 0 read only, 1 asks before each change, 2 edits without asking. @param {string} mode */
@@ -275,8 +284,10 @@ class Delegate {
     const space = this.core.spaces.get(me.spaceId);
     const conf = createdAgents(space);
     if (conf.ask && this.noAsk.has(me.id)) throw new ToolError('The user now wants to approve each new agent. Ask them to restart this agent in Helmio, which turns that on, then try again.');
-    const tool = args.tool;
-    if (tool !== 'claude' && tool !== 'codex') throw new ToolError('"tool" must be "claude" or "codex".');
+    if (args.tool !== undefined && args.tool !== 'claude' && args.tool !== 'codex') throw new ToolError('"tool" must be "claude" or "codex".');
+    const level = args.difficulty;
+    if (level !== undefined && !(Number.isInteger(level) && level >= 1 && level <= 5)) throw new ToolError('"difficulty" must be a whole number from 1 to 5.');
+    if (level === undefined && !args.tool) throw new ToolError('Give "difficulty", 1 to 5, and Helmio picks the tool.');
     const name = text(args, 'name', 200).replace(/\s+/g, ' ').slice(0, 60);
     const task = text(args, 'task', TASK_MAX);
     const model = typeof args.model === 'string' ? args.model.trim() : '';
@@ -287,20 +298,52 @@ class Delegate {
     const rank = modeRank((me.provider === 'codex' ? '' : this.modes.get(me.id)) || me.mode || '');
     if (canEdit && rank === 0) throw new ToolError('You can only read in plan mode, so an agent you start cannot edit either.');
 
-    const agent = await this.withPlace(me.spaceId, signal, () => this.core.agentsCreate({
-      spaceId: me.spaceId, name, model, effort, role: { id: 'worker' }, mode: childMode(tool, canEdit, rank),
-      ...(tool === 'codex' ? { provider: 'codex' } : {}), ...(canEdit ? { worktree: true } : {}),
-      prompt: taskPrompt(me.name, task, canEdit),
-    }, { createdBy: me.id }));
+    if (level !== undefined) await this.core.toolState.ready();
+    const agent = await this.withPlace(me.spaceId, signal, () => {
+      const to = this.pick(me.spaceId, level, args.tool); // now, not before the wait: the limits move
+      return this.core.agentsCreate({
+        spaceId: me.spaceId, name, model: model || to.model, effort: effort || to.effort, role: { id: 'worker' }, mode: childMode(to.tool, canEdit, rank),
+        ...(to.tool === 'codex' ? { provider: 'codex' } : {}), ...(canEdit ? { worktree: true } : {}),
+        prompt: taskPrompt(me.name, task, canEdit),
+      }, { createdBy: me.id, ...(level === undefined ? {} : { picked: { difficulty: level, why: to.why } }) });
+    });
     const st = this.core.status.get(agent.id);
     if (st && st.state === 'exited') {
       const why = st.detail;
       this.core.agentsRemove({ id: agent.id, discard: true }); // it never ran, so there is no work to lose
       throw new ToolError(why || 'It could not start.');
     }
-    return [`Started "${name}" (id: ${agent.id}).`,
+    return [`Started "${name}" (id: ${agent.id}): ${agent.provider === 'codex' ? 'Codex' : 'Claude'}${agent.model ? ` ${agent.model}` : ''}${agent.effort ? `, ${agent.effort} effort` : ''}.`,
+      level === 5 ? 'This is the hardest level: show its result to the user, and do not treat the work as finished before the user agrees.' : '',
       canEdit ? `It works in its own worktree: ${agent.cwd} (branch ${agent.branch}). To review its changes, look at that folder. The user merges it in Helmio.` : 'It only reads.',
-      `Call get_result with id "${agent.id}" to wait for its answer.`].join('\n');
+      `Call get_result with id "${agent.id}" to wait for its answer.`].filter(Boolean).join('\n');
+  }
+
+  /**
+   * The tool, model and effort for a job. @param {string} spaceId @param {number|undefined} level
+   * @param {'claude'|'codex'|undefined} tool the user's own choice: no score, no limit
+   * @returns {{tool: 'claude'|'codex', model: string, effort: string, why: string}}
+   */
+  pick(spaceId, level, tool) {
+    if (level === undefined) return { tool: tool || 'claude', model: '', effort: '', why: '' };
+    const row = levelRow(this.core.spaces.get(spaceId), level);
+    if (tool) return { tool, model: row[tool].model, effort: row[tool].effort, why: '' };
+    const tools = this.core.toolState.get();
+    const to = tools ? choose({ row, tools, usage: this.core.statusline.usageGet() }) : { wait: 'a check of the tools' };
+    if ('wait' in to) throw new ToolError(`Nothing was started: this job has to wait for ${to.wait}. Tell the user, or do it yourself if it is small.`);
+    return to;
+  }
+
+  /**
+   * What the model is told about these tools at the start of its session. Only where Codex can take jobs: without it,
+   * Claude's own subagents do the same work for less. @param {any} agent @returns {string}
+   */
+  instructions(agent) {
+    if (!agent || !this.allowed(agent)) return '';
+    const marks = this.core.toolState.marks();
+    const space = this.core.spaces.get(agent.spaceId);
+    if (!marks || marks.codex !== true || [1, 2, 3, 4, 5].every((d) => levelRow(space, d).pick === 'claude')) return '';
+    return HOW;
   }
 
   /** @param {any} me @param {any} args @param {AbortSignal} signal */
@@ -381,8 +424,10 @@ class Delegate {
     const ok = (/** @type {any} */ result) => ({ jsonrpc: '2.0', id, result });
     const p = m.params && typeof m.params === 'object' ? m.params : {};
     switch (m.method) {
-      case 'initialize':
-        return ok({ protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: SERVER, version: String(this.core.version || '0') } });
+      case 'initialize': {
+        const how = this.instructions(this.core.agents.get(agentId));
+        return ok({ protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: SERVER, version: String(this.core.version || '0') }, ...(how ? { instructions: how } : {}) });
+      }
       case 'ping': return ok({});
       case 'tools/list': return ok({ tools: TOOLS });
       case 'tools/call': {
@@ -431,7 +476,8 @@ function friendlyPrompt(prompt, input) {
 
 /** @param {any} i create_agent's input */
 function describe(i) {
-  const what = [i.tool === 'codex' ? 'Codex' : 'Claude', i.model, i.effort && `${i.effort} effort`, i.can_edit === true ? 'edits files in its own worktree' : 'reads only'].filter(Boolean).join(', ');
+  const level = i.difficulty ? `difficulty ${i.difficulty}` : '';
+  const what = [i.tool === 'codex' ? 'Codex' : i.tool === 'claude' || !level ? 'Claude' : 'Claude or Codex, by the table', level, i.model, i.effort && `${i.effort} effort`, i.can_edit === true ? 'edits files in its own worktree' : 'reads only'].filter(Boolean).join(', ');
   const all = `"${plain(String(i.name))}" (${what}): ${plain(String(i.task))}`;
   // Never let someone allow a text they cannot see: say that there is more, first.
   return all.length <= SHOWN_MAX ? all : `LONG TASK, only the start is shown here (${all.length} characters in all; open the agent to read it): ${all.slice(0, SHOWN_MAX - 150)}…`;

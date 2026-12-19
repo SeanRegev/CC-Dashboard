@@ -6,7 +6,7 @@
 import { h, mount } from '../dom.js';
 import { boardColumns, BOARD_COLUMNS, describeActivity, cardTime, } from '../logic.js';
 import { gaugeData } from '../components/usage.js';
-import { gitBadge, startedBy, taskTag } from '../components/task-badges.js';
+import { gitBadge, pickedWhy, startedBy, taskTag } from '../components/task-badges.js';
 import { hasContext, providerBadge } from '../providers.js';
 import { roleBadge } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
@@ -60,6 +60,7 @@ export function createBoardView(ctx) {
     },
     h('div', { class: 'bc-top' }, h('span', { class: `dot st-${st}` }), h('span', { class: 'bc-name', title: e.agent.name }, e.agent.name), h('span', { class: 'bc-time' }, cardTime(e.status))),
     h('div', { class: 'bc-meta' }, providerBadge(e.agent), roleBadge(e.agent), h('span', { class: 'bc-space' }, ctx.spaceName(e.agent.spaceId))),
+    pickedWhy(e.agent.picked),
     startedBy(ctx, e.agent) || gitBadge(e.status) || taskTag(ctx, e.status) ? h('div', { class: 'bc-task' }, startedBy(ctx, e.agent), gitBadge(e.status), taskTag(ctx, e.status)) : null,
     h('div', { class: 'bc-activity', title: describeActivity(e.status) }, describeActivity(e.status)),
     !hasContext(e.agent, e.status && e.status.usage) ? null : h('div', { class: 'bc-foot' },

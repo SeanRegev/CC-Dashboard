@@ -8,7 +8,7 @@
 import { h, mount, icon } from '../dom.js';
 import { providerBadge } from '../providers.js';
 import { roleBadge } from '../roles.js';
-import { diamond, gitBadge } from '../components/task-badges.js';
+import { diamond, gitBadge, pickedWhy } from '../components/task-badges.js';
 import { TASK_COLUMNS, groupTasks, taskStateText, canEdit, canCancel, hasReviewPanel } from '../components/task-logic.js';
 import { openTaskDialog } from '../components/task-dialog.js';
 import { openReviewPanel } from '../components/task-review.js';
@@ -52,6 +52,7 @@ export function createTasksView(ctx) {
     },
     h('div', { class: 'tc-top' }, diamond(t.difficulty), h('span', { class: 'tc-title', title: t.title }, t.title)),
     agentLine(t),
+    pickedWhy(t.picked),
     h('div', { class: `tc-state tc-${t.state}`, title: t.error || '' }, taskStateText(t), t.attempts > 1 ? h('span', { class: 'tc-attempts', title: `${t.attempts} attempts` }, ` · attempt ${t.attempts}`) : null),
     actions.length ? h('div', { class: 'tc-actions' }, actions) : null);
   }

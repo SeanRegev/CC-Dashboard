@@ -22,6 +22,8 @@ const { Delegate, DEFAULT_MAX, CREATE, describe, friendlyPrompt } = require('./d
 const { AgentTerminal, Scrollback } = require('./terminal');
 const { baseCommand, claudeArgs, spawnSpec, splitCommand } = require('./command');
 const { crewArgs } = require('./crew');
+const { ToolStates } = require('./orchestrate/tool-state');
+const { PICKS } = require('./orchestrate/choose');
 const { codexArgs, codexCommand } = require('./codex');
 const { readCodexUsage } = require('./codex-usage');
 const { parseCodexPrompt, codexReady, normalizePayload } = require('./codex-screen');
@@ -107,6 +109,26 @@ function validSpaceSetting(key, v) {
         if (!r || typeof r !== 'object') throw bad(`row ${i + 1} must be an object`);
         const row = { model: String(r.model || ''), effort: String(r.effort || ''), worktree: r.worktree === true, reviewer: String(r.reviewer || '') };
         if (!row.model) throw bad(`row ${i + 1} needs a model`);
+        // Codex in the table (orchestrate/choose.js); a row without them is an older one.
+        const numbers = (/** @type {any} */ from, /** @type {any} */ to) => {
+          for (const [k, min] of /** @type {const} */ ([['use', 0.01], ['pass', 1]])) {
+            if (from[k] === undefined) continue;
+            if (typeof from[k] !== 'number' || !(from[k] >= min && from[k] <= 100)) throw bad(`row ${i + 1}: ${k} must be a number from ${min} to 100`);
+            to[k] = from[k];
+          }
+          return to;
+        };
+        numbers(r, row);
+        if (r.pick !== undefined) {
+          if (!PICKS.includes(r.pick)) throw bad(`row ${i + 1}: unknown pick ${r.pick}`);
+          Object.assign(row, { pick: r.pick });
+        }
+        if (r.codex !== undefined) {
+          const c = r.codex && typeof r.codex === 'object' ? r.codex : {};
+          if (typeof c.model !== 'string' || !/^[A-Za-z0-9][\w.:-]{0,79}$/.test(c.model)) throw bad(`row ${i + 1} needs a Codex model`);
+          if (!['low', 'medium', 'high', 'xhigh', 'max'].includes(c.effort)) throw bad(`row ${i + 1}: unknown Codex effort ${c.effort}`);
+          Object.assign(row, { codex: numbers(c, { model: c.model, effort: c.effort }) });
+        }
         if (row.effort && !['low', 'medium', 'high', 'xhigh', 'max'].includes(row.effort)) throw bad(`row ${i + 1}: unknown effort ${row.effort}`);
         return row;
       });
@@ -186,6 +208,7 @@ class Core extends EventEmitter {
     this.review = new Review(this);
     this.loadout = new Loadout(this);
     this.delegate = new Delegate(this); // agents that start agents
+    this.toolState = new ToolStates(this); // can Claude and Codex be started (orchestrate/choose.js)
     /** @type {Map<string, NodeJS.Timeout>} pending screen reads for status.prompt */
     this.promptTimers = new Map();
     /** @type {Map<string, {at: number, tool: string, input: any, payload: any}>} the PermissionRequest the status shows, per agent */
@@ -653,7 +676,8 @@ class Core extends EventEmitter {
 
   /**
    * @param {any} params agents.create
-   * @param {{createdBy?: string}} [opts] only from inside the core: the agent that asked for it, '' for the task queue
+   * @param {{createdBy?: string, picked?: any}} [opts] only from inside the core: the agent that asked for it, '' for the
+   *   task queue; picked: why this tool (orchestrate/choose.js)
    */
   agentsCreate(params, opts = {}) {
     params = params || {};
@@ -706,6 +730,7 @@ class Core extends EventEmitter {
       role,
       createdAt: Date.now(),
       ...(opts.createdBy === undefined ? {} : { createdBy: opts.createdBy }),
+      ...(opts.picked ? { picked: opts.picked } : {}),
     };
     if (params.worktree) agent.worktree = cwd;
     if (made) agent.branch = made.branch;

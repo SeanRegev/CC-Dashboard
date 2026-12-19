@@ -37,6 +37,7 @@
 .git-icon { flex: none; }
 /* "by Boss": an agent started this one */
 .started-by { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11.5px; }
+.picked-why { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--muted); font-size: 11.5px; }
 .started-by b { font-weight: 600; color: inherit; }
 .ss-created { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .ss-created .input { width: 64px; }
@@ -46,6 +47,14 @@
 
 /* dialogs */
 .task-modal, .space-settings-modal { width: min(540px, calc(100vw - 48px)); }
+/* with Codex in the table */
+.space-settings-modal.both { width: min(860px, calc(100vw - 48px)); }
+.ss-table .side { border-left: 1px solid var(--line); padding-left: 10px; }
+.ss-table tr.only-claude .of-codex, .ss-table tr.only-codex .of-claude { opacity: .5; }
+.ss-math summary { cursor: pointer; color: var(--muted); font-size: 12.5px; padding: 4px 0; }
+.ss-math summary:hover { color: var(--text); }
+.ss-math .hint { margin: 4px 0 8px; }
+.ss-math input.input { width: 76px; height: 28px; font-size: 12.5px; }
 .review-modal { width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
 .review-body { overflow-y: auto; min-height: 0; }
 .diff-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }

@@ -4,6 +4,8 @@
  * tests/unit/tasks-logic.test.js checks DEFAULT_DIFFICULTY against protocol.js.
  */
 
+import { PROVIDERS } from '../providers.js';
+
 /** Copy of protocol.js DEFAULT_DIFFICULTY (index 0 is ◆1); the unit test keeps them equal. */
 export const DEFAULT_DIFFICULTY = Object.freeze([
   Object.freeze({ model: 'haiku', effort: 'low', worktree: false, reviewer: '' }),
@@ -12,6 +14,16 @@ export const DEFAULT_DIFFICULTY = Object.freeze([
   Object.freeze({ model: 'opus', effort: 'medium', worktree: true, reviewer: 'sonnet' }),
   Object.freeze({ model: 'opus', effort: 'high', worktree: true, reviewer: 'human' }),
 ]);
+
+/** Copy of core/orchestrate/choose.js LEVELS: who picks, the guesses for Claude's side, and Codex's side. The unit test keeps them equal. */
+export const LEVELS = Object.freeze([
+  { pick: 'auto', use: 0.3, pass: 95, codex: { model: 'gpt-6-luna', effort: 'low', use: 0.3, pass: 95 } },
+  { pick: 'auto', use: 0.6, pass: 85, codex: { model: 'gpt-6-luna', effort: 'medium', use: 0.6, pass: 85 } },
+  { pick: 'auto', use: 3, pass: 85, codex: { model: 'gpt-6.2-sol', effort: 'medium', use: 2, pass: 80 } },
+  { pick: 'auto', use: 6, pass: 80, codex: { model: 'gpt-6.3-astra', effort: 'medium', use: 5, pass: 75 } },
+  { pick: 'claude', use: 10, pass: 75, codex: { model: 'gpt-6.3-astra', effort: 'high', use: 9, pass: 65 } },
+]);
+export const PICK_LABELS = { auto: 'Auto', claude: 'Always Claude', codex: 'Always Codex' };
 
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 export const MODELS = ['haiku', 'sonnet', 'opus'];
@@ -51,6 +63,32 @@ export function groupTasks(tasks) {
 export function difficultyTable(space) {
   const d = space && space.settings && space.settings.difficulty;
   return Array.isArray(d) && d.length === 5 ? d : DEFAULT_DIFFICULTY;
+}
+
+/** The defaults with both tools: what Reset puts back. */
+export const defaultLevels = () => DEFAULT_DIFFICULTY.map((d, i) => ({ ...d, ...LEVELS[i], codex: { ...LEVELS[i].codex } }));
+
+/**
+ * The table with both tools, as the core reads it (choose.js levelRow): a table saved before Codex was in it stays
+ * with Claude, unless it is the old default. @param {any} space @returns {any[]}
+ */
+export function levelTable(space) {
+  const rows = difficultyTable(space);
+  const same = rows.every((/** @type {any} */ r, /** @type {number} */ i) => r.pick === undefined && ['model', 'effort', 'worktree', 'reviewer'].every((k) => r[k] === /** @type {any} */ (DEFAULT_DIFFICULTY[i])[k]));
+  return rows.map((/** @type {any} */ r, /** @type {number} */ i) => ({ ...LEVELS[i], pick: same ? LEVELS[i].pick : 'claude', ...r, codex: { ...LEVELS[i].codex, ...(r.codex || {}) } }));
+}
+
+/** @param {string} id @returns {string} "gpt-6.2-sol" → "Sol 6.2" */
+export function codexLabel(id) {
+  const m = PROVIDERS.filter((p) => p.id === 'codex').flatMap((p) => p.models).find(([v]) => v === id);
+  return m ? m[1] : id;
+}
+
+/** What the difficulty picker says for a level. @param {any} row of levelTable @param {boolean} codex is Codex marked in Tools */
+export function levelSummary(row, codex) {
+  if (!codex || row.pick === 'claude') return rowSummary(row);
+  const cx = `${codexLabel(row.codex.model)} · ${row.codex.effort}`;
+  return row.pick === 'codex' ? cx : `${modelLabel(row.model)} or ${codexLabel(row.codex.model)}`;
 }
 
 /** "haiku" → "Haiku"; '' → "Default". @param {string} m */
@@ -148,8 +186,15 @@ export function settingsPatch(f) {
   if (!Number.isInteger(max) || max < 1 || max > 10) return { error: 'Max agents must be a whole number from 1 to 10.' };
   const most = Number(f.created.max);
   if (!Number.isInteger(most) || most < 1 || most > 10) return { error: 'Agents started by agents: at most 1 to 10 at once.' };
-  for (let i = 0; i < f.rows.length; i++) if (!f.rows[i].model) return { error: `◆${i + 1} needs a model.` };
-  return { patch: { testCommand: f.testCommand.trim(), maxAgents: max, createdAgents: { on: f.created.on, ask: f.created.ask, max: most }, difficulty: f.rows.map((r) => ({ model: r.model, effort: r.effort, worktree: !!r.worktree, reviewer: r.reviewer || '' })) } };
+  for (let i = 0; i < f.rows.length; i++) {
+    const r = f.rows[i];
+    if (!r.model) return { error: `◆${i + 1} needs a model.` };
+    for (const x of r.codex ? [r, r.codex] : []) {
+      if (!(x.use >= 0.01 && x.use <= 100)) return { error: `◆${i + 1}: usage per try must be from 0.01 to 100.` };
+      if (!(x.pass >= 1 && x.pass <= 100)) return { error: `◆${i + 1}: the chance to pass must be from 1 to 100.` };
+    }
+  }
+  return { patch: { testCommand: f.testCommand.trim(), maxAgents: max, createdAgents: { on: f.created.on, ask: f.created.ask, max: most }, difficulty: f.rows.map((r) => ({ model: r.model, effort: r.effort, worktree: !!r.worktree, reviewer: r.reviewer || '', ...(r.codex ? { pick: r.pick, use: r.use, pass: r.pass, codex: r.codex } : {}) })) } };
 }
 
 /** A sentence from a core message: capital first letter, ends with a full stop. @param {string} msg */

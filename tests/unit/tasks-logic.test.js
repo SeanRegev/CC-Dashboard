@@ -13,6 +13,27 @@ test('renderer DEFAULT_DIFFICULTY matches protocol.js', async () => {
   assert.deepEqual(JSON.parse(JSON.stringify(r.DEFAULT_DIFFICULTY)), JSON.parse(JSON.stringify(DEFAULT_DIFFICULTY)));
 });
 
+test('the table with both tools: the same as the core, for new, old and changed tables', async () => {
+  const r = await load();
+  const { LEVELS, levelRow } = require('../../packages/core/src/orchestrate/choose.js');
+  assert.deepEqual(JSON.parse(JSON.stringify(r.LEVELS)), JSON.parse(JSON.stringify(LEVELS)));
+  const old = DEFAULT_DIFFICULTY.map((/** @type {any} */ x) => ({ ...x }));
+  const own = old.map((x, i) => (i ? x : { ...x, model: 'opus' }));
+  for (const space of [null, { settings: { difficulty: old } }, { settings: { difficulty: own } }, { settings: { difficulty: r.defaultLevels() } }]) {
+    r.levelTable(space).forEach((/** @type {any} */ x, /** @type {number} */ i) => {
+      const c = levelRow(space, i + 1);
+      assert.deepEqual([x.pick, x.model, x.effort, x.use, x.pass, x.codex], [c.pick, c.claude.model, c.claude.effort, c.claude.use, c.claude.pass, c.codex]);
+    });
+  }
+  const t = r.levelTable(null);
+  assert.deepEqual([r.levelSummary(t[2], true), r.levelSummary(t[2], false), r.levelSummary({ ...t[2], pick: 'codex' }, true), r.levelSummary(t[4], true)],
+    ['Sonnet or Sol 6.2', 'Sonnet · medium', 'Sol 6.2 · medium', 'Opus · high']);
+  const f = { testCommand: '', maxAgents: '3', created: { on: true, ask: false, max: '3' } };
+  assert.deepEqual(r.settingsPatch({ ...f, rows: t }).patch.difficulty[2], { model: 'sonnet', effort: 'medium', worktree: true, reviewer: 'haiku', ...LEVELS[2] });
+  assert.match(r.settingsPatch({ ...f, rows: t.map((/** @type {any} */ x) => ({ ...x, pass: 0 })) }).error, /◆1: the chance to pass/);
+  assert.match(r.settingsPatch({ ...f, rows: t.map((/** @type {any} */ x) => ({ ...x, codex: { ...x.codex, use: NaN } })) }).error, /◆1: usage per try/);
+});
+
 test('every task state lands in a column; failed sits with Review', async () => {
   const r = await load();
   for (const s of TASK_STATES) assert.ok(r.TASK_COLUMNS.some((/** @type {any} */ c) => c.states.includes(s)), s);

@@ -55,3 +55,12 @@ test('a gate that cannot start is tried once more before it fails (M5 real-Claud
   assert.equal(twice.verdict, 'fail');
   assert.match(twice.notes, /^The review could not run: git diff failed/);
 });
+
+test('a reviewer needs Claude: at its limit, or without Claude, the user reviews', () => {
+  const { Review } = require('../../packages/core/src/orchestrate/review');
+  const soon = Date.now() + 1e6;
+  const free = (claude, codexOk, five, week) => Review.prototype.claudeFree.call({ core: {
+    toolState: { get: () => ({ claude: { ok: claude }, codex: { ok: codexOk } }) },
+    statusline: { usageGet: () => ({ limits: { fiveHour: { usedPct: five, resetsAt: soon }, sevenDay: { usedPct: week, resetsAt: soon } } }) } } });
+  assert.deepEqual([free(true, true, 50, 50), free(true, true, 91, 0), free(true, true, 0, 91), free(true, false, 0, 91), free(false, true, 0, 0)], [true, false, false, true, false]);
+});

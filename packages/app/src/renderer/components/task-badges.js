@@ -19,6 +19,16 @@ export function startedBy(ctx, agent) {
   return by ? h('span', { class: 'started-by', title: `Started by the agent ${by.name}` }, 'by ', h('b', null, by.name)) : null;
 }
 
+/**
+ * Why Helmio gave this job to Claude or Codex ("Codex: score 3.1, Claude 5.0"), or null.
+ * @param {any} picked Agent.picked or Task.picked
+ */
+export function pickedWhy(picked) {
+  if (!picked || !picked.why) return null;
+  return h('span', { class: 'picked-why', title: `${picked.why}\nThe lower score wins: usage per try ÷ chance it passes × how little of the plan is left.` },
+    picked.difficulty ? diamond(picked.difficulty) : null, picked.why);
+}
+
 /** ◆N. @param {number} n */
 export function diamond(n) { return h('span', { class: `diamond d${n}`, title: `Difficulty ${n} of 5`, dataset: { difficulty: String(n) } }, `◆${n}`); }
 

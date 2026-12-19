@@ -4,7 +4,7 @@
  * Tasks and routing (contract v5). Owner: track B (M5). See docs/M5.md "B. Tasks + routing".
  *
  * A queue per space, oldest first (strictly: a task that has to wait holds the ones behind it). A task starts when
- *   - the 5-hour limit is below 90% (router.usagePause), and
+ *   - the plan of the tool that takes it is below 90% (choose.js picks Claude or Codex and says why: Task.picked), and
  *   - fewer than Space.settings.maxAgents (default 3) of the space's tasks are running.
  * router.pick() then chooses: an idle agent of the space with no task (agents.send the prompt), or a new Worker on the
  * difficulty row's model / effort / worktree with the prompt as its first message. "Can a new agent start" counts the
@@ -38,6 +38,8 @@ const { ERRORS, ROLES } = require('../../../shared/protocol');
 const { RpcError } = require('../errors');
 const { writeFileAtomic, readJson } = require('../store');
 const router = require('./router');
+const { levelRow, choose, usedOf } = require('./choose');
+const { ONLY_CLAUDE } = require('./tool-state');
 
 const FILE_VERSION = 1;
 const TITLE_MAX = 120;
@@ -438,6 +440,7 @@ class Tasks {
       const review = { verdict: r.verdict === 'pass' ? 'pass' : 'fail', notes: typeof r.notes === 'string' ? r.notes : '' };
       if (r.human === true) review.human = true;
       if (r.tests && typeof r.tests === 'object') review.tests = r.tests;
+      this.record(task, review, Boolean(task.reviewerId));
       if (review.verdict === 'pass') this.setState(task, 'ready', { review, reviewerId: undefined, error: undefined });
       else this.setState(task, 'failed', { review, reviewerId: undefined, error: 'the review failed' });
     };
@@ -467,11 +470,12 @@ class Tasks {
     /** @type {import('./router').AgentView[]} */
     const out = [];
     for (const [id, a] of this.core.agents) {
-      if (a.provider && a.provider !== 'claude') continue; // the difficulty table knows only Claude's models so far
+      if (a.provider === 'custom') continue;
+      if (a.createdBy) continue; // it works for the agent that started it
       const st = this.core.status.get(id);
       const holds = [...this.tasks.values()].some((t) => t.agentId === id && HOLDING.has(t.state));
       out.push({
-        id, spaceId: a.spaceId, model: a.model || '', role: (a.role && a.role.id) || 'worker',
+        id, spaceId: a.spaceId, tool: a.provider === 'codex' ? 'codex' : 'claude', model: a.model || '', role: (a.role && a.role.id) || 'worker',
         idle: this.isLive(id) && Boolean(st) && st.state === 'idle',
         busy: holds || this.pendingSend.has(id) || Boolean(st && st.taskId),
       });
@@ -481,7 +485,7 @@ class Tasks {
 
   /** Start what can start, and say why the rest waits. */
   schedule() {
-    const pause = router.usagePause(safe(() => this.core.statusline.usageGet()), Date.now());
+    const usage = safe(() => this.core.statusline.usageGet());
     /** @type {Map<string, any[]>} */
     const bySpace = new Map();
     for (const t of this.tasks.values()) {
@@ -493,29 +497,59 @@ class Tasks {
     for (const [spaceId, queue] of bySpace) {
       queue.sort((a, b) => a.createdAt - b.createdAt);
       const space = this.core.spaces.get(spaceId);
+      const tools = this.core.toolState ? this.core.toolState.get() : ONLY_CLAUDE;
       const limit = router.maxAgents(space);
       let i = 0;
       let reason = '';
       for (; i < queue.length; i++) {
         const task = queue[i];
         if (!space) { reason = 'its space was removed'; break; }
-        if (pause) { reason = pause; break; }
+        if (!tools) { reason = 'a check of your tools'; break; } // it calls scheduleSoon when it is done
+        const level = levelRow(space, task.difficulty);
+        const to = choose({ row: level, tools, usage });
+        // A full plan holds only the tasks that need it.
+        if ('wait' in to) { this.waitFor(task, to.wait); continue; }
         const running = [...this.tasks.values()].filter((t) => t.spaceId === spaceId && t.state === 'running').length;
         if (running >= limit) { reason = `the space's agent limit (${limit})`; break; }
         // Agents at work for this space's tasks: the task agents (running) and the review gate's (review).
         const working = [...this.tasks.values()].filter((t) => t.spaceId === spaceId && (t.state === 'running' || t.state === 'review')).length;
-        const row = router.difficultyRow(space, task.difficulty);
-        const choice = router.pick({ agents: this.agentViews(), task, row, canCreate: working < limit });
+        const row = { model: to.model, effort: to.effort, worktree: level.worktree };
+        const choice = router.pick({ agents: this.agentViews(), task, row, canCreate: working < limit, tool: to.tool });
         if (choice.kind === 'wait') { reason = `the space's agent limit (${limit})`; break; }
+        const plan = usage && (to.tool === 'codex' ? usage.codexLimits : usage.limits);
+        task.picked = { ...to, usedPct: usedOf(plan, Date.now(), false).pct };
         this.startTask(task, choice, space);
       }
       for (; i < queue.length; i++) {
-        const t = queue[i];
-        if (t.state !== 'queued' || (t.waitingFor || '') === reason) continue;
-        if (reason) t.waitingFor = reason; else delete t.waitingFor;
-        this.changed(t);
+        if (queue[i].state === 'queued') this.waitFor(queue[i], reason);
       }
     }
+  }
+
+  /** @param {any} task @param {string} reason '' = nothing holds it */
+  waitFor(task, reason) {
+    if ((task.waitingFor || '') === reason) return;
+    if (reason) task.waitingFor = reason; else delete task.waitingFor;
+    this.changed(task);
+  }
+
+  /**
+   * One line per checked attempt in results.jsonl, to compare the estimates of choose.js with what really happened.
+   * passed: null when nobody but the user checked it. usedPct: the plan's 5-hour limit before and after; other agents
+   * on the same plan are in it too. @param {any} task @param {any} review @param {boolean} reviewed by an agent
+   */
+  record(task, review, reviewed) {
+    const p = task.picked;
+    if (!p || !this.file) return;
+    const usage = safe(() => this.core.statusline.usageGet());
+    const st = this.core.status.get(task.agentId);
+    const row = {
+      at: Date.now(), taskId: task.id, difficulty: task.difficulty, tool: p.tool, model: p.model, effort: p.effort, attempt: task.attempts,
+      passed: reviewed || review.tests ? review.verdict === 'pass' : null,
+      tokens: (st && st.usage && st.usage.total) || 0,
+      usedPct: [p.usedPct, usedOf(usage && (p.tool === 'codex' ? usage.codexLimits : usage.limits), Date.now(), false).pct],
+    };
+    try { fs.appendFileSync(path.join(this.core.home, 'results.jsonl'), JSON.stringify(row) + '\n'); } catch { /* only statistics */ }
   }
 
   /** @param {any} task @param {import('./router').Choice} choice @param {any} space */
@@ -535,6 +569,8 @@ class Tasks {
       agent = this.core.agentsCreate({
         spaceId: space.id, name: task.title.slice(0, 40), prompt, model: choice.model, effort: choice.effort,
         role: { id: choice.role }, ...(choice.worktree ? { worktree: true } : {}),
+        // Codex's own default asks before every change; this one may write in its folder only.
+        ...(choice.provider ? { provider: choice.provider, mode: 'acceptEdits' } : {}),
       }, { createdBy: '' });
     } catch (e) {
       this.setState(task, 'failed', { error: `could not start an agent: ${/** @type {Error} */ (e).message}` });

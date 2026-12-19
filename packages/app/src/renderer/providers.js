@@ -13,7 +13,7 @@ const TERMINAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" str
 /** @type {readonly {id: string, label: string, svg: string, models: [string, string][]}[]} */
 export const PROVIDERS = Object.freeze([
   { id: 'claude', label: 'Claude Code', svg: CLAUDE, models: [['', 'Default'], ['haiku', 'Haiku'], ['sonnet', 'Sonnet'], ['opus', 'Opus']] },
-  { id: 'codex', label: 'Codex', svg: OPENAI, models: [['', 'Default'], ['gpt-6.2-sol', 'Sol 6.2'], ['gpt-6.3-astra', 'Astra 6.3']] },
+  { id: 'codex', label: 'Codex', svg: OPENAI, models: [['', 'Default'], ['gpt-6.2-sol', 'Sol 6.2'], ['gpt-6.3-astra', 'Astra 6.3'], ['gpt-6-luna', 'Luna 6']] },
   { id: 'custom', label: 'Other', svg: TERMINAL, models: [] },
 ]);
 

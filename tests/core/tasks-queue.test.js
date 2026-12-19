@@ -45,8 +45,8 @@ class FakeCore extends EventEmitter {
     this.broadcast('agent.status', out.status);
     return out.status;
   }
-  addAgent(id, { model = '', role = 'worker', state = 'idle', live = true } = {}) {
-    this.agents.set(id, { id, spaceId: 's', model, role: { id: role } });
+  addAgent(id, { model = '', role = 'worker', state = 'idle', live = true, ...more } = {}) {
+    this.agents.set(id, { id, spaceId: 's', model, role: { id: role }, ...more });
     this.status.set(id, { agentId: id, state });
     this.terms.set(id, { running: live });
   }
@@ -55,7 +55,7 @@ class FakeCore extends EventEmitter {
     if (p.worktree && this.noWorktrees) throw new RpcError('not_implemented', 'worktrees are not built yet');
     const id = `w${++this.n}`;
     this.created.push(p);
-    this.addAgent(id, { model: p.model, role: p.role.id, state: 'starting' });
+    this.addAgent(id, { model: p.model, role: p.role.id, state: 'starting', ...(p.provider ? { provider: p.provider } : {}) });
     return this.agents.get(id);
   }
   agentsSend(p) { this.sent.push(p); }
@@ -226,6 +226,58 @@ test('usage pause: no task starts at 90% of the 5-hour limit; it starts when usa
   core.broadcast('usage.changed', { usage: core.usage });
   await settle();
   assert.deepEqual(tasks.list({}).map((x) => x.state), ['running', 'running']);
+});
+
+const READY = { claude: { ok: true, why: '' }, codex: { ok: true, why: '' } };
+const limits = (pct) => ({ fiveHour: { usedPct: pct, resetsAt: Date.now() + 3600_000 }, updatedAt: Date.now() });
+
+test('Codex in the table: the cheaper tool gets the task, the task says why, and each checked attempt is recorded', async (t) => {
+  const { core, tasks, home } = setup(t, (c) => { c.toolState = { get: () => READY }; c.usage = { limits: limits(30), codexLimits: limits(20) }; });
+  tasks.create({ spaceId: 's', title: 'A' });
+  await settle();
+  const c = core.created[0];
+  assert.deepEqual([c.provider, c.model, c.effort, c.mode, c.worktree], ['codex', 'gpt-6.2-sol', 'medium', 'acceptEdits', true]);
+  assert.equal(tasks.list({})[0].picked.why, 'Codex: score 3.1, Claude 5.0');
+  core.usage = { limits: limits(30), codexLimits: limits(23) };
+  core.turn('w1', 'DONE: ok');
+  core.reviews[0].done({ verdict: 'fail', notes: 'no', tests: { command: 'x', code: 1, tail: '' } });
+  const row = JSON.parse(fs.readFileSync(path.join(home, 'results.jsonl'), 'utf8'));
+  assert.deepEqual([row.difficulty, row.tool, row.model, row.attempt, row.passed, row.usedPct], [3, 'codex', 'gpt-6.2-sol', 1, false, [20, 23]]);
+  // Nobody checked this one: it counts neither way.
+  tasks.create({ spaceId: 's', title: 'B', difficulty: 5 });
+  await settle();
+  assert.deepEqual([core.created[1].provider, core.created[1].model], [undefined, 'opus']);
+  core.turn('w2', 'DONE: ok');
+  core.reviews[1].done({ verdict: 'pass', notes: '', human: true });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(home, 'results.jsonl'), 'utf8').trim().split('\n')[1]).passed, null);
+});
+
+test('a full Claude plan holds only the tasks that need Claude; an idle Codex agent takes a task for its own model', async (t) => {
+  const { core, tasks } = setup(t, (c) => {
+    c.toolState = { get: () => READY };
+    c.usage = { limits: limits(95), codexLimits: limits(20) };
+    c.addAgent('sol', { provider: 'codex', model: 'gpt-6.2-sol' });
+    c.addAgent('helper', { provider: 'codex', model: 'gpt-6-luna', createdBy: 'boss' });
+  });
+  tasks.create({ spaceId: 's', title: 'Hard', difficulty: 5 });
+  tasks.create({ spaceId: 's', title: 'Normal', difficulty: 3 });
+  tasks.create({ spaceId: 's', title: 'Small', difficulty: 2 });
+  await settle();
+  assert.deepEqual(tasks.list({}).map((x) => [x.state, x.waitingFor, x.agentId]), [
+    ['queued', 'the usage limit (5h 95%)', undefined], ['running', undefined, 'sol'], ['running', undefined, 'w1']], "another agent's helper is left alone");
+  assert.equal(core.created[0].model, 'gpt-6-luna');
+});
+
+test('the tools are still being checked: the task waits for it', async (t) => {
+  let state = null;
+  const { core, tasks } = setup(t, (c) => { c.toolState = { get: () => state }; });
+  tasks.create({ spaceId: 's', title: 'A' });
+  await settle();
+  assert.deepEqual(tasks.list({}).map((x) => [x.state, x.waitingFor]), [['queued', 'a check of your tools']]);
+  state = READY;
+  tasks.scheduleSoon();
+  await settle();
+  assert.equal(core.created.length, 1);
 });
 
 test('failures: agent exits, is stopped, is removed, or cannot start; a restart is not a failure', async (t) => {

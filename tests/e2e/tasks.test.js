@@ -53,7 +53,7 @@ test('cards show ◆, agent, branch, files and the waiting reason', async () => 
 test('New task: the ◆ picker shows each level\'s model, the task lands in Queued', async () => {
   await app.click('#tasks-new');
   await app.waitFor(`document.querySelector('[data-modal="task"]')`);
-  assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('.dp')].map((b) => b.textContent)`), ['◆1Haiku · low', '◆2Haiku · medium', '◆3Sonnet · medium', '◆4Opus · medium', '◆5Opus · high']);
+  assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('.dp')].map((b) => b.textContent)`), ['◆1Haiku or Luna 6', '◆2Haiku or Luna 6', '◆3Sonnet or Sol 6.2', '◆4Opus or Astra 6.3', '◆5Opus · high']);
   assert.equal(await app.evaluate(`document.querySelector('.diff-picker').dataset.value`), '3');
   await app.evaluate(`document.querySelector('#nt-title').focus()`);
   await app.insertText('Write the changelog');
@@ -177,14 +177,14 @@ test('space settings: test command, max agents and the table are saved with spac
   await app.click('#tasks-settings');
   await app.waitFor(`document.querySelector('[data-modal="space-settings"]')`);
   assert.equal(await app.evaluate(`document.querySelector('#ss-test').value`), 'npm test');
-  assert.equal(await app.evaluate(`document.querySelectorAll('.ss-table tbody tr').length`), 5);
+  assert.equal(await app.evaluate(`document.querySelectorAll('.ss-table tr[data-level]').length`), 5);
   await app.evaluate(`(() => { const i = document.querySelector('#ss-test'); i.focus(); i.select(); })()`);
   await app.insertText('npm run lint');
   await app.evaluate(`(() => { const i = document.querySelector('#ss-max'); i.value = '0'; })()`);
   await app.click('#ss-save');
   assert.match(await app.evaluate(`document.querySelector('.space-settings-modal .form-error').textContent`), /Max agents/);
-  await app.evaluate(`(() => { const i = document.querySelector('#ss-max'); i.value = '4'; const s = document.querySelector('.ss-table tr[data-level="1"] select'); s.value = 'sonnet'; })()`);
-  assert.deepEqual(await app.evaluate(`['on', 'ask'].map((k) => document.querySelector('#ss-created-' + k).checked)`), [true, true], 'on, and it asks first');
+  await app.evaluate(`(() => { const i = document.querySelector('#ss-max'); i.value = '4'; const s = document.querySelector('.ss-table tr[data-level="1"] [data-k="model"]'); s.value = 'sonnet'; const p = document.querySelector('.ss-table tr[data-level="1"] [data-k="pick"]'); if (p) p.value = 'claude'; })()`);
+  assert.deepEqual(await app.evaluate(`['on', 'ask'].map((k) => document.querySelector('#ss-created-' + k).checked)`), [true, false], 'on, without asking');
   await app.click('#ss-created-on');
   assert.equal(await app.evaluate(`document.querySelector('#ss-created-ask').disabled && document.querySelector('#ss-created-max').disabled`), true);
   await app.click('#ss-created-on');
@@ -194,7 +194,7 @@ test('space settings: test command, max agents and the table are saved with spac
   await app.waitFor(`!document.querySelector('[data-modal]')`);
   assert.equal(mock.state.spaces.find((s) => s.id === 'cc-dashboard').settings.maxAgents, 4);
   assert.equal(mock.state.spaces.find((s) => s.id === 'cc-dashboard').settings.testCommand, 'npm run lint');
-  assert.deepEqual(mock.state.spaces.find((s) => s.id === 'cc-dashboard').settings.createdAgents, { on: true, ask: false, max: 5 });
+  assert.deepEqual(mock.state.spaces.find((s) => s.id === 'cc-dashboard').settings.createdAgents, { on: true, ask: true, max: 5 });
   // the new table shows in the ◆ picker
   await app.click('#tasks-new');
   await app.waitFor(`document.querySelector('.dp')`);

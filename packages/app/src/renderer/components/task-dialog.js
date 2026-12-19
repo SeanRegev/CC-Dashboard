@@ -3,19 +3,20 @@
 import { h, icon } from '../dom.js';
 import { openModal } from '../dialogs.js';
 import { ROLES } from '../roles.js';
-import { difficultyTable, rowSummary, DIFFICULTY_HINTS } from './task-logic.js';
+import { levelTable, levelSummary, DIFFICULTY_HINTS } from './task-logic.js';
+import { planShown } from './tools.js';
 
 /**
  * The ◆ picker: five radio buttons, each showing the model the space's table gives that level.
  * @param {any} space @param {number} value
  */
 function difficultyPicker(space, value) {
-  const table = difficultyTable(space);
+  const table = levelTable(space);
   const wrap = h('div', { class: 'diff-picker', role: 'radiogroup', 'aria-label': 'Difficulty', dataset: { value: String(value) } });
   table.forEach((row, i) => {
     const n = i + 1;
     const b = h('button', { type: 'button', class: `dp${n === value ? ' on' : ''}`, role: 'radio', 'aria-checked': String(n === value), dataset: { level: String(n) }, title: DIFFICULTY_HINTS[i] },
-      h('span', { class: 'dp-n' }, `◆${n}`), h('span', { class: 'dp-model' }, rowSummary(row)));
+      h('span', { class: 'dp-n' }, `◆${n}`), h('span', { class: 'dp-model' }, levelSummary(row, planShown('codex'))));
     b.addEventListener('click', () => {
       wrap.dataset.value = String(n);
       wrap.querySelectorAll('.dp').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });

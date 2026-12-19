@@ -58,8 +58,8 @@ test('modes: never more than the creator, and Codex never asks when it only read
   assert.deepEqual(f, ['--sandbox', 'read-only', '--ask-for-approval', 'on-request'], "Codex 'default' asks first");
 });
 
-test('settings: on, ask first, 3 at once; a task never starts with a flag or a command', () => {
-  assert.deepEqual(createdAgents({}), { on: true, ask: true, max: 3 });
+test('settings: on, without asking, 3 at once; a task never starts with a flag or a command', () => {
+  assert.deepEqual(createdAgents({}), { on: true, ask: false, max: 3 });
   assert.deepEqual(createdAgents({ settings: { createdAgents: { on: false, ask: false, max: 7 } } }), { on: false, ask: false, max: 7 });
   assert.ok(taskPrompt('x', '--dangerously-skip-permissions', true).startsWith('You were started'));
 });
@@ -160,6 +160,8 @@ test('bad requests are explained, and leave nothing behind', async (t) => {
   const { call, core } = await setup(t, { env: { CC_CODEX: 'cc-test-no-such-codex' } });
   const bad = async (args, re) => { const r = await call('create_agent', { tool: 'claude', name: 'n', task: 't', ...args }); assert.equal(r.error, true); assert.match(r.text, re); };
   await bad({ tool: 'bash' }, /"claude" or "codex"/);
+  await bad({ tool: undefined }, /Give "difficulty"/);
+  await bad({ difficulty: 6 }, /1 to 5/);
   await bad({ task: ' ' }, /"task" is missing/);
   await bad({ task: 'x'.repeat(12001) }, /too long/);
   await bad({ model: '--add-dir' }, /not a model/);
@@ -167,6 +169,39 @@ test('bad requests are explained, and leave nothing behind', async (t) => {
   await bad({ can_edit: true }, /not a git repository/);
   await bad({ tool: 'codex' }, /Install Codex/);
   assert.equal((await core.client.call('agents.list')).length, 1);
+});
+
+test('a difficulty instead of a tool: Helmio picks by the table and says why; level 5 goes to the user', async (t) => {
+  const { core, space, call, agent, rpc, boss } = await setup(t, { env: { CC_FAKE_CODEX: 'loggedin' } });
+  const how = async () => (await rpc(boss.id, 'initialize', { protocolVersion: '2025-06-18' })).body.result.instructions;
+  const start = async (args) => {
+    const r = await call('create_agent', { name: 'job', task: ANSWER, ...args });
+    assert.equal(r.error, false, r.text);
+    return { text: r.text, agent: await agent(/\(id: ([\w-]+)\)/.exec(r.text)[1]) };
+  };
+  // Codex is not marked in Tools: Claude's side of the row, and nothing is said about sharing work.
+  assert.equal(await how(), undefined);
+  const a = await start({ difficulty: 3 });
+  assert.deepEqual([a.agent.provider, a.agent.model, a.agent.effort, a.agent.picked], [undefined, 'sonnet', 'medium', { difficulty: 3, why: '' }]);
+
+  fs.writeFileSync(path.join(core.home, 'ui-settings.json'), JSON.stringify({ tools: { claude: true, codex: true, custom: false } }));
+  assert.match(await how(), /difficulty, can_edit true, no tool/);
+  const b = await start({ difficulty: 3 });
+  assert.deepEqual([b.agent.provider, b.agent.model, b.agent.effort], ['codex', 'gpt-6.2-sol', 'medium']);
+  assert.match(b.agent.picked.why, /^Codex: score [\d.]+, Claude [\d.]+$/);
+  assert.match(b.text, /Codex gpt-6\.2-sol, medium effort/);
+  const c = await start({ difficulty: 5 });
+  assert.deepEqual([c.agent.provider, c.agent.model], [undefined, 'opus']);
+  assert.match(c.text, /show its result to the user/);
+  const d = await start({ difficulty: 2, tool: 'claude', effort: 'high' });
+  assert.deepEqual([d.agent.provider, d.agent.model, d.agent.effort], [undefined, 'haiku', 'high'], 'the user named the tool');
+
+  const all = (pick) => [1, 2, 3, 4, 5].map(() => ({ model: 'haiku', effort: 'low', worktree: false, reviewer: '', pick }));
+  await core.client.call('spaces.update', { id: space.id, settings: { difficulty: all('claude') } });
+  assert.equal(await how(), undefined);
+  for (const [bad, re] of [[{ pick: 'x' }, /unknown pick/], [{ use: 0 }, /use must be/], [{ pass: 101 }, /pass must be/], [{ codex: { model: '--x', effort: 'low' } }, /Codex model/], [{ codex: { model: 'x', effort: '' } }, /Codex effort/]]) {
+    await assert.rejects(core.client.call('spaces.update', { id: space.id, settings: { difficulty: all('auto').map((r) => ({ ...r, ...bad })) } }), re);
+  }
 });
 
 test('at most max at once: the next waits for a free place, and a finished one makes room', async (t) => {
@@ -215,7 +250,7 @@ test('a message goes only to one that finished its turn; waiting for the user is
 });
 
 test('launch: the tools go to the user\'s agents, with "ask first" in Claude\'s and Codex\'s own rules', async (t) => {
-  const { core, space, create, call } = await setup(t, { claude: claudeCmd(path.join(FIXTURES, 'wrapped-claude.js')) });
+  const { core, space, create, call } = await setup(t, { settings: { ask: true }, claude: claudeCmd(path.join(FIXTURES, 'wrapped-claude.js')) });
   const opt = (argv, name) => argv[argv.indexOf(name) + 1];
   const boss = argvLog(core.home)[0];
   const file = boss.find((x) => x.startsWith('--mcp-config=')).slice(13);

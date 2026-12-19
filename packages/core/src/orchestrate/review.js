@@ -20,6 +20,7 @@
  */
 const { spawn } = require('child_process');
 const router = require('./router');
+const { atLimit } = require('./choose');
 const { lastAssistantText } = require('./tasks');
 
 const REVIEW_TIMEOUT_MS = 10 * 60 * 1000;
@@ -209,12 +210,20 @@ class Review {
     const command = space && space.settings && typeof space.settings.testCommand === 'string' ? space.settings.testCommand.trim() : '';
     g.human = row.reviewer === 'human';
     g.model = g.human ? '' : row.reviewer === 'auto' ? (command ? '' : 'haiku') : row.reviewer;
+    if (g.model && !this.claudeFree()) { g.human = true; g.model = ''; } // the reviewers are Claude's: the user reviews
     if (!g.model) g.verdict = null;
     if (!command) g.tests = null;
     if (g.model) this.startReviewer(g, agent, d);
     if (g.over) return;
     if (command) this.startTests(g, command, /** @type {string} */ (agent.worktree));
     this.check(g);
+  }
+
+  /** Can a Claude reviewer start: Claude is there and its plan is not at the limit. */
+  claudeFree() {
+    const tools = this.core.toolState && this.core.toolState.get();
+    const usage = this.core.statusline && this.core.statusline.usageGet();
+    return !tools || (tools.claude.ok && !atLimit('claude', usage, Date.now(), tools.codex.ok));
   }
 
   // ---- the reviewer agent ------------------------------------------------------------------
