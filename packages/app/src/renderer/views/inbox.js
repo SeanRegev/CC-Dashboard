@@ -9,6 +9,7 @@
  */
 import { h, icon, kbd } from '../dom.js';
 import { sortAgents, formatRelativeTime } from '../logic.js';
+import { providerBadge } from '../providers.js';
 import { roleBadge } from '../roles.js';
 import { externalInboxRow } from '../components/external.js';
 import { approvalButtons, readablePrompt, optionOf, toolLabel, answerPrompt } from '../components/approval.js';
@@ -72,6 +73,7 @@ export function createInboxView(ctx) {
     },
     h('div', { class: 'inbox-main' },
       h('div', { class: 'inbox-line' },
+        providerBadge(e.agent),
         roleBadge(e.agent),
         h('span', { class: 'inbox-name' }, e.agent.name),
         h('span', { class: 'inbox-space' }, ctx.spaceName(e.agent.spaceId)),

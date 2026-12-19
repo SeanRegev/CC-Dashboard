@@ -12,6 +12,7 @@ import {
 import { TerminalView } from './terminal.js';
 import { renderSidebar } from './views/sidebar.js';
 import { openNewAgentDialog, openQuickSwitcher, isModalOpen, foreignModalOpen, modalKind, closeModal, toast } from './dialogs.js';
+import { providerBadge } from './providers.js';
 import { roleBadge } from './roles.js';
 import { approvalButtons, updateAttention } from './components/approval.js';
 import { createActivityDrawer } from './components/activity.js';
@@ -594,6 +595,7 @@ function renderChrome() {
         onclick: () => selectTab(id),
       },
       h('span', { class: `dot st-${st}` }),
+      e ? providerBadge(e.agent) : null,
       e ? roleBadge(e.agent, { compact: true }) : null,
       h('span', { class: 'tab-name' }, e ? e.agent.name : id),
       st === 'needs_you' ? h('span', { class: 'tab-needs', title: 'Needs you' }, '◆') : null,
@@ -750,6 +752,7 @@ function renderPaneChrome(i, id) {
   const running = e.running && !['stopped', 'exited'].includes(st);
   mount(p.head,
     h('span', { class: `dot st-${st}` }),
+    providerBadge(e.agent),
     roleBadge(e.agent),
     h('span', { class: 'pane-title' }, e.agent.name),
     h('span', { class: 'pane-path', title: e.agent.cwd }, `${spaceName(e.agent.spaceId)}  ·  ${e.agent.cwd}`),
@@ -805,6 +808,7 @@ function newAgent(preset = {}) {
     if (p.mode) params.mode = p.mode;
     if (p.worktree) params.worktree = true;
     if (p.role) params.role = p.role;
+    if (p.provider) params.provider = p.provider;
     await createAgent(params);
   });
 }

@@ -12,7 +12,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { EventEmitter } = require('events');
-const { ERRORS, PROTOCOL_VERSION, ROLES } = require('../../shared/protocol');
+const { ERRORS, PROTOCOL_VERSION, PROVIDERS, ROLES } = require('../../shared/protocol');
 const { newStatus, newRuntime, applyEvent, withState, restingStatus } = require('./status');
 const { UsageReader } = require('./usage');
 const { StateStore, readJson } = require('./store');
@@ -21,6 +21,9 @@ const { ensureSettings } = require('./hooks-settings');
 const { AgentTerminal, Scrollback } = require('./terminal');
 const { baseCommand, claudeArgs, spawnSpec } = require('./command');
 const { crewArgs } = require('./crew');
+const { codexArgs, codexCommand } = require('./codex');
+const { parseCodexPrompt, codexReady, normalizePayload } = require('./codex-screen');
+const { launcherName } = require('./hooks-settings');
 const { Library } = require('./library');
 const { Activity } = require('./activity');
 const { External } = require('./external');
@@ -62,7 +65,8 @@ const roleOf = (/** @type {string} */ id) => /** @type {Role} */ (normalizeRole(
 const PARENT_SESSION_VARS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_PID', 'CLAUDE_CODE_SSE_PORT'];
 const STUCK_MESSAGE = 'Claude is showing a screen that needs you. Open it to check.';
 /** In lower case: Claude has written both "Esc" and "esc". */
-const PROMPT_MARKERS = ['esc to cancel', 'do you want'];
+const PROMPT_MARKERS = ['esc to cancel', 'do you want', 'would you like to'];
+const CODEX_STUCK_MESSAGE = 'Codex is waiting at a start screen. Open it: sign in if it asks, and trust the Helmio hooks (once) so its status shows here.';
 /** After terminal output, read the prompt this much later (output comes in bursts). */
 const PROMPT_READ_MS = 40;
 const APPROVE_CHOICES = ['allow', 'allow_always'];
@@ -296,6 +300,8 @@ class Core extends EventEmitter {
     // Late hooks from a process that is gone must not resurrect it. A natural exit's
     // SessionEnd can race the process exit, so that one is still accepted.
     if (!live && (event !== 'SessionEnd' || this.userStopped.has(id))) return true;
+    this.takeSessionId(id, event, payload);
+    if (/** @type {Agent} */ (this.agents.get(id)).provider === 'codex') payload = normalizePayload(payload);
     /** @type {any} */
     let ctx = {};
     try { ctx = this.activity.onHook(id, event, payload) || {}; } catch { /* the log never breaks status */ }
@@ -314,6 +320,16 @@ class Core extends EventEmitter {
     }, { event });
     if (event === 'Stop') { try { this.worktrees.onStop(id); } catch { /* git status is best effort */ } }
     return true;
+  }
+
+  /** Codex makes its own session id (a new one after /clear or a fork): keep it, to resume the same conversation. */
+  takeSessionId(/** @type {string} */ id, /** @type {string} */ event, /** @type {any} */ payload) {
+    const a = this.agents.get(id);
+    const sid = payload && payload.session_id;
+    if (!a || a.provider !== 'codex' || event !== 'SessionStart' || typeof sid !== 'string' || !/^[0-9a-f-]{36}$/i.test(sid) || sid === a.sessionId) return;
+    a.sessionId = sid;
+    this.store.saveNow();
+    this.broadcast('agent.updated', { agent: a });
   }
 
   /**
@@ -341,10 +357,15 @@ class Core extends EventEmitter {
       const s = this.status.get(id);
       const r = this.rt.get(id);
       if (!s || !r) continue;
-      if (s.state === 'starting' && !r.hookSinceLaunch && now - r.launchAt > this.stuckMs) {
+      const agent = this.agents.get(id);
+      if (agent && agent.provider === 'codex' && !r.hookSinceLaunch && (r.stuck || s.state === 'starting' && !agent.prompt)
+        && codexReady(term.screenText())) {
+        // Codex sends its first hook with the first prompt: until then its input line says it is ready.
+        this.update(id, (st, rt) => ({ status: withState(st, 'idle', {}, now), rt: { ...rt, stuck: false } }));
+      } else if (s.state === 'starting' && !r.hookSinceLaunch && now - r.launchAt > this.stuckMs) {
         // No hook since launch: Claude is probably on a screen (trust folder, login, update).
         this.update(id, (st, rt) => ({
-          status: withState(st, 'needs_you', { message: STUCK_MESSAGE, needsSince: rt.launchAt || now }, now),
+          status: withState(st, 'needs_you', { message: /** @type {Agent} */ (this.agents.get(id)).provider === 'codex' ? CODEX_STUCK_MESSAGE : STUCK_MESSAGE, needsSince: rt.launchAt || now }, now),
           rt: { ...rt, stuck: true },
         }));
       } else if (s.state === 'needs_you' && s.permission && now - (r.permAt || s.needsSince || 0) > this.promptGoneMs
@@ -379,6 +400,12 @@ class Core extends EventEmitter {
     if (!Core.permissionStatus(s)) return null;
     const term = this.terms.get(id);
     if (!term || !term.running) return null;
+    const agent = this.agents.get(id);
+    if (agent && agent.provider === 'codex') {
+      const h = this.lastPermission.get(id);
+      const hook = h && r && h.at === r.permAt ? h : undefined;
+      return parseCodexPrompt(term.screenText(), { salt: `${id}:${(r && r.permAt) || 0}`, hook });
+    }
     return parsePrompt(term.screenText(), { salt: `${id}:${(r && r.permAt) || 0}`, fallback: this.hookPromptFallback(id, r) });
   }
 
@@ -591,6 +618,8 @@ class Core extends EventEmitter {
     params = params || {};
     const space = this.spaces.get(params.spaceId);
     if (!space) throw new RpcError(ERRORS.NOT_FOUND, `no space ${params.spaceId}`);
+    const provider = params.provider === undefined || params.provider === null ? 'claude' : params.provider;
+    if (!PROVIDERS.some((x) => x.id === provider)) throw new RpcError(ERRORS.BAD_REQUEST, `unknown provider ${provider}`);
     for (const k of ['name', 'prompt', 'model', 'effort', 'mode']) {
       if (params[k] !== undefined && params[k] !== null && typeof params[k] !== 'string') throw new RpcError(ERRORS.BAD_REQUEST, `${k} must be a string`);
     }
@@ -624,7 +653,8 @@ class Core extends EventEmitter {
       spaceId: space.id,
       name,
       cwd,
-      sessionId: crypto.randomUUID(),
+      ...(provider === 'claude' ? {} : { provider }),
+      sessionId: provider === 'claude' ? crypto.randomUUID() : '',
       model: params.model || '',
       effort: params.effort || '',
       mode: params.mode || '',
@@ -771,13 +801,16 @@ class Core extends EventEmitter {
     // Resume only with a transcript; otherwise (e.g. closed on a setup screen) start fresh with the same id and resend the task.
     const resume = opts.resume && Boolean(transcript);
     this.checkLogin();
-    const sl = this.statusLineLaunch(agent);
-    const args = claudeArgs(agent, { resume, settingsPath: sl.settingsPath, prompt: resume ? '' : agent.prompt });
+    const codex = agent.provider === 'codex';
+    const sl = this.statusLineLaunch(agent); // also writes the hook launcher, which Codex uses too
+    const args = codex
+      ? codexArgs(agent, { resume: opts.resume, launcher: path.join(this.home, launcherName()), prompt: agent.prompt })
+      : claudeArgs(agent, { resume, settingsPath: sl.settingsPath, prompt: resume ? '' : agent.prompt });
     // Extra flags go before the prompt, which stays the last argument.
     const at = !resume && agent.prompt ? args.length - 1 : args.length;
-    try { args.splice(at, 0, ...this.loadout.launchArgs(agent)); } catch { /* a broken loadout never blocks a launch */ }
+    if (!codex) try { args.splice(at, 0, ...this.loadout.launchArgs(agent)); } catch { /* a broken loadout never blocks a launch */ }
     // Main starts with our ready-made subagents.
-    const crew = agent.role && agent.role.id === 'main' ? crewArgs(this.spaces.get(agent.spaceId), this.uiSettings()) : [];
+    const crew = !codex && agent.role && agent.role.id === 'main' ? crewArgs(this.spaces.get(agent.spaceId), this.uiSettings()) : [];
     const now = Date.now();
     this.userStopped.delete(agent.id);
     this.update(agent.id, (s, rt) => ({
@@ -787,7 +820,7 @@ class Core extends EventEmitter {
     let spec;
     let term;
     try {
-      const base = baseCommand(this.env);
+      const base = codex ? codexCommand(this.env) : baseCommand(this.env);
       const o = { env: this.env, cwd: agent.cwd };
       spec = spawnSpec(base, [...args.slice(0, at), ...crew, ...args.slice(at)], o);
       // With a long prompt the subagents may not fit on a Windows command line: Main then starts without them.
@@ -797,7 +830,7 @@ class Core extends EventEmitter {
       const size = this.sizes.get(agent.id) || { cols: 120, rows: 32 };
       term = new AgentTerminal({ file: spec.file, args: spec.args, cwd: agent.cwd, env: this.agentEnv(agent, sl.env), scrollback: sb, ...size });
     } catch (e) {
-      const msg = `Could not start Claude: ${/** @type {Error} */ (e).message}`;
+      const msg = `Could not start ${codex ? 'Codex' : 'Claude'}: ${/** @type {Error} */ (e).message}`;
       this.update(agent.id, (s) => ({ status: withState(s, 'exited', { detail: msg }) }));
       this.broadcast('agent.exit', { id: agent.id, code: -1 });
       return;
@@ -821,6 +854,8 @@ class Core extends EventEmitter {
    * @param {string} id @param {string} file @returns {AgentStatus['usage']|null}
    */
   readUsage(id, file) {
+    const a = this.agents.get(id);
+    if (a && a.provider === 'codex') return null; // its transcript has another, unstable format
     const u = this.usage.read(file, { windowFor: (model) => this.statusline.windowFor(id, model) });
     if (!u) return null;
     try { return this.statusline.merge(id, u); } catch { return u; }

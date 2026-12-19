@@ -64,6 +64,7 @@ async function startCore(opts = {}) {
     CLAUDE_CONFIG_DIR: path.join(home, 'claude-config'),
     // Never the real `codeburn` (it reads the user's session files): a name that is not on any PATH, so the core's answer is an empty list.
     CC_CODEBURN: NO_CODEBURN,
+    CC_CODEX: 'cc-test-no-such-codex', // never the real Codex
     ...(opts.env || {}),
   };
   delete env.CLAUDECODE;

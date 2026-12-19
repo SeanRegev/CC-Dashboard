@@ -1,0 +1,20 @@
+• Running git log --oneline -5 && node -e "console.log(1)" && echo
+  │ a-very-long-argument-that-will-not-fit-on-one-line-of-the-terminal-window --flag one --flag two
+  │ echo second line
+
+
+  Would you like to run the following command?
+
+  Environment: local
+
+  Reason: Needs to write outside the sandbox
+
+  $ git log --oneline -5 && node -e "console.log(1)" && echo
+  a-very-long-argument-that-will-not-fit-on-one-line-of-the-terminal-window --flag one --flag two
+  echo second line
+
+› 1. Yes, proceed (y)
+  2. Yes, and don't ask again for commands that start with `git log --oneline -5` (p)
+  3. No, and tell Codex what to do differently (esc)
+
+  Press enter to confirm or esc to cancel

@@ -3,6 +3,7 @@
 import { h, mount, icon, kbd } from '../dom.js';
 import { sortAgents, spaceCounts, describeActivity, cardTime, stateLabel, groupBySpace } from '../logic.js';
 import { gitBadge, taskTag } from '../components/task-badges.js';
+import { providerBadge } from '../providers.js';
 import { roleBadge } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
@@ -70,6 +71,7 @@ export function renderSidebar(root, s, act, ctx) {
       h('span', { class: 'card-time' }, cardTime(e.status))),
     // line 2: role tab, needs badge, activity
     h('span', { class: 'card-meta' },
+      providerBadge(e.agent),
       roleBadge(e.agent),
       st === 'needs_you' ? h('span', { class: 'needs-badge' }, '◆ needs you') : null,
       ctx ? subagentBadge(ctx, id, e.status) : null, // M3 Activity UI

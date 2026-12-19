@@ -152,7 +152,7 @@ function spawnSpec(base, args, opts = {}) {
   if (!base.length) throw new Error('empty claude command');
   const [cmd, ...pre] = base;
   const resolved = which(cmd, { env, platform, cwd: opts.cwd });
-  if (!resolved) throw new Error(`"${cmd}" was not found on PATH. Install Claude Code or set CC_CLAUDE.`);
+  if (!resolved) throw new Error(`"${cmd}" was not found on PATH. ${/codex/i.test(cmd) ? 'Install Codex (npm install -g @openai/codex) or set CC_CODEX.' : 'Install Claude Code or set CC_CLAUDE.'}`);
   const all = [...pre, ...args];
   if (platform !== 'win32') return { file: resolved, args: all, display: [resolved, ...all], tooLong: false };
   /** @param {string} file @param {string} line @param {number} max */

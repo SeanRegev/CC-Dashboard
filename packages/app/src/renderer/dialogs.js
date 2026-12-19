@@ -1,6 +1,7 @@
 // @ts-check
 /** Modal dialogs: new agent, quick switcher. Plus toasts. */
 import { h, icon, kbd } from './dom.js';
+import { PROVIDERS, providerBadge, providerOf } from './providers.js';
 import { roleBadge } from './roles.js';
 import { createRolePicker } from './components/role-picker.js';
 import { filterAgents, describeActivity, suggestAgentName, stateLabel } from './logic.js';
@@ -95,7 +96,21 @@ export function openNewAgentDialog(s, onCreate) {
   });
   const prompt = /** @type {HTMLTextAreaElement} */ (h('textarea', { id: 'na-prompt', class: 'input', rows: '4', placeholder: 'What should this agent do? (optional: you can also type in its terminal)' }));
   if (s.prompt) prompt.value = s.prompt;
-  const model = segmented('model', [['', 'Default'], ['haiku', 'Haiku'], ['sonnet', 'Sonnet'], ['opus', 'Opus']], '');
+  let model = segmented('model', PROVIDERS[0].models, '');
+  const modelSlot = h('div', { class: 'field' }, h('span', { class: 'label' }, 'Model'), model);
+  const sub = h('div', { class: 'modal-sub' }, 'Starts a fresh Claude Code session in the space folder.');
+  const provider = segmented('provider', PROVIDERS.map((p) => /** @type {[string, string]} */ ([p.id, p.label])), 'claude');
+  let shownFor = 'claude';
+  // Each tool has its own models; the choice is made by a click or with the keyboard, both end in a click event.
+  provider.addEventListener('click', () => {
+    const p = providerOf({ provider: provider.dataset.value });
+    if (p.id === shownFor) return;
+    shownFor = p.id;
+    const next = segmented('model', p.models, '');
+    model.replaceWith(next);
+    model = next;
+    sub.textContent = p.id === 'codex' ? 'Starts a fresh Codex session. The first time, it asks you to trust the Helmio hooks.' : `Starts a fresh ${p.label} session in the space folder.`;
+  });
   const mode = segmented('mode', [['', 'Ask'], ['acceptEdits', 'Accept edits'], ['plan', 'Plan']], '');
   const worktree = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'na-worktree' }));
   const err = h('div', { class: 'form-error', role: 'alert' });
@@ -104,7 +119,7 @@ export function openNewAgentDialog(s, onCreate) {
   const form = /** @type {HTMLFormElement} */ (h('form', { class: 'modal new-agent-modal', role: 'dialog', 'aria-label': 'New agent' },
     h('div', { class: 'modal-head' },
       h('span', { class: 'modal-icon' }, icon('bolt')),
-      h('div', null, h('div', { class: 'modal-title' }, 'New agent'), h('div', { class: 'modal-sub' }, 'Starts a fresh Claude Code session in the space folder.')),
+      h('div', null, h('div', { class: 'modal-title' }, 'New agent'), sub),
       h('button', { type: 'button', class: 'icon-btn modal-x', title: 'Close (Esc)', onclick: () => close() }, icon('close'))),
     h('div', { class: 'modal-body' },
       h('div', { class: 'field-row' },
@@ -112,7 +127,8 @@ export function openNewAgentDialog(s, onCreate) {
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Name'), name)),
       h('label', { class: 'field' }, h('span', { class: 'label' }, 'First prompt'), prompt),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Role'), rolePicker.el),
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Model'), model),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Tool'), provider),
+      modelSlot,
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Permissions'), mode,
         h('span', { class: 'hint' }, 'Ask: approve each tool. Accept edits: file edits go through. Plan: read-only planning.')),
       h('label', { class: 'check', title: 'The agent works on its own branch in .cc-dashboard/worktrees, so parallel agents never edit the same files. The space must be a git repository.' }, worktree,
@@ -136,6 +152,7 @@ export function openNewAgentDialog(s, onCreate) {
       spaceId: spaceSel.value,
       name: name.value.trim() || name.placeholder,
       prompt: prompt.value.trim(),
+      ...(provider.dataset.value === 'codex' ? { provider: 'codex' } : {}),
       model: model.dataset.value || '',
       mode: mode.dataset.value || '',
       worktree: worktree.checked,
@@ -192,7 +209,7 @@ export function openQuickSwitcher(s, onPick, onPickSub) {
       const st = e.status ? e.status.state : 'stopped';
       const li = h('li', { class: `qs-item${i === sel ? ' sel' : ''}`, role: 'option', dataset: { agent: e.agent.id } },
         h('span', { class: `dot st-${st}` }),
-        h('span', { class: 'qs-who' }, roleBadge(e.agent, { compact: true }), h('span', { class: 'qs-name' }, e.agent.name)),
+        h('span', { class: 'qs-who' }, providerBadge(e.agent), roleBadge(e.agent, { compact: true }), h('span', { class: 'qs-name' }, e.agent.name)),
         st === 'needs_you' ? h('span', { class: 'needs-badge' }, '◆ needs you') : h('span', { class: `qs-state st-${st}` }, stateLabel(st)),
         h('span', { class: 'qs-activity' }, describeActivity(e.status).replace(/^(Done|Stopped) · /, '')),
         h('span', { class: 'qs-space' }, (byId[e.agent.spaceId] || {}).name || e.agent.spaceId));

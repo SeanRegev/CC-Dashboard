@@ -37,3 +37,17 @@
   :root[data-theme="system"] .role-debug { --role-fg: #B02F25; --role-bg: rgba(176,47,37,.10); }
   :root[data-theme="system"] .role-design { --role-fg: #B0306C; --role-bg: rgba(176,48,108,.10); }
 }
+
+/* Which tool runs the agent (providers.js): the shape differs as well as the color. */
+.prov-badge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 17px;
+  font: 700 9.5px/1 var(--ui); letter-spacing: .02em; border: 1px solid currentColor;
+}
+.prov-claude { color: #F0A37E; background: rgba(240, 163, 126, .13); border-radius: 999px; }
+.prov-codex { color: #6FD3C0; background: rgba(111, 211, 192, .13); border-radius: 4px; }
+:root[data-theme="light"] .prov-claude { color: #96401C; background: rgba(150, 64, 28, .08); }
+:root[data-theme="light"] .prov-codex { color: #0B6152; background: rgba(11, 97, 82, .08); }
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] .prov-claude { color: #96401C; background: rgba(150, 64, 28, .08); }
+  :root[data-theme="system"] .prov-codex { color: #0B6152; background: rgba(11, 97, 82, .08); }
+}

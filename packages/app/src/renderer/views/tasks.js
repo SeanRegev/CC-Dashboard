@@ -6,6 +6,7 @@
  * Data: ctx.tasks(spaceId?) → Task[] (kept live by task.changed); actions through ctx.rpc('tasks.*').
  */
 import { h, mount, icon } from '../dom.js';
+import { providerBadge } from '../providers.js';
 import { roleBadge } from '../roles.js';
 import { diamond, gitBadge } from '../components/task-badges.js';
 import { TASK_COLUMNS, groupTasks, taskStateText, canEdit, canCancel, hasReviewPanel } from '../components/task-logic.js';
@@ -25,7 +26,7 @@ export function createTasksView(ctx) {
     if (!e) return null;
     const g = e.status && e.status.git;
     return h('div', { class: 'tc-agent' },
-      roleBadge(e.agent, { compact: true }), h('span', { class: 'tc-agent-name', title: e.agent.name }, e.agent.name),
+      providerBadge(e.agent), roleBadge(e.agent, { compact: true }), h('span', { class: 'tc-agent-name', title: e.agent.name }, e.agent.name),
       gitBadge(e.status),
       g && g.files ? h('span', { class: 'tc-files', title: `${g.files} file${g.files === 1 ? '' : 's'} differ from ${g.base}` }, `${g.files} file${g.files === 1 ? '' : 's'}`) : null);
   }

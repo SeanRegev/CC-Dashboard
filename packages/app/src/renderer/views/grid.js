@@ -13,6 +13,7 @@
 import { h, mount, icon } from '../dom.js';
 import { gridOrder, describeActivity, cardTime, stateLabel, tailLines } from '../logic.js';
 import { gaugeData } from '../components/usage.js';
+import { providerBadge } from '../providers.js';
 import { roleBadge, roleOf } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
@@ -202,7 +203,7 @@ export function createGridView(ctx) {
     t.dot.className = `dot st-${st}`;
     const r = roleOf(e.agent);
     const bkey = `${r.id}|${r.label}|${r.emoji}`;
-    if (bkey !== t.badgeKey) { t.badgeKey = bkey; mount(t.badgeSlot, roleBadge(e.agent)); }
+    if (bkey !== t.badgeKey) { t.badgeKey = bkey; mount(t.badgeSlot, providerBadge(e.agent), roleBadge(e.agent)); }
     t.name.textContent = e.agent.name;
     t.name.title = `${e.agent.name} · ${ctx.spaceName(e.agent.spaceId)}`;
     const act = describeActivity(e.status);

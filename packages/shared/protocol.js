@@ -17,7 +17,16 @@
  *   GET  /health                 -> { ok: true, version }
  */
 
-const PROTOCOL_VERSION = 7;
+const PROTOCOL_VERSION = 8;
+
+/**
+ * (v8) The tools an agent can run. `short` is the text of our own icon (the makers' logos need their permission).
+ * @type {readonly {id: string, label: string, short: string}[]}
+ */
+const PROVIDERS = Object.freeze([
+  Object.freeze({ id: 'claude', label: 'Claude Code', short: 'CL' }),
+  Object.freeze({ id: 'codex', label: 'Codex', short: 'CX' }),
+]);
 
 /** Agent states, in the order the sidebar sorts them. */
 const STATES = Object.freeze(['needs_you', 'working', 'starting', 'idle', 'stopped', 'exited']);
@@ -135,12 +144,13 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  */
 
 /**
- * @typedef {Object} Agent          One Claude Code session.
+ * @typedef {Object} Agent          One Claude Code or Codex session.
+ * @property {string} [provider]    (v8) a PROVIDERS id; missing = claude
  * @property {string} id            slug, unique across spaces
  * @property {string} spaceId
  * @property {string} name
  * @property {string} cwd           where claude runs (the space path, or a worktree)
- * @property {string} sessionId     uuid passed as --session-id / --resume
+ * @property {string} sessionId     uuid passed as --session-id / --resume; Codex: its own id, '' until its first hook
  * @property {string} [model]       haiku | sonnet | opus | full model id | '' (default)
  * @property {string} [effort]      low | medium | high | xhigh | max | ''
  * @property {string} [mode]        '' | default | acceptEdits | plan   (Claude --permission-mode)
@@ -414,7 +424,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * spaces.remove    { id }                                           → true      (stops nothing; agents keep their records)
  * spaces.update    { id, settings }                                 → Space     (v5) settings are merged; a key set to null is removed
  * agents.list      {}                                               → Array<{ agent: Agent, status: AgentStatus, running: boolean }>
- * agents.create    { spaceId, name, prompt?, model?, effort?, mode?, worktree?, role? } → Agent   (starts it)
+ * agents.create    { spaceId, name, prompt?, model?, effort?, mode?, worktree?, role?, provider? } → Agent   (starts it)
  *                                                                     worktree (v5): true = the core makes one (branch cc/<id>
  *                                                                     from the space's current branch); a string = an existing path
  * agents.stop      { id }                                           → true      (kills the process; record and chat kept)
@@ -569,6 +579,6 @@ function homeDir() {
 }
 
 module.exports = {
-  PROTOCOL_VERSION, STATES, ROLES, HOOK_EVENTS, SUBAGENT_TYPES, SUBAGENT_DEFAULT_EMOJI, TASK_STATES, DEFAULT_DIFFICULTY, MODEL_RANK,
+  PROTOCOL_VERSION, PROVIDERS, STATES, ROLES, HOOK_EVENTS, SUBAGENT_TYPES, SUBAGENT_DEFAULT_EMOJI, TASK_STATES, DEFAULT_DIFFICULTY, MODEL_RANK,
   METHODS, EVENTS, ERRORS, homeDir,
 };
