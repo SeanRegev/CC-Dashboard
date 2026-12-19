@@ -70,7 +70,7 @@ const PROMPT_MARKERS = ['esc to cancel', 'do you want', 'would you like to'];
 /** A custom command is idle after this long without output, and working after this much steady output. */
 const CUSTOM_QUIET_MS = 2000;
 const CUSTOM_BUSY_MS = 1500;
-const CODEX_STUCK_MESSAGE = 'Codex is waiting at a start screen. Open it: sign in if it asks, and trust the Helmio hooks (once) so its status shows here.';
+const CODEX_STUCK_MESSAGE = 'Codex is waiting at a start screen. Open it and answer: sign in if it asks, trust this folder if it is yours, and trust the Helmio hooks (once) so its status shows here.';
 /** After terminal output, read the prompt this much later (output comes in bursts). */
 const PROMPT_READ_MS = 40;
 const APPROVE_CHOICES = ['allow', 'allow_always'];

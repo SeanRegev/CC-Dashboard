@@ -7,8 +7,7 @@ import { CoreClient } from './client.js';
 import { h, mount, icon, kbd } from './dom.js';
 import {
   shortcutFor, cycleIndex, toggleSplit, showInPane, closeInLayout, stateLabel, describeActivity,
-  formatTokens, modelLabel, sortAgents, spaceCounts,
-} from './logic.js';
+  formatTokens, modelLabel, sortAgents, spaceCounts, waitingCount } from './logic.js';
 import { TerminalView } from './terminal.js';
 import { renderSidebar } from './views/sidebar.js';
 import { openNewAgentDialog, openQuickSwitcher, isModalOpen, foreignModalOpen, modalKind, closeModal, toast } from './dialogs.js';
@@ -614,7 +613,7 @@ function renderChrome() {
   if (activeTab && /** @type {any} */ (activeTab).scrollIntoView) /** @type {any} */ (activeTab).scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
   const split = S.layout.panes.length > 1;
-  const needs = entries.filter((e) => e.status && e.status.state === 'needs_you').length;
+  const needs = waitingCount(entries, S.external);
   const nav = { names: VIEW_NAMES, labels: VIEW_LABELS, current: S.view, lastLayout, needs, mod: MOD, pick: (/** @type {string} */ name) => setView(/** @type {any} */ (name)) };
   mount(els.actions,
     h('span', { class: 'top-sep', 'aria-hidden': 'true' }),
@@ -629,7 +628,7 @@ function renderChrome() {
 
   renderSidebar(els.sidebar, {
     spaces: S.spaces, entries, currentSpace: S.currentSpace, visible, openTabs: new Set(S.tabs),
-    conn: S.conn, version: S.version, mod: MOD, nav: pageNav(nav),
+    conn: S.conn, version: S.version, mod: MOD, nav: pageNav(nav), view: S.view,
   }, {
     // Picking a space shows its agents as the Grid (the Board filters by space itself, so stay on it).
     selectSpace: (id) => { ctx.selectSpace(id); if (S.view !== 'grid' && S.view !== 'board') setView('grid'); },
@@ -869,6 +868,7 @@ function quickSwitch() {
 function openNextNeedy() {
   const next = sortAgents(entriesArr()).find((e) => e.status && e.status.state === 'needs_you');
   if (next) openAgent(next.agent.id);
+  else setView('inbox'); // only sessions outside the app wait: the Inbox lists them
 }
 
 // ---------- keyboard ----------

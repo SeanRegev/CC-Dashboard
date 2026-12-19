@@ -144,7 +144,7 @@ export function openNewAgentDialog(s, onCreate) {
     const next = segmented('model', p.models, '');
     model.replaceWith(next);
     model = next;
-    sub.textContent = p.id === 'codex' ? 'Starts a fresh Codex session. The first time, it asks you to trust the Helmio hooks.'
+    sub.textContent = p.id === 'codex' ? 'Starts a fresh Codex session. The first time, it asks you to trust the folder and the Helmio hooks.'
       : tool.command ? `Runs ${tool.command} in the space folder.` : other ? 'Starts any terminal program in the space folder.' : `Starts a fresh ${p.label} session in the space folder.`;
   });
   const mode = segmented('mode', [['', 'Ask'], ['acceptEdits', 'Accept edits'], ['plan', 'Plan']], '');

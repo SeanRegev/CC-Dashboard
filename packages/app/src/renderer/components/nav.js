@@ -7,7 +7,7 @@ import { LAYOUTS, VIEW_ICONS, pageItems } from './nav-logic.js';
  * @typedef {{names: string[], labels: Record<string, [string, string]>, current: string, lastLayout: string, needs: number, mod: string, pick: (name: string) => void}} NavState
  */
 
-/** The page row. The current page shows its name; the others have it as a tooltip. @param {NavState} o */
+/** The page row: an icon with its name under it. @param {NavState} o */
 export function pageNav(o) {
   return h('nav', { class: 'page-nav', id: 'page-nav', 'aria-label': 'Pages' },
     pageItems(o.names, o.labels, o.current, o.needs, o.lastLayout).map((p) => h('button', {
@@ -15,7 +15,7 @@ export function pageNav(o) {
       title: `${p.label}${p.count ? `: ${p.count} need${p.count === 1 ? 's' : ''} you` : ''} (${o.mod}+Shift+${p.key})`,
       'aria-label': p.count ? `${p.label}, ${p.count} need you` : p.label, 'aria-current': p.on ? 'page' : undefined,
       onclick: () => o.pick(p.view),
-    }, icon(VIEW_ICONS[p.id]), p.on ? h('span', { class: 'page-label' }, p.label) : null, p.count ? h('span', { class: 'page-dot', 'aria-hidden': 'true' }) : null)));
+    }, icon(VIEW_ICONS[p.id]), h('span', { class: 'page-label' }, p.label), p.count ? h('span', { class: 'page-dot', 'aria-hidden': 'true' }, p.count > 9 ? '9+' : String(p.count)) : null)));
 }
 
 /** Terminals / Grid / Board. @param {NavState} o */

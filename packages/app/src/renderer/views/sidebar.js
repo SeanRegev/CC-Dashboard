@@ -1,12 +1,13 @@
 // @ts-check
 /** Left sidebar: quick-switch button, spaces with counts, agents of the current space. */
 import { h, mount, icon, kbd } from '../dom.js';
-import { sortAgents, spaceCounts, describeActivity, cardTime, stateLabel, groupBySpace } from '../logic.js';
+import { sortAgents, spaceCounts, describeActivity, cardTime, stateLabel, groupBySpace, answeredInMain } from '../logic.js';
 import { gitBadge, taskTag } from '../components/task-badges.js';
 import { providerBadge } from '../providers.js';
 import { toolsButton } from '../components/tools.js';
 import { roleBadge } from '../roles.js';
 import { approvalButtons } from '../components/approval.js';
+import { boardShowsAll } from './board.js';
 import { attachAgentMenu } from '../components/agent-menu.js';
 import { subagentBadge } from '../components/activity.js';
 import { sidebarSubagents } from '../components/subagent-cards.js';
@@ -22,7 +23,7 @@ function setAllSpaces(on) { allSpaces = on; try { localStorage.setItem(ALL_KEY, 
  * @param {HTMLElement} root
  * @param {{
  *   spaces: any[], entries: any[], currentSpace: string|null, visible: Set<string>, openTabs: Set<string>,
- *   conn: string, version: string, mod: string, nav: HTMLElement,
+ *   conn: string, version: string, mod: string, nav: HTMLElement, view: string,
  * }} s
  * @param {{
  *   selectSpace: (id:string) => void, addSpace: () => void, openAgent: (id:string) => void,
@@ -55,7 +56,9 @@ export function renderSidebar(root, s, act, ctx) {
   const card = (e) => {
     const st = e.status ? e.status.state : 'stopped';
     const id = e.agent.id;
-    const approval = ctx ? approvalButtons(ctx, e, { compact: true }) : null;
+    // One request, one place to answer it: not here too when the main area shows its buttons.
+    const elsewhere = answeredInMain(s.view, { inPane: s.visible.has(id), inSpace: e.agent.spaceId === s.currentSpace, boardAll: boardShowsAll() });
+    const approval = ctx && !elsewhere ? approvalButtons(ctx, e, { compact: true }) : null;
     // A div acting as a button, not a <button>: it holds real buttons (Allow / Deny), and buttons can't nest.
     const el = h('div', {
       class: `agent-card st-${st}${s.visible.has(id) ? ' visible' : ''}${s.openTabs.has(id) ? ' open' : ''}`,

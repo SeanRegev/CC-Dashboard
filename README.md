@@ -108,7 +108,7 @@ if you have more than one. Every agent then wears its tool's icon: the Claude lo
 The Claude and OpenAI logos are trademarks of their owners. Helmio is not made or endorsed by them.
 
 **Codex.** Optional: without it, Helmio works as usual with Claude. Install it with `npm install -g @openai/codex`, then run `codex` once in a terminal and sign in. At the first
-start in Helmio, Codex says that hooks need review: these are the small commands that report its status to Helmio. Choose
+start in Helmio, Codex asks if you trust the folder, then says that hooks need review: these are the small commands that report its status to Helmio. Choose
 **Trust all and continue**, or **Review hooks** to read them first. After an update of Helmio it may ask again. If you
 don't trust them, Codex works as usual, but Helmio can't show its status.
 
@@ -135,8 +135,8 @@ when `ANTHROPIC_API_KEY` is set on your computer. If `/rc` is missing, run `clau
 ### Getting around
 
 The row of icons at the top of the sidebar holds the pages: **Agents**, **Inbox**, **Tasks**, **Library**, **Tools** and
-**Dashboards**. The page you are on shows its name; point at another icon to see its name and shortcut. An amber dot on the
-Inbox means an agent needs you.
+**Dashboards**. Point at one to see its shortcut. The amber number on the Inbox is how many agents need
+you; the top bar and the board count the same.
 
 The three small buttons in the top bar choose how you see your agents: one terminal, a **Grid** or a **Board**. Agents
 returns to the one you used last.
@@ -174,8 +174,8 @@ screen, the rest by scrolling. Main comes first, then the agents that need you.
 
 ### Allow, Always, Deny and the Inbox
 
-When Claude asks permission, you can answer from the sidebar card, a grid tile, a board card or the Inbox, without
-opening the terminal.
+When Claude or Codex asks permission, you can answer from a grid tile, a board card, the Inbox or the agent's own pane.
+If none of them is on screen, the buttons are on its sidebar card.
 
 - **Allow** says yes once. **Deny** says no.
 - **Always** appears only when Claude offers "don't ask again", and it says yes for that kind of command from now on.
@@ -186,7 +186,10 @@ opening the terminal.
   says which subagent is asking and shows the command that is on screen.
 
 The **Inbox** (`Ctrl+Shift+A`) lists every prompt that needs you. Keys: `J` / `K` move, `A` allow, `S` always,
-`D` deny, `Enter` open the agent.
+`D` deny, `R` answer here, `Enter` open the agent.
+
+Some agents ask a question instead of a permission. Press **Answer** and the agent's live terminal opens under the list, so you
+see the real question and answer it there. It closes when the agent goes on.
 
 ![The Inbox: two agents asking for permission to run npm test and to run a command, each with Allow, Always and Deny](docs/images/inbox.png)
 
@@ -496,7 +499,7 @@ On macOS use `Cmd` where it says `Ctrl`.
 | `Esc` | Close a dialog |
 
 Plain `Ctrl+B`, `Ctrl+L` and `Ctrl+I` belong to the terminal and Claude Code, so the views use `Ctrl+Shift`.
-In the Inbox, `J` `K` `A` `S` `D` and `Enter` answer prompts (see above). Point at a page or layout button to see its key.
+In the Inbox, `J` `K` `A` `S` `D` `R` and `Enter` answer prompts (see above). Point at a page or layout button to see its key.
 
 All other keys go straight to Claude Code.
 
@@ -515,7 +518,7 @@ All other keys go straight to Claude Code.
 |---|---|
 | New agents end at **Exited** right away, with "claude not found" | Claude Code isn't installed on Windows, or isn't on `PATH`. Check `claude --version` in a new PowerShell window. |
 | An agent stays on **needs you** with *"Claude is showing a screen that needs you"* | Open it: Claude is on a setup screen (trust this folder, sign in, update). Answer it in the terminal. |
-| A Codex agent stays on **needs you** with *"Codex is waiting at a start screen"* | Open it: sign in if it asks, and trust the Helmio hooks. |
+| A Codex agent stays on **needs you** with *"Codex is waiting at a start screen"* | Open it and answer: sign in if it asks, trust the folder if it is yours, and trust the Helmio hooks. |
 | Tasks say **waiting for the usage limit** | The 5-hour limit is at 90% or more. They start again when the limit drops or resets. |
 | A banner says the background service is from another version | Click **Restart now**. Your agents stop and can be resumed. |
 | "Core offline" at the bottom of the sidebar | The app restarts the core by itself. If it stays offline, look at `%USERPROFILE%\.cc-dashboard\core.log`. |

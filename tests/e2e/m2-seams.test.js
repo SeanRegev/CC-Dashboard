@@ -123,21 +123,28 @@ test('Inbox letters do not reach a terminal, and a terminal does not trigger the
   assert.deepEqual(mock.inputs, []);
 });
 
-test('one prompt, answered in one place: the sidebar, the pane header and the grid tile all follow', async () => {
+test('one prompt, one place to answer it: the pane, the grid tile or the board card, else the sidebar', async () => {
   ask('refactor-auth', 'p-ra-1', 'npm install x');
   await app.click('.agent-card[data-agent="refactor-auth"]');
-  await app.waitFor(`document.querySelector('.pane-head .approval[data-prompt="p-ra-1"]') && document.querySelector('.agent-card[data-agent="refactor-auth"] .approval[data-prompt="p-ra-1"]')`);
+  await app.waitFor(`document.querySelector('.pane-head .approval[data-prompt="p-ra-1"]')`);
+  const SIDE = '.agent-card[data-agent="refactor-auth"]';
+  assert.equal(await app.evaluate(`!!document.querySelector('${SIDE} .approval')`), false, 'the pane shows it');
+  assert.match(await app.evaluate(`document.querySelector('${SIDE} .card-line').textContent`), /Needs you.*Wants Bash/);
+  await goView('library');
+  await app.waitFor(`document.querySelector('${SIDE} .approval[data-prompt="p-ra-1"]')`);
   const n = answers().length;
   // two quick clicks on the same button: one answer
   await app.evaluate(`(() => { const b = document.querySelector('.agent-card[data-agent="refactor-auth"] .appr-allow'); b.click(); b.click(); })()`);
   await until(() => answers().length === n + 1);
   await sleep(200);
   assert.equal(answers().length, n + 1);
+  await goView('terminals');
   await app.waitFor(`!document.querySelector('.pane-head .approval') && !document.querySelector('.agent-card[data-agent="refactor-auth"] .approval')`);
   // next prompt: the grid tile and the board card, one click each prompt
   ask('refactor-auth', 'p-ra-2', 'npm install y');
   await goView('grid');
   await app.waitFor(`document.querySelector('.tile[data-agent="refactor-auth"] .approval[data-prompt="p-ra-2"]')`);
+  assert.equal(await app.evaluate(`!!document.querySelector('${SIDE} .approval')`), false, 'the tile shows it');
   const m = answers().length;
   await app.evaluate(`(() => { const b = document.querySelector('.tile[data-agent="refactor-auth"] .appr-deny'); b.click(); b.click(); })()`);
   await until(() => answers().length === m + 1);
@@ -148,6 +155,7 @@ test('one prompt, answered in one place: the sidebar, the pane header and the gr
   ask('refactor-auth', 'p-ra-3', 'npm install z');
   await goView('board');
   await app.waitFor(`document.querySelector('.board-card[data-agent="refactor-auth"] .approval[data-prompt="p-ra-3"]')`);
+  assert.equal(await app.evaluate(`!!document.querySelector('${SIDE} .approval')`), false, 'the board card shows it');
   const k = answers().length;
   await app.click('.board-card[data-agent="refactor-auth"] .appr-always');
   await until(() => answers().length === k + 1);

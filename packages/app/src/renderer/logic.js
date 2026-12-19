@@ -382,6 +382,29 @@ export function gridOrder(entries) {
   });
 }
 
+/**
+ * How many are waiting for you: your agents and the sessions outside the app. The one number the top bar, the
+ * window title, the Inbox and the taskbar show.
+ * @param {Iterable<{status?: {state: string}}>} entries @param {Array<{state: string}>} [external]
+ */
+export function waitingCount(entries, external = []) {
+  return [...entries].filter((e) => e.status && e.status.state === 'needs_you').length + external.filter((x) => x.state === 'needs_you').length;
+}
+
+/**
+ * Does the main area already show this agent's Allow / Deny? Then the sidebar card doesn't repeat them.
+ * @param {string} view @param {{inPane: boolean, inSpace: boolean, boardAll: boolean}} o
+ *   inPane: open in a pane; inSpace: in the current space; boardAll: the Board shows all spaces
+ */
+export function answeredInMain(view, o) {
+  switch (view) {
+    case 'terminals': return o.inPane;
+    case 'grid': return o.inSpace;
+    case 'board': return o.boardAll || o.inSpace;
+    default: return view === 'inbox';
+  }
+}
+
 /** Board columns, left to right. */
 export const BOARD_COLUMNS = Object.freeze([
   Object.freeze({ id: 'needs', label: 'Needs you', states: Object.freeze(['needs_you']) }),

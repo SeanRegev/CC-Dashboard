@@ -236,7 +236,10 @@ test('board: running and failed subagents are cards in their column, marked with
   await app.waitFor(`window.__cc.snapshot().view === 'board'`);
   await app.waitFor(`document.querySelector('.sub-board-card')`);
   assert.equal(await count(`.board-col[data-col="working"] .sub-board-card[data-sub="${FF_SUB1}"]`), 1);
-  assert.equal(await count(`.board-col[data-col="needs"] .sub-board-card[data-sub="${RA_SUB2}"]`), 1, 'needs you → the needs column');
+  assert.equal(await count(`.sub-board-card[data-sub="${RA_SUB2}"]`), 0, 'its request is on the agent\'s card');
+  assert.match(await text('.board-card[data-agent="refactor-auth"] .appr-askedby'), /Update middleware tests/);
+  assert.equal(await text('.board-col[data-col="needs"] .bch-count'), '2', 'the same number as the top bar');
+  assert.match(await text('.needs-pill'), /^2 need you$/);
   assert.equal(await count(`.board-col[data-col="stopped"] .sub-board-card.st-failed`), 1);
   assert.equal(await count(`.sub-board-card.st-done`), 0);
   assert.match(await text(`.sub-board-card[data-sub="${FF_SUB1}"] .sub-of`), /subagent of fix-flaky-tests/);

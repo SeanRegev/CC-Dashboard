@@ -208,6 +208,40 @@ test('Inbox keyboard: J/K move, A allow, S always, D deny, Enter open', async ()
   await app.waitFor(`document.querySelector('.tab[data-agent=${JSON.stringify(target)}].active')`);
 });
 
+test('a question is answered inside the Inbox: its live terminal opens there and closes when the agent goes on', async () => {
+  await app.press('A', { ctrl: true, shift: true, code: 'KeyA' });
+  await app.waitFor(`window.__cc.snapshot().view === 'inbox'`);
+  const row = '.inbox-row[data-agent="etl-retry"]';
+  assert.equal(await app.evaluate(`document.querySelector(${q(`${row} .inbox-answer-btn`)}).textContent`), 'Answer');
+  await app.click(`${row} .inbox-answer-btn`);
+  await app.waitFor(`!document.querySelector('.inbox-answer').hidden && document.querySelector('.inbox-ans-term .xterm')`);
+  await app.waitFor(`document.querySelector('.inbox-ans-term').contains(document.activeElement)`);
+  assert.equal(await app.evaluate(`document.querySelector('.inbox-ans-name').textContent`), 'etl-retry');
+  // what is typed goes to that agent; the Inbox's own keys stay quiet
+  const n = mock.presses.length;
+  mock.inputs.length = 0;
+  await app.press('a');
+  await app.press('2');
+  await until(() => mock.inputs.join('') === 'a2');
+  assert.equal(mock.presses.length, n);
+  // the list redraws under it (another agent asks): the terminal and the focus stay
+  ask('perf-audit', prompt('p-perf-9', 'Bash', 'ls'));
+  await app.waitFor(`document.querySelector('.inbox-row[data-agent="perf-audit"]')`);
+  assert.equal(await app.evaluate(`document.querySelector('.inbox-ans-term').contains(document.activeElement)`), true);
+  mock.setStatus('perf-audit', { state: 'idle' });
+  mock.setStatus('etl-retry', { state: 'working' });
+  await app.waitFor(`document.querySelector('.inbox-answer').hidden && !document.querySelector(${q(row)})`);
+  assert.equal(await app.evaluate(`document.activeElement.className`), 'inbox-list');
+  // R opens it from the keyboard; leaving the Inbox closes it
+  mock.setStatus('etl-retry', { state: 'needs_you', message: 'Which one?' });
+  await app.waitFor(`document.querySelector(${q(row)})`);
+  while ((await app.evaluate(`document.querySelector('.inbox-row.sel')?.dataset.agent`)) !== 'etl-retry') await app.press('j');
+  await app.press('r');
+  await app.waitFor(`!document.querySelector('.inbox-answer').hidden`);
+  await app.view('board');
+  await app.waitFor(`document.querySelector('.inbox-answer').hidden`);
+});
+
 test('Inbox empty state', async () => {
   for (const id of ['etl-retry', 'docs-pass', 'api-client']) mock.setStatus(id, { state: 'idle' });
   await app.press('A', { ctrl: true, shift: true, code: 'KeyA' });

@@ -37,7 +37,7 @@ test('Ctrl+Shift+B shows the Board: Needs you / Working / Done / Stopped, all sp
     done: ['docs-pass', 'perf-audit'],
     stopped: ['old-spike'],
   });
-  assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('.bch-count')].map((e) => e.textContent)`), ['3', '7', '4', '2']); // agents + the three outside sessions (1 working, 2 idle) + running, failed and needs-you subagents (finished ones are folded)
+  assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('.bch-count')].map((e) => e.textContent)`), ['2', '7', '4', '2']); // agents + the three outside sessions (1 working, 2 idle) + running and failed subagents (finished ones are folded; one that asks is on its agent's card)
 });
 
 test('cards show role badge, name, space, activity, context % and open the agent on click', async () => {

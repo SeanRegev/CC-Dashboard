@@ -65,6 +65,8 @@ test.after(async () => {
 for (const theme of ['dark', 'light']) {
   test(`${theme}: setup theme`, async () => {
     await app.evaluate(`document.documentElement.dataset.theme = ${q(theme)}`);
+    // The computer's own mouse pointer may rest on a tile, which lights its border: a clear sheet over the page catches it.
+    await app.evaluate(`(() => { if (document.getElementById('no-mouse')) return; const d = document.createElement('div'); d.id = 'no-mouse'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647'; document.body.append(d); const s = document.createElement('style'); s.textContent = '.tile{transition:none!important}'; document.head.append(s); })()`);
   });
 
   test(`${theme}: sidebar: a subagent card is an agent card (box, text, badge, dot, time)`, async () => {
@@ -128,7 +130,7 @@ for (const theme of ['dark', 'light']) {
     await same('dot', `${A} .dot`, `${S} .dot`, DOT);
     await same('activity', `${A} .bc-activity`, `${S} .bc-activity`, TEXT);
     await same('ctx', `${A} .bc-ctx`, `${S} .bc-ctx`, ['display', 'gap', 'fontSize']);
-    await same('needs card', '.board-card.st-needs_you[data-agent="etl-retry"]', '.sub-board-card.st-needs_you', ['backgroundColor', 'borderTopColor', 'borderTopWidth', 'borderLeftWidth']);
+    assert.equal(await app.evaluate(`document.querySelectorAll('.sub-board-card.st-needs_you').length`), 0, 'a subagent that asks is on its agent\'s card, not a second one');
     // a subagent card is marked with its parent
     assert.match(await app.evaluate(`document.querySelector(${q(S)}).textContent`), /subagent of fix-flaky-tests/);
   });

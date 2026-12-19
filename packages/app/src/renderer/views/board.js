@@ -23,6 +23,9 @@ function loadFinished() { try { return localStorage.getItem(FINISHED_KEY) === '1
 /** @returns {'all'|'space'} */
 function loadFilter() { try { return localStorage.getItem(FILTER_KEY) === 'space' ? 'space' : 'all'; } catch { return 'all'; } }
 
+/** Does the Board show every space? (the sidebar asks, to know which requests it already shows) */
+export const boardShowsAll = () => loadFilter() === 'all';
+
 /** @param {import('../context.js').ViewContext} ctx @returns {import('../context.js').View} */
 export function createBoardView(ctx) {
   let filter = loadFilter();
@@ -35,7 +38,7 @@ export function createBoardView(ctx) {
   function setFilter(f) {
     filter = f;
     try { localStorage.setItem(FILTER_KEY, f); } catch { /* storage unavailable */ }
-    update();
+    ctx.render(); // the sidebar follows which requests are shown here
   }
 
   /** @param {boolean} on */
@@ -81,13 +84,14 @@ export function createBoardView(ctx) {
     /** @type {Record<string, any[]>} */
     const subBy = { needs: [], working: [], done: [], stopped: [] };
     let doneSubs = 0;
-    /** @param {string} agentId @param {string} parentName */
-    const addSubs = (agentId, parentName) => {
+    /** @param {string} agentId @param {string} parentName @param {boolean} [parentWaits] */
+    const addSubs = (agentId, parentName, parentWaits) => {
       const v = visibleSubagents(ctx.subagents(agentId), showFinished);
       doneSubs += v.done.length;
-      for (const s of v.shown) subBy[subBoardColumn(s)].push(subagentBoardCard(ctx, agentId, parentName, s));
+      // A subagent's request is on its agent's card ("asked by …"): one request, one card, one in the count.
+      for (const s of v.shown) if (!(parentWaits && s.needsYou)) subBy[subBoardColumn(s)].push(subagentBoardCard(ctx, agentId, parentName, s));
     };
-    for (const e of entries) addSubs(e.agent.id, e.agent.name);
+    for (const e of entries) addSubs(e.agent.id, e.agent.name, !!e.status && e.status.state === 'needs_you');
     for (const x of outside) addSubs(x.id, x.name);
     const subCount = Object.values(subBy).reduce((n, l) => n + l.length, 0);
     mount(bar,

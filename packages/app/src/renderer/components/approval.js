@@ -12,6 +12,7 @@
  *  - one answer in flight per agent (no double press).
  */
 import { h, icon } from '../dom.js';
+import { waitingCount } from '../logic.js';
 import { askedByInfo } from './activity-logic.js';
 import { typeIcon } from '../roles.js';
 
@@ -143,8 +144,7 @@ let attentionSent = -1;
  * @param {import('../context.js').ViewContext} ctx @returns {number}
  */
 export function updateAttention(ctx) {
-  let n = 0;
-  for (const e of ctx.state().entries.values()) if (e.status && e.status.state === 'needs_you') n++;
+  const n = waitingCount(ctx.state().entries.values(), ctx.state().external);
   if (n !== attentionSent && ctx.bridge && typeof ctx.bridge.setAttention === 'function') {
     attentionSent = n;
     try { Promise.resolve(ctx.bridge.setAttention(n)).catch(() => {}); } catch { /* no main process (browser dev) */ }

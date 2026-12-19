@@ -36,3 +36,12 @@
 .inbox-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 
 .inbox-empty { margin: auto; text-align: center; padding: 40px 0; }
+
+/* "Answer": the agent's live terminal under the list */
+.inbox-answer { flex: 1 1 55%; min-height: 220px; display: flex; flex-direction: column; margin: 8px 2px 2px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.inbox-answer[hidden] { display: none; }
+.inbox-ans-head { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 12px; }
+.inbox-ans-head .grow { flex: 1; }
+.inbox-ans-name { color: var(--text); font-weight: 600; white-space: nowrap; }
+.inbox-ans-hint { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.inbox-ans-term { position: relative; flex: 1; min-height: 0; }

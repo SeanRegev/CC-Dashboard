@@ -138,7 +138,8 @@ test('pages and layouts: icon buttons with names for screen readers; Agents retu
 
   const p = await pages();
   assert.deepEqual(p.map((/** @type {any} */ i) => i.id), ['agents', 'inbox', 'tasks', 'library', 'tools', 'dashboards']);
-  assert.deepEqual(p.filter((/** @type {any} */ i) => i.text).map((/** @type {any} */ i) => i.text), ['Agents'], 'only the current page shows its name');
+  assert.deepEqual(p.map((/** @type {any} */ i) => i.text), ['Agents', 'Inbox2', 'Tasks', 'Library', 'Tools', 'Dashboards'], 'every page shows its name, the Inbox how many wait');
+  assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('.page-label')].filter((l) => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().right > document.getElementById('page-nav').getBoundingClientRect().right).map((l) => l.textContent)`), [], 'no name is cut');
   assert.deepEqual(p.filter((/** @type {any} */ i) => i.current === 'page').map((/** @type {any} */ i) => i.id), ['agents']);
   assert.match(p[1].name, /^Inbox, \d need you$/);
   assert.match(p[2].title, /^Tasks \((Ctrl|Cmd)\+Shift\+K\)$/);

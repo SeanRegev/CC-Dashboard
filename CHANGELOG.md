@@ -11,8 +11,12 @@
 - **Any other terminal program.** Choose **Other** and type a command. Helmio shows when it prints and when it is quiet.
 - **A calmer, sharper interface.** Line icons instead of emojis, quieter agent and subagent cards, thinner lines, and colour
   only where something needs you. **Allow** is the one button that stands out.
-- **Pages in the sidebar.** Agents, Inbox, Tasks, Library, Tools and Dashboards are a row of icons. Three buttons in the top
+- **Pages in the sidebar.** Agents, Inbox, Tasks, Library, Tools and Dashboards are a row of icons with their names. Three buttons in the top
   bar switch between one terminal, the grid and the board. Both replace the View ▾ menu; every shortcut stays the same.
+- **One request, one place, one number.** When the pane, the grid, the board or the Inbox already shows Allow and Deny, the
+  sidebar no longer repeats them. The top bar, the Inbox, the board and the taskbar count the same: each request once.
+- **Answer questions in the Inbox.** **Answer** (`R`) opens the agent's live terminal under the list, and it closes when the
+  agent goes on.
 - **A shorter New agent window.** Prompt, tool and model. The space, name, role, permissions and worktree are under
   **More options**, with a line that says what they are set to.
 - **Custom roles pick an icon** instead of typing an emoji. Custom roles you already have get a star.
