@@ -1,9 +1,9 @@
-# electron-builder configuration for CC-Dashboard.
+# electron-builder configuration for Helmio.
 # CI builds the Windows installer with:  npx electron-builder --win nsis portable --publish never
 # See docs/RELEASE.md.
 appId: dev.ccdashboard.app
-productName: CC-Dashboard
-copyright: Copyright © CC-Dashboard contributors
+productName: Helmio
+copyright: Copyright © Helmio contributors
 
 directories:
   output: dist
@@ -60,8 +60,8 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: CC-Dashboard
-  uninstallDisplayName: CC-Dashboard
+  shortcutName: Helmio
+  uninstallDisplayName: Helmio
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
   deleteAppDataOnUninstall: false

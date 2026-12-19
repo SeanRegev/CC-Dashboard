@@ -302,7 +302,7 @@ export function openSettingsDialog(ctx) {
       updatesSection(ctx),
       h('section', { class: 'set-section' }, h('h3', { class: 'set-title' }, 'About'),
         h('div', { class: 'about', id: 'set-about' },
-          h('div', null, h('strong', null, 'CC-Dashboard'), h('span', { id: 'set-app-version' }, ''), st.version ? ` · core v${String(st.version).replace(/^v/, '')}` : ''),
+          h('div', null, h('strong', null, 'Helmio'), h('span', { id: 'set-app-version' }, ''), st.version ? ` · core v${String(st.version).replace(/^v/, '')}` : ''),
           h('div', { class: 'muted' }, `Core: ${conn} · ${running} running agent${running === 1 ? '' : 's'}`)),
         h('div', { class: 'quit-row' }, quitBtn,
           h('span', { class: 'hint' }, 'Closing the window keeps agents running in the background. This stops them too.')))),

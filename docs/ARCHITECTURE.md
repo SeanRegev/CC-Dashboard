@@ -1,7 +1,7 @@
-# CC-Dashboard architecture
+# Helmio architecture
 
 A desktop app that shows all your Claude Code sessions in one window. Windows first, then macOS and Linux.
-Every agent is a real `claude` process in a real terminal; CC-Dashboard never re-implements Claude Code.
+Every agent is a real `claude` process in a real terminal; Helmio never re-implements Claude Code.
 
 ```
 ┌──────────────────────────── Electron app (packages/app) ────────────────────────────┐
@@ -86,7 +86,7 @@ folder. The activity log carries over.
 ## Status line and usage (0.4)
 
 Claude Code's status line gives the exact numbers: the context window, the context used, the cost, and the account's
-rate limits. CC-Dashboard reads them from there instead of estimating them from the transcript.
+rate limits. Helmio reads them from there instead of estimating them from the transcript.
 
 **The relay.** Each agent starts with `--settings <hooks file>`, which sets `statusLine` to a launcher in
 `<CC_HOME>` (`cc-statusline.cmd` on Windows, `cc-statusline.sh` elsewhere; same quoting as `cc-hook`). Claude runs that

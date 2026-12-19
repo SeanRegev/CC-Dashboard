@@ -83,7 +83,7 @@ function register(deps) {
     try { packaged = require('electron').app.isPackaged; } catch { /* not under electron */ }
     const win = new BrowserWindow({
       width: 1180, height: 780, minWidth: 480, minHeight: 320,
-      title: target.title, backgroundColor: '#141312', autoHideMenuBar: true,
+      title: target.title, backgroundColor: '#0B0B1F', autoHideMenuBar: true,
       show: false,
       webPreferences: {
         sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true,

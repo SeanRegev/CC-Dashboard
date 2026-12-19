@@ -57,15 +57,15 @@ test('CI workflow: Windows and Linux jobs with pinned actions and the installer 
   assert.doesNotMatch(runs(win), /install-app-deps/, 'node-pty is Node-API: no rebuild for Electron');
   assert.match(runs(win), /electron-builder --win nsis portable --publish never/);
   assert.match(runs(linux), /xvfb-run -a npm run test:e2e/);
-  const upload = win.steps.find((s) => s.uses === 'actions/upload-artifact@v4' && s.with.name === 'CC-Dashboard-windows');
-  assert.ok(upload, 'uploads the CC-Dashboard-windows artifact');
+  const upload = win.steps.find((s) => s.uses === 'actions/upload-artifact@v4' && s.with.name === 'Helmio-windows');
+  assert.ok(upload, 'uploads the Helmio-windows artifact');
   assert.equal(upload.with.path, 'dist/*.exe');
   assert.equal(upload.with['if-no-files-found'], 'error');
 });
 
 test('electron-builder config: ids, targets, installer options', () => {
   assert.equal(builder.appId, 'dev.ccdashboard.app');
-  assert.equal(builder.productName, 'CC-Dashboard');
+  assert.equal(builder.productName, 'Helmio');
   assert.equal(builder.npmRebuild, false, 'node-pty is Node-API with Windows prebuilds: rebuilding from source only adds toolchain failures');
   for (const f of ['package.json', 'packages/**', 'node_modules/**']) assert.ok(builder.files.includes(f), `files has ${f}`);
   assert.deepEqual(builder.win.target, ['nsis', 'portable']);
@@ -125,4 +125,11 @@ test('node-pty is a Node-API build with Windows prebuilds, so packaging needs no
   for (const f of ['conpty.node', 'conpty_console_list.node', 'winpty-agent.exe', 'winpty.dll']) {
     assert.ok(fs.existsSync(path.join(REPO, 'node_modules', 'node-pty', 'prebuilds', 'win32-x64', f)), `prebuilds/win32-x64/${f} ships with node-pty`);
   }
+});
+
+test('the rename to Helmio keeps the old install and profile: same appId, same userData folder', () => {
+  // Another appId would install a second app next to CC-Dashboard; another userData folder loses tabs and layout.
+  assert.equal(builder.appId, 'dev.ccdashboard.app');
+  const main = fs.readFileSync(path.join(REPO, 'packages', 'app', 'src', 'main', 'main.js'), 'utf8');
+  assert.match(main, /setPath\('userData', path\.join\(app\.getPath\('appData'\), 'CC-Dashboard'\)\)/);
 });

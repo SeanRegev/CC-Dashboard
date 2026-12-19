@@ -266,8 +266,8 @@ export function createDashboardsView(ctx) {
       valueLabel.textContent = isUrl ? 'Address' : 'Command';
       value.placeholder = isUrl ? 'https://…' : kind === 'web' ? 'mytool serve --port 4000' : kind === 'app' ? 'C:\\Tools\\mytool.exe' : 'npx codeburn';
       hint.textContent = isUrl ? 'Opens in your default browser.'
-        : kind === 'terminal' ? 'Runs in a terminal inside CC-Dashboard.'
-          : kind === 'web' ? 'Must print the local address (http://localhost:…) when it is ready; CC-Dashboard opens it.' : 'Starts the program outside CC-Dashboard.';
+        : kind === 'terminal' ? 'Runs in a terminal inside Helmio.'
+          : kind === 'web' ? 'Must print the local address (http://localhost:…) when it is ready; Helmio opens it.' : 'Starts the program outside Helmio.';
     };
     for (const [v, label] of KINDS) {
       seg.append(h('button', { type: 'button', class: 'seg', role: 'radio', dataset: { value: v }, onclick: () => { kind = v; sync(); } }, label));

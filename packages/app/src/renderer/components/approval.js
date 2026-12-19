@@ -99,7 +99,7 @@ export function approvalButtons(ctx, entry, opts = {}) {
   }
   if (!p) {
     box.append(
-      h('span', { class: 'appr-what muted', title: 'CC-Dashboard could not read this prompt. Answer it in the terminal.' }, 'Answer in the terminal'),
+      h('span', { class: 'appr-what muted', title: 'Helmio could not read this prompt. Answer it in the terminal.' }, 'Answer in the terminal'),
       h('button', { class: 'btn small appr-open', title: 'Open the terminal to answer', onclick: () => ctx.openAgent(id) }, icon('terminal'), 'Open'));
     return box;
   }

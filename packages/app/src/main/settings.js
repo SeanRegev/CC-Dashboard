@@ -122,10 +122,10 @@ function applyChrome(win, settings) {
   try {
     const { nativeTheme } = require('electron');
     const light = settings.theme === 'light' || (settings.theme === 'system' && !nativeTheme.shouldUseDarkColors);
-    const bg = light ? '#ECE7E2' : '#141312';
+    const bg = light ? '#EAEAF7' : '#0B0B1F';
     win.setBackgroundColor(bg);
     if (process.platform !== 'darwin' && typeof win.setTitleBarOverlay === 'function') {
-      win.setTitleBarOverlay({ color: bg, symbolColor: light ? '#5C554F' : '#B5AEA7', height: 44 });
+      win.setTitleBarOverlay({ color: bg, symbolColor: light ? '#4A4B7C' : '#B0B0D4', height: 44 });
     }
   } catch { /* no overlay on this platform */ }
 }

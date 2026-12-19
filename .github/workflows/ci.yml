@@ -1,4 +1,4 @@
-# CC-Dashboard CI: tests on Windows (first target) and Linux, Windows installer as an artifact.
+# Helmio CI: tests on Windows (first target) and Linux, Windows installer as an artifact.
 # See docs/RELEASE.md.
 name: CI
 
@@ -75,7 +75,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: CC-Dashboard-windows
+          name: Helmio-windows
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 30

@@ -1,4 +1,4 @@
-# CC-Dashboard: working rules
+# Helmio: working rules
 
 Read `docs/ARCHITECTURE.md` first (and the current milestone's plan, e.g. `docs/M5.md`: who owns which files). The contract between the core and the app is `packages/shared/protocol.js`.
 

@@ -73,7 +73,7 @@ test('check against a fake server: a newer release becomes the notice and is rem
   assert.equal(s.available, true);
   assert.equal(s.latest.version, '9.1.0');
   assert.equal(s.error, '');
-  assert.ok(srv.hits[0].ua && /CC-Dashboard/.test(srv.hits[0].ua));
+  assert.ok(srv.hits[0].ua && /Helmio/.test(srv.hits[0].ua));
   assert.ok(pushed.some((p) => p.checking) && pushed[pushed.length - 1].available, 'the window hears about it');
   assert.equal(up.openRelease(), true);
   assert.deepEqual(opened, ['https://github.com/SeanRegev/CC-Dashboard/releases/tag/v9.1.0']);

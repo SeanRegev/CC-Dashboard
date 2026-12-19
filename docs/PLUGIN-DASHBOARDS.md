@@ -1,6 +1,6 @@
 # Dashboards in your plugin
 
-CC-Dashboard shows a dashboard for every Claude Code plugin that has one. Users find them on the
+Helmio shows a dashboard for every Claude Code plugin that has one. Users find them on the
 **Dashboards** view and open them with one click. This page is for plugin authors: how the app finds
 your dashboard, what each kind does, and what the user sees.
 
@@ -26,11 +26,11 @@ next rule. A plugin with none of these shows no dashboard.
 
 | `kind` | Needs | What happens when the user opens it |
 |---|---|---|
-| `terminal` | `command` | Runs the command in a terminal inside CC-Dashboard. Good for a live text view, like a status screen. |
+| `terminal` | `command` | Runs the command in a terminal inside Helmio. Good for a live text view, like a status screen. |
 | `web` | `command` that prints a local address, or a local `url` | Runs the command (if any), waits for it to print `http://localhost:…`, then opens that address in a locked-down window. |
 | `page` | `file`: an HTML file inside the plugin | Opens the file in a locked-down window. No server needed. |
 | `url` | `url`: any `http(s)` address | Opens the address in the user's default browser. |
-| `app` | `command` | Starts a separate program (outside CC-Dashboard) and forgets it. |
+| `app` | `command` | Starts a separate program (outside Helmio) and forgets it. |
 
 If `kind` is left out, the app picks one: `command` means `terminal`, `file` means `page`, and `url` means
 `web` for a local address or `url` for anything else.
@@ -41,7 +41,7 @@ output is used. If the command stops before it prints one, the app shows its las
 ## Commands need the user's approval
 
 A `command` runs on the user's computer, so the app does not run a plugin's command until the user approves it.
-The first time, CC-Dashboard shows the exact command and asks **Trust and run**. The approval is remembered for that
+The first time, Helmio shows the exact command and asks **Trust and run**. The approval is remembered for that
 exact command text. If the plugin changes its command, the user is asked again.
 
 Pages, local addresses and `url` dashboards need no approval.
@@ -50,7 +50,7 @@ Pages, local addresses and `url` dashboards need no approval.
 
 Page and web dashboards open in their own window, which:
 
-- is sandboxed, with no preload script and no access to Node or to CC-Dashboard;
+- is sandboxed, with no preload script and no access to Node or to Helmio;
 - keeps its own session, separate from the rest of the app;
 - stays on your file's folder (for a page) or on your server's origin (for a web dashboard). Links to anything
   else open in the user's browser.

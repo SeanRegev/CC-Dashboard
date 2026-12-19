@@ -1,6 +1,6 @@
 {
   "name": "cc-dashboard",
-  "productName": "CC-Dashboard",
+  "productName": "Helmio",
   "version": "0.7.0",
   "description": "All your Claude Code sessions in one desktop window.",
   "main": "packages/app/src/main/main.js",

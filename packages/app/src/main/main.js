@@ -25,9 +25,11 @@ const trash = require('./trash.js');
 if (process.env.CC_DISABLE_GPU === '1') app.disableHardwareAcceleration();
 // A custom CC_HOME (tests, side-by-side dev) gets its own Electron profile and single-instance lock.
 if (process.env.CC_HOME) app.setPath('userData', path.join(homeDir(), 'electron-profile'));
+// The app was called CC-Dashboard until 0.7: keep its profile folder, or open tabs and layout would be lost.
+else app.setPath('userData', path.join(app.getPath('appData'), 'CC-Dashboard'));
 
 const APP_ROOT = path.join(__dirname, '..', '..', '..', '..');
-const BG = '#141312';
+const BG = '#0B0B1F';
 
 /** @type {BrowserWindow|null} */
 let win = null;
@@ -75,11 +77,11 @@ function createWindow() {
     minHeight: 700,
     show: false,
     backgroundColor: BG,
-    title: 'CC-Dashboard',
+    title: 'Helmio',
     autoHideMenuBar: true,
     // The renderer's top bar is the title bar; window buttons are drawn over its right end (Windows/Linux).
     titleBarStyle: 'hidden',
-    ...(isMac ? { trafficLightPosition: { x: 14, y: 16 } } : { titleBarOverlay: { color: BG, symbolColor: '#B5AEA7', height: 44 } }),
+    ...(isMac ? { trafficLightPosition: { x: 14, y: 16 } } : { titleBarOverlay: { color: BG, symbolColor: '#B0B0D4', height: 44 } }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

@@ -55,7 +55,7 @@ const SUBAGENT_TYPES = Object.freeze([
   Object.freeze({ id: 'Plan', label: 'Plan', emoji: '📐' }),
   Object.freeze({ id: 'statusline-setup', label: 'Status line', emoji: '⚙️' }),
   Object.freeze({ id: 'claude-code-guide', label: 'Guide', emoji: '📖' }),
-  // The subagents CC-Dashboard gives every Main session (packages/core/src/crew.js).
+  // The subagents Helmio gives every Main session (packages/core/src/crew.js).
   Object.freeze({ id: 'cc-worker-1', label: 'Worker ◆1', emoji: '🔧' }),
   Object.freeze({ id: 'cc-worker-2', label: 'Worker ◆2', emoji: '🔧' }),
   Object.freeze({ id: 'cc-worker-3', label: 'Worker ◆3', emoji: '🔧' }),
@@ -323,7 +323,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  */
 
 /**
- * @typedef {Object} ExternalSession  (v3) A Claude Code session running on this computer that CC-Dashboard did not start.
+ * @typedef {Object} ExternalSession  (v3) A Claude Code session running on this computer that Helmio did not start.
  *                                  Read from Claude's running-session files (<claude config>/sessions/*.json) and its transcript.
  *                                  View only: the app has no terminal for it. external.takeOver moves it into the app.
  * @property {string} id            "ext:<sessionId>"
@@ -391,7 +391,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * @property {string} id
  * @property {string} name
  * @property {'terminal'|'web'|'page'|'url'|'app'} kind
- *                                  terminal: a command run in a CC-Dashboard terminal tab (e.g. `npx codeburn`)
+ *                                  terminal: a command run in a Helmio terminal tab (e.g. `npx codeburn`)
  *                                  web: a command that serves a local page; the app opens the URL it prints
  *                                  page: an HTML file (inside a plugin); url: a web address; app: a program to launch
  * @property {'builtin'|'plugin'|'user'} source

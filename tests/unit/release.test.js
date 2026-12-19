@@ -40,14 +40,14 @@ test('release.js --check-tag is what the workflow runs: exit 0 for this version,
 
 test('release notes link both installers of this version and say how to get past SmartScreen', () => {
   const notes = releaseNotes('1.2.3', 'me/app');
-  assert.match(notes, /releases\/download\/v1\.2\.3\/CC-Dashboard-Setup-1\.2\.3\.exe/);
-  assert.match(notes, /releases\/download\/v1\.2\.3\/CC-Dashboard-Portable-1\.2\.3\.exe/);
+  assert.match(notes, /releases\/download\/v1\.2\.3\/Helmio-Setup-1\.2\.3\.exe/);
+  assert.match(notes, /releases\/download\/v1\.2\.3\/Helmio-Portable-1\.2\.3\.exe/);
   assert.match(notes, /More info → Run anyway/);
   // The file names match what electron-builder produces.
   const builder = /** @type {any} */ (yaml.load(fs.readFileSync(path.join(REPO, 'electron-builder.yml'), 'utf8')));
   assert.equal(builder.nsis.artifactName, '${productName}-Setup-${version}.${ext}');
   assert.equal(builder.portable.artifactName, '${productName}-Portable-${version}.${ext}');
-  assert.equal(pkg.productName, 'CC-Dashboard');
+  assert.equal(pkg.productName, 'Helmio');
 });
 
 test('Release workflow: tag push only, tests and package check before publishing, safe tag handling', () => {

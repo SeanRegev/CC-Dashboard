@@ -25,7 +25,7 @@ function libraryMethods(ctx) {
   const seedSkills = [
     { id: 'user:session-start-hook', name: 'session-start-hook', description: 'Creating and developing startup hooks for Claude Code cloud sessions.', source: 'user', path: path.join(claude, 'skills', 'session-start-hook', 'SKILL.md'), deletable: true },
     { id: 'user:pdf-notes', name: 'pdf-notes', description: 'Summarise a PDF into short notes.', source: 'user', path: path.join(claude, 'skills', 'pdf-notes', 'SKILL.md'), deletable: true },
-    { id: 'project:cc-dashboard:release', name: 'release', description: 'Cut a CC-Dashboard release: bump, tag, publish.', source: 'project', spaceId: 'cc-dashboard', path: path.join(proj, '.claude', 'skills', 'release', 'SKILL.md'), deletable: true },
+    { id: 'project:cc-dashboard:release', name: 'release', description: 'Cut a Helmio release: bump, tag, publish.', source: 'project', spaceId: 'cc-dashboard', path: path.join(proj, '.claude', 'skills', 'release', 'SKILL.md'), deletable: true },
   ];
   for (const s of seedSkills) put(s.path, fm(s.name, s.description));
 

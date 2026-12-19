@@ -8,29 +8,29 @@ import { shortcutFor, shiftEnterNewline } from './logic.js';
 export const TERMINAL_FONT = '"Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace';
 
 export const TERMINAL_THEME = Object.freeze({
-  background: '#1D1B1A',
-  foreground: '#EDE8E3',
-  cursor: '#E8805F',
-  cursorAccent: '#1D1B1A',
-  selectionBackground: 'rgba(232, 128, 95, 0.30)',
-  selectionInactiveBackground: 'rgba(232, 128, 95, 0.16)',
-  black: '#2B2826', red: '#E5786D', green: '#86CF86', yellow: '#F0B44C',
-  blue: '#7DA7F0', magenta: '#B7ACF2', cyan: '#7CC7C2', white: '#D8D1CA',
-  brightBlack: '#6E6761', brightRed: '#F0968C', brightGreen: '#A6E0A6', brightYellow: '#F6CB7E',
-  brightBlue: '#A2C1F6', brightMagenta: '#CFC7F7', brightCyan: '#A3DAD6', brightWhite: '#F6F2EE',
+  background: '#12122C',
+  foreground: '#ECECFB',
+  cursor: '#9A7DFF',
+  cursorAccent: '#12122C',
+  selectionBackground: 'rgba(154, 125, 255, 0.30)',
+  selectionInactiveBackground: 'rgba(154, 125, 255, 0.16)',
+  black: '#26264C', red: '#E5786D', green: '#86CF86', yellow: '#F0B44C',
+  blue: '#7DA7F0', magenta: '#B7ACF2', cyan: '#7CC7C2', white: '#D2D2EC',
+  brightBlack: '#7F7FAA', brightRed: '#F0968C', brightGreen: '#A6E0A6', brightYellow: '#F6CB7E',
+  brightBlue: '#A2C1F6', brightMagenta: '#CFC7F7', brightCyan: '#A3DAD6', brightWhite: '#F6F6FF',
 });
 
 export const TERMINAL_THEME_LIGHT = Object.freeze({
-  background: '#FAF8F6',
-  foreground: '#2A2523',
-  cursor: '#C4553A',
-  cursorAccent: '#FAF8F6',
-  selectionBackground: 'rgba(196, 85, 58, 0.25)',
-  selectionInactiveBackground: 'rgba(196, 85, 58, 0.14)',
-  black: '#2A2523', red: '#B8342A', green: '#2B7A2B', yellow: '#8A6100',
-  blue: '#2A5FB8', magenta: '#7A47C0', cyan: '#1D7A74', white: '#7D746C',
-  brightBlack: '#6E6761', brightRed: '#D14A3F', brightGreen: '#3B953B', brightYellow: '#A67700',
-  brightBlue: '#3F78D6', brightMagenta: '#9560DA', brightCyan: '#2A948D', brightWhite: '#A39A91',
+  background: '#F8F8FE',
+  foreground: '#0A0B4A',
+  cursor: '#5E2BE6',
+  cursorAccent: '#F8F8FE',
+  selectionBackground: 'rgba(94, 43, 230, 0.25)',
+  selectionInactiveBackground: 'rgba(94, 43, 230, 0.14)',
+  black: '#0A0B4A', red: '#B8342A', green: '#2B7A2B', yellow: '#8A6100',
+  blue: '#2A5FB8', magenta: '#7A47C0', cyan: '#1D7A74', white: '#6A6B98',
+  brightBlack: '#62638F', brightRed: '#D14A3F', brightGreen: '#3B953B', brightYellow: '#A67700',
+  brightBlue: '#3F78D6', brightMagenta: '#9560DA', brightCyan: '#2A948D', brightWhite: '#9091B8',
 });
 
 /** Appearance every terminal (existing and new) uses; set with setTerminalAppearance. */

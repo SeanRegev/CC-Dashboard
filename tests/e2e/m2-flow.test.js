@@ -100,7 +100,7 @@ test('5. light theme in Settings reaches every view', async () => {
   await app.press('Escape');
   await app.waitFor(`!document.querySelector('[data-modal]')`);
   assert.equal(await view(), 'board');
-  assert.equal(await app.evaluate(`getComputedStyle(document.body).backgroundColor`), 'rgb(236, 231, 226)');
+  assert.equal(await app.evaluate(`getComputedStyle(document.body).backgroundColor`), 'rgb(234, 234, 247)');
 });
 
 test('6. Library: switch a plugin off, Try it on a skill prefills New agent', async () => {

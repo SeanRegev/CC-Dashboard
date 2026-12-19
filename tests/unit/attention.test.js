@@ -101,5 +101,5 @@ test('notifications: kind sets urgency; needs_you stays until dealt with; unknow
   assert.equal(odd.kind, 'info');
   assert.equal(odd.agentId, null);
   assert.equal(odd.title.length, 200);
-  assert.equal(notificationFor(null).title, 'CC-Dashboard');
+  assert.equal(notificationFor(null).title, 'Helmio');
 });

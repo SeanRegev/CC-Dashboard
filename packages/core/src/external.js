@@ -1,7 +1,7 @@
 // @ts-check
 'use strict';
 /**
- * Claude Code sessions running on this computer that CC-Dashboard did not start (contract v3).
+ * Claude Code sessions running on this computer that Helmio did not start (contract v3).
  * Owner: the Outside sessions track (docs/M3.md). Read from Claude's running-session files
  * (<claude config>/sessions/<pid>.json) and transcripts: no model call, no tokens.
  * external.takeOver ends the outside process and resumes the same conversation as an agent here.
@@ -804,7 +804,7 @@ class External {
       }
       const own = this.ownSessions();
       if (own.ids.has(reg.sessionId) || own.pids.has(reg.pid) || reg.pid === process.ppid) {
-        throw new RpcError(ERRORS.NOT_ALLOWED, 'that session already belongs to CC-Dashboard');
+        throw new RpcError(ERRORS.NOT_ALLOWED, 'that session already belongs to Helmio');
       }
       if (!this.sys.alive(reg.pid)) throw new RpcError(ERRORS.NOT_FOUND, 'that session has ended');
       // The same conversation can be open in more than one place (`claude --resume` twice). The list shows

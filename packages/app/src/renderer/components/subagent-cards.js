@@ -61,7 +61,7 @@ function stateDot(s) {
 }
 
 /**
- * The role a subagent type wears: CC-Dashboard's own subagents (cc-worker-3, cc-tests, ...) get the colour of the
+ * The role a subagent type wears: Helmio's own subagents (cc-worker-3, cc-tests, ...) get the colour of the
  * role of the same name, every other type (Explore, Plan, a plugin's agent) the neutral one.
  * @param {string} [type]
  */

@@ -42,8 +42,8 @@ test('findCore: live core found; stale core.json ignored', async (t) => {
 
 test('coreCommand: packaged uses Electron as Node and the unpacked entry; dev uses node / CC_CORE_NODE', () => {
   const appRoot = path.join('C:', 'app', 'resources', 'app.asar');
-  const packaged = L.coreCommand({ isPackaged: true, execPath: path.join('C:', 'app', 'CC-Dashboard.exe'), appRoot, resourcesPath: path.join('C:', 'app', 'resources'), env: { CC_HOME: 'h' } });
-  assert.equal(packaged.command, path.join('C:', 'app', 'CC-Dashboard.exe'));
+  const packaged = L.coreCommand({ isPackaged: true, execPath: path.join('C:', 'app', 'Helmio.exe'), appRoot, resourcesPath: path.join('C:', 'app', 'resources'), env: { CC_HOME: 'h' } });
+  assert.equal(packaged.command, path.join('C:', 'app', 'Helmio.exe'));
   assert.deepEqual(packaged.args, [path.join('C:', 'app', 'resources', 'app.asar.unpacked', 'packages', 'core', 'src', 'index.js')]);
   assert.equal(packaged.env.ELECTRON_RUN_AS_NODE, '1');
   assert.equal(packaged.env.CC_HOME, 'h');

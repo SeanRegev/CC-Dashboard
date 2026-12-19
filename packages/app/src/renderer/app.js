@@ -271,7 +271,7 @@ client.on('notify', (/** @type {any} */ n) => {
   // Don't ping about an agent you are looking at right now.
   if (n.agentId && document.hasFocus() && visibleIds().has(n.agentId)) return;
   if (!prepareNotification(n)) return; // Settings → Notifications / Sound
-  bridge.notify(n.title || 'CC-Dashboard', n.body || '', n.agentId, { kind: n.kind, silent: true }); // sound: Settings' chime
+  bridge.notify(n.title || 'Helmio', n.body || '', n.agentId, { kind: n.kind, silent: true }); // sound: Settings' chime
 });
 bridge.onSelectAgent((id) => { if (S.entries.has(id)) openAgent(id); });
 
@@ -529,7 +529,7 @@ function emptyState() {
   if (!S.spaces.length && S.loaded) {
     return h('div', { class: 'empty' },
       h('div', { class: 'empty-mark' }),
-      h('div', { class: 'empty-title' }, 'Welcome to CC-Dashboard'),
+      h('div', { class: 'empty-title' }, 'Welcome to Helmio'),
       h('div', { class: 'empty-sub' }, 'Add a project folder as a space, then start agents in it. They keep running when you close this window.'),
       h('div', { class: 'empty-actions' }, h('button', { class: 'btn primary', onclick: addSpace }, icon('folder'), 'Add space')));
   }
@@ -613,7 +613,7 @@ function renderChrome() {
     needs ? h('button', { class: 'needs-pill', title: 'Open the agent that has waited longest', onclick: openNextNeedy }, `◆ ${needs} need${needs === 1 ? 's' : ''} you`) : null,
     h('button', { class: `icon-btn${split ? ' on' : ''}`, id: 'btn-split', title: `${split ? 'Unsplit' : 'Split'} (${MOD}+\\)`, onclick: doToggleSplit }, icon(split ? 'unsplit' : 'split')),
     appMenuButton(ctx));
-  document.title = needs ? `(${needs}) CC-Dashboard` : 'CC-Dashboard';
+  document.title = needs ? `(${needs}) Helmio` : 'Helmio';
   activityDrawer.update(); // M3 Activity UI
   updateAttention(ctx); // taskbar badge + window flash (Approvals track)
 

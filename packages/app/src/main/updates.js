@@ -115,7 +115,7 @@ function createUpdates(deps) {
       const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
       let res;
       try {
-        res = await doFetch(url, { signal: ctl.signal, headers: { accept: 'application/vnd.github+json', 'user-agent': 'CC-Dashboard-update-check' } });
+        res = await doFetch(url, { signal: ctl.signal, headers: { accept: 'application/vnd.github+json', 'user-agent': 'Helmio-update-check' } });
       } finally { clearTimeout(t); }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rel = parseRelease(await res.json(), { allowHttp });

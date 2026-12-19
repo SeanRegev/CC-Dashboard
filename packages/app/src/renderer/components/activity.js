@@ -200,7 +200,7 @@ export function createActivityDrawer(ctx) {
     const S = ctx.state();
     if (id.startsWith('ext:')) {
       const x = (ctx.external() || []).find((s) => s.id === id);
-      return { name: x ? x.name : 'Outside session', badge: h('span', { class: 'role-badge act-outside', title: 'A session CC-Dashboard did not start (view only)' }, h('span', { class: 'role-emoji', 'aria-hidden': 'true' }, '👁'), h('span', { class: 'role-label' }, 'Outside')) };
+      return { name: x ? x.name : 'Outside session', badge: h('span', { class: 'role-badge act-outside', title: 'A session Helmio did not start (view only)' }, h('span', { class: 'role-emoji', 'aria-hidden': 'true' }, '👁'), h('span', { class: 'role-label' }, 'Outside')) };
     }
     const e = S.entries.get(id);
     return { name: e ? e.agent.name : id, badge: e ? roleBadge(e.agent) : null };

@@ -1,24 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- CC-Dashboard app icon (original artwork). Source for build/icon.png and build/icon.ico:
-       regenerate with `npm run icon` (scripts/make-icon.js). -->
-  <defs>
-    <clipPath id="win">
-      <rect x="196" y="252" width="632" height="520" rx="64"/>
-    </clipPath>
-  </defs>
-  <!-- tile -->
-  <rect x="48" y="48" width="928" height="928" rx="208" fill="#141312"/>
-  <rect x="50" y="50" width="924" height="924" rx="206" fill="none" stroke="#2B2826" stroke-width="4"/>
-  <!-- sidebar (filled) -->
-  <rect x="196" y="252" width="196" height="520" fill="#E8805F" clip-path="url(#win)"/>
-  <!-- session rows in the sidebar -->
-  <rect x="240" y="320" width="108" height="40" rx="20" fill="#141312"/>
-  <rect x="240" y="400" width="108" height="40" rx="20" fill="#141312" opacity="0.55"/>
-  <rect x="240" y="480" width="108" height="40" rx="20" fill="#141312" opacity="0.55"/>
-  <!-- terminal window outline -->
-  <rect x="196" y="252" width="632" height="520" rx="64" fill="none" stroke="#E8805F" stroke-width="44"/>
-  <!-- prompt chevron and cursor -->
-  <polyline points="474,428 562,512 474,596" fill="none" stroke="#E8805F" stroke-width="48"
-            stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="600" y="568" width="140" height="48" rx="24" fill="#E8805F"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="a" gradientUnits="userSpaceOnUse" x1="195" y1="480" x2="275" y2="315"><stop offset="0" stop-color="#22C8FE"/><stop offset="1" stop-color="#1F6CFE"/></linearGradient>
+<linearGradient id="b" gradientUnits="userSpaceOnUse" x1="185" y1="500" x2="470" y2="500"><stop offset="0" stop-color="#3340FF"/><stop offset=".4" stop-color="#4031FC"/><stop offset=".75" stop-color="#3819CF"/><stop offset="1" stop-color="#3412BF"/></linearGradient>
+<linearGradient id="c" gradientUnits="userSpaceOnUse" x1="415" y1="325" x2="515" y2="425"><stop offset="0" stop-color="#3528FF"/><stop offset="1" stop-color="#B052FC"/></linearGradient>
+<linearGradient id="d" gradientUnits="userSpaceOnUse" x1="418" y1="535" x2="530" y2="560"><stop offset="0" stop-color="#B552FC"/><stop offset="1" stop-color="#5E0CDC"/></linearGradient>
+</defs>
+<rect x="40" y="40" width="944" height="944" rx="212" fill="#FFFFFF"/><rect x="43" y="43" width="938" height="938" rx="209" fill="none" stroke="#DCDCF2" stroke-width="6"/><g transform="translate(-188.3 -374.8) scale(1.964)"><path fill="url(#a)" d="M180.5 395C181 345 218 306 261 306C289 306 310 329 310 357C310 381 300 400 282 413C250 432 222 453 203 474C196 483 183 481 182 468Z"/>
+<path fill="url(#d)" d="M534 385L535 520C535 565 490 611 452 611C424 611 402 588 402 560C402 546 406 536 413 527C420 513 431 502 445 492C490 474 526 432 534 385Z"/>
+<path fill="#AC68FA" d="M372 491L446 491C431 502 420 514 413 527C406 508 393 496 372 491Z"/>
+<path fill="url(#b)" d="M179 556C179 500 270 405 360 405C415 405 455 432 488 466C474 480 459 489 445 492L357 491C320 491 299 514 293 555C289 590 265 611 234 611C203 611 179 587 179 556Z"/>
+<path fill="url(#c)" d="M402 345C402 315 424 292 452 292C495 292 534 335 534 385C530 415 518 437 500 453C482 436 462 421 440 407C416 394 402 372 402 345Z"/></g>
 </svg>

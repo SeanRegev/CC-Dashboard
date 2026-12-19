@@ -1,4 +1,4 @@
-# Releasing CC-Dashboard
+# Releasing Helmio
 
 ## What CI does
 
@@ -36,7 +36,7 @@ The tag starts `.github/workflows/release.yml` (Windows, `windows-2022`):
    only from `main`, and only if it doesn't exist yet.)
 2. `npm ci` → `npm test` → `npm run test:e2e` → `electron-builder --win nsis portable` → `check-package.js`.
 3. `SHA256SUMS.txt` for the two exe files.
-4. `gh release create`: a GitHub Release titled *CC-Dashboard X.Y.Z* with the installer, the portable exe and the
+4. `gh release create`: a GitHub Release titled *Helmio X.Y.Z* with the installer, the portable exe and the
    checksums. Its notes are an install section (`release.js --notes`) followed by GitHub's generated changelog
    (merged pull requests and contributors since the previous tag). A version with a suffix becomes a **pre-release**.
 
@@ -57,27 +57,27 @@ Every CI run also keeps the installer as a workflow artifact for 30 days:
 
 1. Open the repository on GitHub → **Actions** → **CI**.
 2. Click the run for the commit you want (green check).
-3. Scroll to **Artifacts** at the bottom of the run page and download **CC-Dashboard-windows** (a zip; artifacts
+3. Scroll to **Artifacts** at the bottom of the run page and download **Helmio-windows** (a zip; artifacts
    are kept 30 days and you must be signed in to GitHub).
 4. Unzip it. Inside:
-   - `CC-Dashboard-Setup-<version>.exe`: the installer (recommended).
-   - `CC-Dashboard-Portable-<version>.exe`: runs without installing.
+   - `Helmio-Setup-<version>.exe`: the installer (recommended).
+   - `Helmio-Portable-<version>.exe`: runs without installing.
 
 ## Before you install
 
 - **Windows 10 or 11, 64-bit.**
 - **Claude Code installed natively on Windows and signed in.** Open PowerShell and run `claude`. It must start and
-  be logged in. CC-Dashboard starts that same `claude` for every agent; it does not install or sign in to Claude
+  be logged in. Helmio starts that same `claude` for every agent; it does not install or sign in to Claude
   for you. (Claude Code inside WSL only is not enough: `claude` must work in a normal PowerShell window.)
 
 ## Install
 
-1. Run `CC-Dashboard-Setup-<version>.exe`.
+1. Run `Helmio-Setup-<version>.exe`.
 2. The app is not code-signed yet, so Windows SmartScreen shows **"Windows protected your PC"**.
    Click **More info** → **Run anyway**. (The portable exe shows the same warning.)
 3. Choose per-user or all-users, pick an install folder if you want, and finish. You get a desktop shortcut and a
-   Start-menu entry, **CC-Dashboard**.
-4. Uninstall from **Settings → Apps → Installed apps → CC-Dashboard**. Your data in `%USERPROFILE%\.cc-dashboard`
+   Start-menu entry, **Helmio**.
+4. Uninstall from **Settings → Apps → Installed apps → Helmio**. Your data in `%USERPROFILE%\.cc-dashboard`
    (spaces, agents) is kept.
 
 ## Building locally
@@ -95,7 +95,7 @@ Every CI run also keeps the installer as a workflow artifact for 30 days:
 The installed layout is (`<install>` = the chosen folder, e.g. `%LOCALAPPDATA%\Programs\CC-Dashboard`):
 
 ```
-<install>\CC-Dashboard.exe
+<install>\Helmio.exe
 <install>\resources\app.asar                      main process + renderer (read-only archive)
 <install>\resources\app.asar.unpacked\packages\core\...      the core, on disk
 <install>\resources\app.asar.unpacked\packages\shared\...    the contract, on disk

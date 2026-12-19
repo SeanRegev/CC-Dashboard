@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="build/icon.png" width="96" alt="CC-Dashboard icon">
+<img src="build/icon.png" width="96" alt="Helmio icon">
 
-# CC-Dashboard
+# Helmio
 
 **All your Claude Code sessions in one desktop window.**
 
@@ -14,7 +14,7 @@ and jump straight to it. Every agent is the real `claude` in a real terminal.
 
 </div>
 
-![CC-Dashboard with three Claude Code agents in the weather-cli project: fix-tests is asking for permission to run npm test, its terminal is open on the right](docs/images/main-window.png)
+![Helmio with three Claude Code agents in the weather-cli project: fix-tests is asking for permission to run npm test, its terminal is open on the right](docs/images/main-window.png)
 
 <sub>The pictures are screenshots of the real app. Most show real Claude Code sessions (Haiku) working on two small demo
 projects ([`scripts/readme-screenshots.js`](scripts/readme-screenshots.js)). The ones with a `cc-dashboard` project, and
@@ -42,7 +42,7 @@ the CodeBurn card, show made-up demo data ([`scripts/readme-screenshots-m4.js`](
 - **Your Claude subscription and `/rc` (0.7).** Agents use your claude.ai login, so you can [follow them from your phone](#follow-an-agent-from-your-phone).
 - **Tips to spend less (0.7).** Once a day a small card shows [CodeBurn's suggestions](#codeburn-suggestions). Claude can carry one out, and asks before each change.
 - **A cleaner top bar (0.5).** One **View ▾** menu holds all the views, and the usage gauges are easy to read at a glance.
-- **Nothing re-implemented.** It's Claude Code as you know it, with your settings, skills and `CLAUDE.md`. CC-Dashboard only adds its own hooks (to learn each agent's status) when it starts `claude`; your settings files are never edited.
+- **Nothing re-implemented.** It's Claude Code as you know it, with your settings, skills and `CLAUDE.md`. Helmio only adds its own hooks (to learn each agent's status) when it starts `claude`; your settings files are never edited.
 
 | Two agents side by side (`Ctrl+\`) | Jump to any agent in any project (`Ctrl+K`) |
 |---|---|
@@ -57,13 +57,13 @@ the CodeBurn card, show made-up demo data ([`scripts/readme-screenshots-m4.js`](
 1. **Install Claude Code on Windows itself** and sign in. In PowerShell, `claude --version` must print a version.
    A Claude Code that only lives inside WSL is not visible to Windows apps. See the
    [Claude Code docs](https://docs.anthropic.com/en/docs/claude-code) for the Windows install.
-2. **Download** `CC-Dashboard-Setup-<version>.exe` from the [latest release](https://github.com/SeanRegev/CC-Dashboard/releases/latest).
-   (Prefer no install? Take `CC-Dashboard-Portable-<version>.exe` and run it from anywhere.)
+2. **Download** `Helmio-Setup-<version>.exe` from the [latest release](https://github.com/SeanRegev/CC-Dashboard/releases/latest).
+   (Prefer no install? Take `Helmio-Portable-<version>.exe` and run it from anywhere.)
 3. **Run it.** The app is not code-signed yet, so Windows SmartScreen says *"Windows protected your PC"*.
    Click **More info**, then **Run anyway**. The installer lets you pick the folder and adds Start-menu and desktop shortcuts.
 
 Each release lists SHA-256 checksums in `SHA256SUMS.txt` if you want to verify the download
-(`Get-FileHash .\CC-Dashboard-Setup-<version>.exe` in PowerShell).
+(`Get-FileHash .\Helmio-Setup-<version>.exe` in PowerShell).
 
 ## Using it
 
@@ -87,7 +87,7 @@ In an agent's prompt, `Enter` sends and `Shift+Enter` starts a new line. The New
 Type `/rc` (or `/remote-control`) in an agent's terminal. Claude Code shows a link: open it on your phone or at claude.ai to
 read along, write to the agent and approve its tools.
 
-This is Claude Code's own Remote Control, and it needs a claude.ai login. CC-Dashboard uses that login by default, also
+This is Claude Code's own Remote Control, and it needs a claude.ai login. Helmio uses that login by default, also
 when `ANTHROPIC_API_KEY` is set on your computer. If `/rc` is missing, run `claude` in a normal terminal, sign in with
 `/login`, and start a new agent. The switch is **Use my Claude subscription** in [Settings](#settings).
 
@@ -245,7 +245,7 @@ setting applies from the next start.
 
 **Library → Code index** lists your spaces, with a Turn on / Turn off button for each one. Turning it on adds **codegraph**, a local
 index of your code, as an MCP server for that space. The server is pinned to a version and runs without telemetry.
-CC-Dashboard writes it to the space's own `mcp.json` and starts the space's agents with `--mcp-config`, so your
+Helmio writes it to the space's own `mcp.json` and starts the space's agents with `--mcp-config`, so your
 `~/.claude.json` is never touched. When the last agent of a space ends, the indexer process that codegraph left behind
 is stopped.
 
@@ -364,7 +364,7 @@ same list as the session's own subagents, not nested under their parent.
 
 ### Sessions started outside the app
 
-Claude Code sessions that run on this computer but were not started in CC-Dashboard (in a terminal, VS Code or
+Claude Code sessions that run on this computer but were not started in Helmio (in a terminal, VS Code or
 another editor) appear as view-only tiles under their project. A tile shows where the session runs, its state, the
 tool it is using and its recent activity. The app has no terminal for these sessions, so there is no typing and no
 Allow or Deny. **Activity** shows what they do.
@@ -405,14 +405,14 @@ Press `Ctrl+,` (or use the ⋯ menu) for Settings. Changes apply at once.
 
 ### Updates
 
-- **Update notice.** Once a day, CC-Dashboard checks the latest release on GitHub. A newer version appears as a small
+- **Update notice.** Once a day, Helmio checks the latest release on GitHub. A newer version appears as a small
   notice in the ⋯ menu and in Settings, with a button to the release page. Click **Check for updates** in Settings to
   check now. Turn the daily check off in Settings. If you are offline, the check fails quietly.
 - **Version banner.** If you install an update while the background service is running, the service is still the old
   one. The app then shows a banner: *"The background service is from version X. Restart it to finish the update. Your
   agents will stop and can be resumed."* **Restart now** does that.
 - **How to update:** in Settings (or the ⋯ menu) choose **Quit and stop all agents**, then run the new installer, or the
-  new portable exe, over the old one. Open CC-Dashboard again. Your spaces and agents stay where they are.
+  new portable exe, over the old one. Open Helmio again. Your spaces and agents stay where they are.
 
 The app does not download or install updates by itself yet. Each release is a file you run yourself.
 
@@ -451,10 +451,10 @@ All other keys go straight to Claude Code.
 
 ### Closing, stopping, uninstalling
 
-- **Closing the window** leaves your agents running in the background core. Open CC-Dashboard again to get them back.
+- **Closing the window** leaves your agents running in the background core. Open Helmio again to get them back.
 - **Stop** (top right of a pane) ends that agent's `claude` process. Its record and conversation stay: open it and click **Resume** to continue.
 - **Quit and stop all agents** (Settings, or the ⋯ menu) stops the background service and every agent. Each agent keeps its conversation, so you can resume it later.
-- **The core** keeps running until you sign out, shut down or choose Quit and stop all agents. If you cannot reach it, end the *CC-Dashboard* background process in Task Manager.
+- **The core** keeps running until you sign out, shut down or choose Quit and stop all agents. If you cannot reach it, end the *Helmio* background process in Task Manager.
 - **Uninstall** from *Settings → Apps*. Your spaces and agent list stay in `%USERPROFILE%\.cc-dashboard`; delete that folder to remove them too.
   Claude Code's own conversations stay where Claude Code keeps them.
 
@@ -474,7 +474,7 @@ All other keys go straight to Claude Code.
 ### Does the activity log cost tokens?
 
 No. The log is built from Claude Code's hook events, and for outside sessions from Claude's own transcript files.
-CC-Dashboard never calls a model to write or read it.
+Helmio never calls a model to write or read it.
 
 ### Is the cost in the Usage tables what I pay?
 
@@ -489,7 +489,7 @@ review.
 ## How it works
 
 ```
-┌──────────────── CC-Dashboard window (Electron) ────────────────┐
+┌──────────────── Helmio window (Electron) ────────────────┐
 │  sidebar: spaces · agents · needs-you      tabs + split panes  │
 └──────────────▲──────────────────────────────────────────────────┘
                │ WebSocket on 127.0.0.1, token auth
@@ -522,7 +522,7 @@ You need Node 22 and Git. On Windows the terminal library installs from prebuilt
 
 ```bash
 git clone https://github.com/SeanRegev/CC-Dashboard.git
-cd CC-Dashboard
+cd Helmio
 npm ci
 npm run app          # start the app (it starts the core)
 ```

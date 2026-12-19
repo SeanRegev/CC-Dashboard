@@ -90,7 +90,7 @@ jobs:
           if [[ "$TAG" == *-* ]]; then prerelease="--prerelease"; fi
           # --target: when run by hand the tag doesn't exist yet; gh creates it on this commit.
           gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
-            --title "CC-Dashboard ${TAG#v}" \
+            --title "Helmio ${TAG#v}" \
             --notes-file release-notes.md --generate-notes $prerelease
 
       - name: Upload build logs (on failure)

@@ -41,7 +41,7 @@ test('defaults: dark theme, 13px terminal, nothing saved yet', async () => {
   await app.waitFor(`document.querySelector('.term-slot[data-agent="docs-pass"] .xterm-rows')`);
   assert.equal(await app.evaluate('document.documentElement.dataset.theme'), 'dark');
   assert.equal(await rowFont('docs-pass'), '13px');
-  assert.equal(await theme('docs-pass'), 'rgb(29, 27, 26)');
+  assert.equal(await theme('docs-pass'), 'rgb(18, 18, 44)');
 });
 
 test('Ctrl+, opens Settings; Light changes the page and every terminal', async () => {
@@ -51,8 +51,8 @@ test('Ctrl+, opens Settings; Light changes the page and every terminal', async (
   for (const w of ['Appearance', 'Terminal', 'Notifications', 'About', 'Quit and stop all agents', 'Only when an agent needs me']) assert.match(text, new RegExp(w));
   await app.click('[data-name="theme"] [data-value="light"]');
   await app.waitFor(`document.documentElement.dataset.theme === 'light'`);
-  await app.waitFor(`getComputedStyle(document.body).backgroundColor === 'rgb(236, 231, 226)'`);
-  await until(async () => (await theme('docs-pass')) === 'rgb(250, 248, 246)');
+  await app.waitFor(`getComputedStyle(document.body).backgroundColor === 'rgb(234, 234, 247)'`);
+  await until(async () => (await theme('docs-pass')) === 'rgb(248, 248, 254)');
   await until(() => (savedSettings() || {}).theme === 'light');
   await app.press('Escape');
   await app.waitFor(`!document.querySelector('[data-modal]')`);
@@ -73,7 +73,7 @@ test('font size applies to the terminals and the preview', async () => {
   await app.click('.agent-card[data-agent="old-spike"]');
   await app.waitFor(`document.querySelector('.term-slot[data-agent="old-spike"] .xterm-rows')`);
   await until(async () => (await rowFont('old-spike')) === '18px');
-  assert.equal(await theme('old-spike'), 'rgb(250, 248, 246)');
+  assert.equal(await theme('old-spike'), 'rgb(248, 248, 254)');
 });
 
 test('settings persist across an app restart', async () => {
@@ -86,7 +86,7 @@ test('settings persist across an app restart', async () => {
   await app.click('.agent-card[data-agent="docs-pass"]');
   await app.waitFor(`document.querySelector('.term-slot[data-agent="docs-pass"] .xterm-rows')`);
   await until(async () => (await rowFont('docs-pass')) === '18px');
-  assert.equal(await theme('docs-pass'), 'rgb(250, 248, 246)');
+  assert.equal(await theme('docs-pass'), 'rgb(248, 248, 254)');
   await app.press(',', comma);
   await app.waitFor(`document.querySelector('[data-modal="settings"]')`);
   assert.equal(await app.evaluate(`document.querySelector('[data-name="theme"] .seg.on').dataset.value`), 'light');

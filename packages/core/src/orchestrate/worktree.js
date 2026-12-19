@@ -382,7 +382,7 @@ class Worktrees {
   async identity(cwd) {
     const [n, e] = await Promise.all([git(['config', 'user.name'], { cwd }), git(['config', 'user.email'], { cwd })]);
     const out = [];
-    if (!n.stdout.trim()) out.push('-c', 'user.name=CC-Dashboard');
+    if (!n.stdout.trim()) out.push('-c', 'user.name=Helmio');
     if (!e.stdout.trim()) out.push('-c', 'user.email=cc-dashboard@localhost');
     return out;
   }

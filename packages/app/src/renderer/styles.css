@@ -1,28 +1,28 @@
-/* CC-Dashboard: dark, warm, quiet. Tokens first. */
+/* Helmio: dark navy with the logo's blue and violet. Tokens first. */
 :root {
-  --bg: #141312;
-  --panel: #1D1B1A;
-  --card: #262321;
-  --card-hi: #2D2A27;
-  --line: #3A3633;
-  --line-soft: #2E2B28;
-  --text: #EDE8E3;
-  --muted: #B5AEA7;
-  --faint: #857D76;
-  --accent: #E8805F;
-  --accent-soft: rgba(232, 128, 95, 0.14);
+  --bg: #0B0B1F;
+  --panel: #12122C;
+  --card: #1A1A3B;
+  --card-hi: #222249;
+  --line: #37376A;
+  --line-soft: #26264C;
+  --text: #ECECFB;
+  --muted: #B0B0D4;
+  --faint: #8686B0;
+  --accent: #9A7DFF;
+  --accent-soft: rgba(154, 125, 255, 0.16);
 
   --needs: #F0B44C;
   --working: #86CF86;
-  --idle: #B7ACF2;
-  --starting: #7DA7F0;
-  --stopped: #857D76;
+  --idle: #5CC8F5;
+  --starting: #8FA6FF;
+  --stopped: #8686B0;
 
-  --accent-hi: #F09A78;
-  --accent-lo: #C9603F;
-  --accent-text: #E9B9A7;
-  --on-accent: #1B1210;
-  --mark-ink: rgba(20, 19, 18, .78);
+  --accent-hi: #B29BFF;
+  --accent-lo: #7134FB;
+  --accent-text: #CBBDFF;
+  --on-accent: #0B0B2A;
+  --mark-ink: rgba(11, 11, 42, .78);
   --needs-text: #E9D2A6;
   --needs-ink: var(--needs); /* amber text on a needs-you tint */
   --working-ink: var(--working); /* green text on a working tint */
@@ -30,9 +30,9 @@
   --danger-text: #F0968C;
   --banner-bg: #2A2420;
   --banner-text: #F3DDB3;
-  --placeholder: #6E6761;
-  --scroll: #3E3936;
-  --scroll-hi: #4D4743;
+  --placeholder: #7676A2;
+  --scroll: #3A3A66;
+  --scroll-hi: #4C4C80;
   --panel-2: rgba(255, 255, 255, 0.08);
   --foot-bg: rgba(0, 0, 0, 0.12);
   --tint-1: rgba(255, 255, 255, 0.03);
@@ -41,12 +41,12 @@
   --shadow-line: rgba(0, 0, 0, .25);
   --shadow-pop: 0 10px 30px rgba(0, 0, 0, .45);
   --shadow-modal: 0 24px 64px rgba(0, 0, 0, .55);
-  --backdrop: rgba(10, 9, 8, .58);
-  --accent-rgb: 232, 128, 95;
+  --backdrop: rgba(6, 6, 20, .62);
+  --accent-rgb: 154, 125, 255;
   --needs-rgb: 240, 180, 76;
   --working-rgb: 134, 207, 134;
-  --idle-rgb: 183, 172, 242;
-  --starting-rgb: 125, 167, 240;
+  --idle-rgb: 92, 200, 245;
+  --starting-rgb: 143, 166, 255;
   --danger-rgb: 229, 120, 109;
 
   --radius: 12px;
@@ -62,27 +62,27 @@
 
 /* ---------- light theme (Settings → Appearance; "System" follows the OS) ---------- */
 :root[data-theme="light"] {
-  --bg: #ECE7E2;
-  --panel: #FAF8F6;
+  --bg: #EAEAF7;
+  --panel: #F8F8FE;
   --card: #FFFFFF;
-  --card-hi: #F1ECE7;
-  --line: #D3CBC3;
-  --line-soft: #E4DED8;
-  --text: #2A2523;
-  --muted: #5C554F;
-  --faint: #7D746C;
-  --accent: #C25339;
-  --accent-soft: rgba(196, 85, 58, 0.12);
-  --accent-hi: #D26A4E;
-  --accent-lo: #A84429;
-  --accent-text: #A84429;
+  --card-hi: #EFEFFB;
+  --line: #CBCBE4;
+  --line-soft: #DEDEF0;
+  --text: #0A0B4A;
+  --muted: #4A4B7C;
+  --faint: #6A6B98;
+  --accent: #5E2BE6;
+  --accent-soft: rgba(94, 43, 230, 0.11);
+  --accent-hi: #7134FB;
+  --accent-lo: #4720C4;
+  --accent-text: #4720C4;
   --on-accent: #FFFFFF;
   --mark-ink: rgba(255, 255, 255, .9);
   --needs: #A86408;
-  --working: #2B7D3A;
-  --idle: #6451C4;
-  --starting: #2A64B8;
-  --stopped: #8A8179;
+  --working: #277535;
+  --idle: #09628E;
+  --starting: #2F55D4;
+  --stopped: #7A7BA4;
   --needs-text: #7A4A06;
   --needs-ink: #7A4A06;
   --working-ink: #226B30;
@@ -90,49 +90,49 @@
   --danger-text: #B02F25;
   --banner-bg: #FFF4DD;
   --banner-text: #6B4308;
-  --placeholder: #A39A91;
-  --scroll: #CFC7BF;
-  --scroll-hi: #B8AFA6;
+  --placeholder: #9091B8;
+  --scroll: #C4C4DE;
+  --scroll-hi: #ABABCC;
   --panel-2: rgba(0, 0, 0, 0.07);
   --foot-bg: rgba(0, 0, 0, 0.03);
   --tint-1: rgba(0, 0, 0, 0.03);
   --tint-2: rgba(0, 0, 0, 0.05);
   --tint-3: rgba(0, 0, 0, 0.08);
   --shadow-line: rgba(0, 0, 0, .08);
-  --shadow-pop: 0 10px 30px rgba(60, 40, 20, .18);
-  --shadow-modal: 0 24px 64px rgba(60, 40, 20, .28);
-  --backdrop: rgba(60, 50, 44, .35);
-  --accent-rgb: 196, 85, 58;
+  --shadow-pop: 0 10px 30px rgba(20, 20, 80, .18);
+  --shadow-modal: 0 24px 64px rgba(20, 20, 80, .28);
+  --backdrop: rgba(30, 30, 80, .35);
+  --accent-rgb: 94, 43, 230;
   --needs-rgb: 168, 100, 8;
-  --working-rgb: 43, 125, 58;
-  --idle-rgb: 100, 81, 196;
-  --starting-rgb: 42, 100, 184;
+  --working-rgb: 39, 117, 53;
+  --idle-rgb: 9, 98, 142;
+  --starting-rgb: 47, 85, 212;
   --danger-rgb: 194, 59, 48;
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
-    --bg: #ECE7E2;
-    --panel: #FAF8F6;
+    --bg: #EAEAF7;
+    --panel: #F8F8FE;
     --card: #FFFFFF;
-    --card-hi: #F1ECE7;
-    --line: #D3CBC3;
-    --line-soft: #E4DED8;
-    --text: #2A2523;
-    --muted: #5C554F;
-    --faint: #7D746C;
-    --accent: #C25339;
-    --accent-soft: rgba(196, 85, 58, 0.12);
-    --accent-hi: #D26A4E;
-    --accent-lo: #A84429;
-    --accent-text: #A84429;
+    --card-hi: #EFEFFB;
+    --line: #CBCBE4;
+    --line-soft: #DEDEF0;
+    --text: #0A0B4A;
+    --muted: #4A4B7C;
+    --faint: #6A6B98;
+    --accent: #5E2BE6;
+    --accent-soft: rgba(94, 43, 230, 0.11);
+    --accent-hi: #7134FB;
+    --accent-lo: #4720C4;
+    --accent-text: #4720C4;
     --on-accent: #FFFFFF;
     --mark-ink: rgba(255, 255, 255, .9);
     --needs: #A86408;
-    --working: #2B7D3A;
-    --idle: #6451C4;
-    --starting: #2A64B8;
-    --stopped: #8A8179;
+    --working: #277535;
+    --idle: #09628E;
+    --starting: #2F55D4;
+    --stopped: #7A7BA4;
     --needs-text: #7A4A06;
     --needs-ink: #7A4A06;
     --working-ink: #226B30;
@@ -140,23 +140,23 @@
     --danger-text: #B02F25;
     --banner-bg: #FFF4DD;
     --banner-text: #6B4308;
-    --placeholder: #A39A91;
-    --scroll: #CFC7BF;
-    --scroll-hi: #B8AFA6;
+    --placeholder: #9091B8;
+    --scroll: #C4C4DE;
+    --scroll-hi: #ABABCC;
     --panel-2: rgba(0, 0, 0, 0.07);
     --foot-bg: rgba(0, 0, 0, 0.03);
     --tint-1: rgba(0, 0, 0, 0.03);
     --tint-2: rgba(0, 0, 0, 0.05);
     --tint-3: rgba(0, 0, 0, 0.08);
     --shadow-line: rgba(0, 0, 0, .08);
-    --shadow-pop: 0 10px 30px rgba(60, 40, 20, .18);
-    --shadow-modal: 0 24px 64px rgba(60, 40, 20, .28);
-    --backdrop: rgba(60, 50, 44, .35);
-    --accent-rgb: 196, 85, 58;
+    --shadow-pop: 0 10px 30px rgba(20, 20, 80, .18);
+    --shadow-modal: 0 24px 64px rgba(20, 20, 80, .28);
+    --backdrop: rgba(30, 30, 80, .35);
+    --accent-rgb: 94, 43, 230;
     --needs-rgb: 168, 100, 8;
-    --working-rgb: 43, 125, 58;
-    --idle-rgb: 100, 81, 196;
-    --starting-rgb: 42, 100, 184;
+    --working-rgb: 39, 117, 53;
+    --idle-rgb: 9, 98, 142;
+    --starting-rgb: 47, 85, 212;
     --danger-rgb: 194, 59, 48;
     color-scheme: light;
   }
@@ -240,19 +240,7 @@ kbd {
   padding-left: 18px;
 }
 .platform-darwin .brand { padding-left: 84px; }
-.brand-mark {
-  width: 20px; height: 20px; border-radius: 6px; flex: none;
-  background:
-    radial-gradient(circle at 30% 30%, var(--tint-3), transparent 55%),
-    linear-gradient(135deg, var(--accent-hi), var(--accent) 55%, var(--accent-lo));
-  box-shadow: 0 0 0 1px var(--tint-3) inset, 0 2px 8px rgba(var(--accent-rgb), .25);
-  position: relative;
-}
-.brand-mark::after {
-  content: ""; position: absolute; inset: 6px 5px;
-  border-left: 2px solid var(--mark-ink); border-right: 2px solid var(--mark-ink);
-  border-radius: 1px;
-}
+.brand-mark { width: 24px; height: 24px; flex: none; background: url('img/helmio-mark.svg') center / contain no-repeat; }
 .brand-name { font-weight: 650; font-size: 13.5px; letter-spacing: .01em; }
 
 .crumb { flex: 0 1 auto; display: flex; align-items: center; min-width: 0; max-width: 200px; }
@@ -586,7 +574,7 @@ button.btn:disabled, button.btn.primary:disabled { opacity: 1; background: var(-
   margin-bottom: 4px;
 }
 .empty-icon .icon, .empty-icon svg { width: 24px; height: 24px; }
-.empty-mark { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--accent-hi), var(--accent) 55%, var(--accent-lo)); margin-bottom: 6px; }
+.empty-mark { width: 64px; height: 64px; background: url('img/helmio-mark.svg') center / contain no-repeat; margin-bottom: 6px; }
 .empty-title { font-size: 17px; font-weight: 650; }
 .empty-sub { color: var(--muted); max-width: 420px; }
 .empty-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }

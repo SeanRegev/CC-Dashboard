@@ -14,7 +14,7 @@ export const SUBAGENT_TYPES = Object.freeze([
   Object.freeze({ id: 'Plan', label: 'Plan', emoji: '📐' }),
   Object.freeze({ id: 'statusline-setup', label: 'Status line', emoji: '⚙️' }),
   Object.freeze({ id: 'claude-code-guide', label: 'Guide', emoji: '📖' }),
-  // The subagents CC-Dashboard gives every Main session (packages/core/src/crew.js).
+  // The subagents Helmio gives every Main session (packages/core/src/crew.js).
   Object.freeze({ id: 'cc-worker-1', label: 'Worker ◆1', emoji: '🔧' }),
   Object.freeze({ id: 'cc-worker-2', label: 'Worker ◆2', emoji: '🔧' }),
   Object.freeze({ id: 'cc-worker-3', label: 'Worker ◆3', emoji: '🔧' }),

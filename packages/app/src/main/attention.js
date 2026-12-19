@@ -156,7 +156,7 @@ function createAttention(deps) {
  * @param {any} msg @returns {{title: string, body: string, agentId: string|null, kind: string, options: Record<string, any>}}
  */
 function notificationFor(msg) {
-  const title = String((msg && msg.title) || 'CC-Dashboard').slice(0, 200);
+  const title = String((msg && msg.title) || 'Helmio').slice(0, 200);
   const body = String((msg && msg.body) || '').slice(0, 500);
   const agentId = msg && typeof msg.agentId === 'string' ? msg.agentId : null;
   const kind = msg && ['needs_you', 'done', 'exited', 'info'].includes(msg.kind) ? msg.kind : 'info';

@@ -33,7 +33,7 @@ function findUnpackedDir() {
   const given = args.find((a) => !a.startsWith('--'));
   if (given) return path.resolve(given);
   const dist = path.join(ROOT, 'dist');
-  const candidates = ['win-unpacked', 'linux-unpacked', 'mac/CC-Dashboard.app/Contents', 'mac-arm64/CC-Dashboard.app/Contents'];
+  const candidates = ['win-unpacked', 'linux-unpacked', 'mac/Helmio.app/Contents', 'mac-arm64/Helmio.app/Contents'];
   for (const c of candidates) if (fs.existsSync(path.join(dist, c))) return path.join(dist, c);
   throw new Error(`no unpacked app found under ${dist} (build one with: npx electron-builder --dir --publish never)`);
 }

@@ -1,7 +1,7 @@
 // @ts-check
 'use strict';
 /**
- * Subagents and the activity log of the sessions CC-Dashboard started (contract v3). Owner: the
+ * Subagents and the activity log of the sessions Helmio started (contract v3). Owner: the
  * Subagents track (docs/M3.md). Everything here comes from hook events: no model call, no tokens.
  *
  *   SessionLog   pure bookkeeping for one agent: hook event -> ActivityEntry lines + Subagent changes

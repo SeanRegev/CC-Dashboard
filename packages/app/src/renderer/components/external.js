@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Outside sessions (contract v3 ExternalSession): Claude Code sessions that run on this computer but that
- * CC-Dashboard did not start (a terminal, VS Code, ...). Owner: the Outside UI track (M3).
+ * Helmio did not start (a terminal, VS Code, ...). Owner: the Outside UI track (M3).
  *
  * They are view only: the app has no terminal for them, so no Allow / Deny and no typing. What you can do is look
  * at their activity (ctx.openActivity) and take one over (external.takeOver), which ends the outside process and
