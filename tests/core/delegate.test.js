@@ -172,7 +172,7 @@ test('bad requests are explained, and leave nothing behind', async (t) => {
 });
 
 test('a difficulty instead of a tool: Helmio picks by the table and says why; level 5 goes to the user', async (t) => {
-  const { core, space, call, agent, rpc, boss } = await setup(t, { env: { CC_FAKE_CODEX: 'loggedin' } });
+  const { core, space, call, agent, rpc, boss } = await setup(t, { env: { CC_FAKE_CODEX: 'loggedin', CC_FAKE_AUTH: JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' }) } });
   const how = async () => (await rpc(boss.id, 'initialize', { protocolVersion: '2025-06-18' })).body.result.instructions;
   const start = async (args) => {
     const r = await call('create_agent', { name: 'job', task: ANSWER, ...args });
