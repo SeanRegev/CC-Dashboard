@@ -102,6 +102,15 @@ test('meterModel: only the windows that are present', async () => {
   assert.equal(m.text, 'week 40%');
 });
 
+test('Codex limits: named after their plan, and the meter redraws at the reset of either plan', async () => {
+  const { meterModel, nextResetDelay } = await load();
+  const codexLimits = { updatedAt: NOW, fiveHour: { usedPct: 42, resetsAt: NOW + 60000 } };
+  const m = meterModel({ limits: codexLimits }, NOW, undefined, 'Codex');
+  assert.match(m.title, /^Codex usage limits/);
+  assert.equal(nextResetDelay({ limits: { updatedAt: 0 }, codexLimits }, NOW), 60250);
+  assert.equal(nextResetDelay({ limits: { updatedAt: NOW, fiveHour: { usedPct: 1, resetsAt: NOW + 5000 } }, codexLimits }, NOW), 5250);
+});
+
 test('limitWarningText: at 90% or more, and not when stale or unknown', async () => {
   const { limitWarningText } = await load();
   const mk = (pct, resetsAt, updatedAt = NOW) => ({ limits: { fiveHour: { usedPct: pct, resetsAt }, updatedAt } });

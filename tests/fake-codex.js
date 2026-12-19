@@ -20,9 +20,16 @@ args.forEach((a, i) => {
 const last = args[args.length - 1];
 const sid = args[0] === 'resume' && /^[0-9a-f-]{36}$/.test(last) ? last : crypto.randomUUID();
 const prompt = args.includes('--') ? last : '';
+// The session file, with the records the core reads (codex-usage.js): 25% context, 5h 42%, week 17%.
+const rollout = path.join(process.env.CC_HOME, `rollout-${sid}.jsonl`);
+const now = Date.now();
+fs.writeFileSync(rollout, [
+  { type: 'turn_context', payload: { model: 'gpt-6.3-astra' } },
+  { type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: { total_tokens: 91000 }, last_token_usage: { input_tokens: 64600 }, model_context_window: 258400 }, rate_limits: { primary: { used_percent: 42, window_minutes: 300, resets_at: Math.round(now / 1000) + 7200 }, secondary: { used_percent: 17, window_minutes: 10080, resets_at: Math.round(now / 1000) + 300000 } } } },
+].map((r) => JSON.stringify({ timestamp: new Date(now).toISOString(), ...r })).join('\n') + '\n');
 function fire(event, extra = {}) {
   if (!hooks[event] || process.env.CC_FAKE_CODEX === 'nohooks') return;
-  const input = JSON.stringify({ session_id: sid, transcript_path: null, cwd: process.cwd(), hook_event_name: event, model: 'gpt-6.3-astra', permission_mode: 'default', ...extra });
+  const input = JSON.stringify({ session_id: sid, transcript_path: rollout, cwd: process.cwd(), hook_event_name: event, model: 'gpt-6.3-astra', permission_mode: 'default', ...extra });
   // The real one uses PowerShell on Windows: a quoted path alone would not run there.
   execSync(hooks[event], { input, stdio: ['pipe', 'ignore', 'ignore'], shell: process.platform === 'win32' ? 'powershell.exe' : '/bin/sh' });
 }

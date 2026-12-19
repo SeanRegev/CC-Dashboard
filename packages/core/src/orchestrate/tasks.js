@@ -467,7 +467,7 @@ class Tasks {
     /** @type {import('./router').AgentView[]} */
     const out = [];
     for (const [id, a] of this.core.agents) {
-      if (a.provider === 'codex') continue; // the difficulty table knows only Claude's models so far
+      if (a.provider && a.provider !== 'claude') continue; // the difficulty table knows only Claude's models so far
       const st = this.core.status.get(id);
       const holds = [...this.tasks.values()].some((t) => t.agentId === id && HOLDING.has(t.state));
       out.push({

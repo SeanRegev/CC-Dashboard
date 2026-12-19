@@ -26,6 +26,7 @@ const PROTOCOL_VERSION = 8;
 const PROVIDERS = Object.freeze([
   Object.freeze({ id: 'claude', label: 'Claude Code', short: 'CL' }),
   Object.freeze({ id: 'codex', label: 'Codex', short: 'CX' }),
+  Object.freeze({ id: 'custom', label: 'Other', short: '>_' }), // any terminal program: agent.command
 ]);
 
 /** Agent states, in the order the sidebar sorts them. */
@@ -146,6 +147,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
 /**
  * @typedef {Object} Agent          One Claude Code or Codex session.
  * @property {string} [provider]    (v8) a PROVIDERS id; missing = claude
+ * @property {string} [command]     (v8) provider 'custom': the command line it runs; working/idle is told from its output
  * @property {string} id            slug, unique across spaces
  * @property {string} spaceId
  * @property {string} name
@@ -252,6 +254,8 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * @property {{fiveHour?: UsageLimit, sevenDay?: UsageLimit, updatedAt: number, fromAgentId?: string}} limits
  *                                  from the freshest status line that had rate_limits; updatedAt 0 = never seen
  *                                  (e.g. an API-key account, which has no rate_limits)
+ * @property {{fiveHour?: UsageLimit, sevenDay?: UsageLimit, updatedAt: number, fromAgentId?: string}} [codexLimits]
+ *                                  (v8) the same for the ChatGPT plan, from Codex agents; missing = never seen
  * @property {Record<string, UsageTotals>} byAgent   agent id → totals
  * @property {Record<string, UsageTotals>} bySpace   space id → totals
  * @property {Record<string, UsageTotals>} byDay     local date "YYYY-MM-DD" → totals (what was added that day)
@@ -424,7 +428,7 @@ const MODEL_RANK = Object.freeze({ haiku: 1, sonnet: 2, opus: 3 });
  * spaces.remove    { id }                                           → true      (stops nothing; agents keep their records)
  * spaces.update    { id, settings }                                 → Space     (v5) settings are merged; a key set to null is removed
  * agents.list      {}                                               → Array<{ agent: Agent, status: AgentStatus, running: boolean }>
- * agents.create    { spaceId, name, prompt?, model?, effort?, mode?, worktree?, role?, provider? } → Agent   (starts it)
+ * agents.create    { spaceId, name, prompt?, model?, effort?, mode?, worktree?, role?, provider?, command? } → Agent   (starts it)
  *                                                                     worktree (v5): true = the core makes one (branch cc/<id>
  *                                                                     from the space's current branch); a string = an existing path
  * agents.stop      { id }                                           → true      (kills the process; record and chat kept)

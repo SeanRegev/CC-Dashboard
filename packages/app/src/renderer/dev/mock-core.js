@@ -316,7 +316,7 @@ async function startMockCore(opts = {}) {
       const hasMain = [...state.agents.values()].some((x) => x.agent.spaceId === space.id && x.agent.role.id === 'main');
       const role = p.role && p.role.id ? { ...roleOf(p.role.id), ...(p.role.id === 'custom' ? { id: 'custom', label: p.role.label || 'Custom', emoji: p.role.emoji || '' } : {}) } : roleOf(hasMain ? 'worker' : 'main');
       if (role.id === 'main') demoteMain(space.id);
-      const agent = { id, ...(p.provider === 'codex' ? { provider: 'codex' } : {}), spaceId: space.id, name: p.name, cwd: space.path, sessionId: crypto.randomUUID(), model: p.model || '', effort: p.effort || '', mode: p.mode || '', prompt: p.prompt || '', role, createdAt: now };
+      const agent = { id, ...(p.provider && p.provider !== 'claude' ? { provider: p.provider } : {}), ...(p.command ? { command: p.command } : {}), spaceId: space.id, name: p.name, cwd: space.path, sessionId: crypto.randomUUID(), model: p.model || '', effort: p.effort || '', mode: p.mode || '', prompt: p.prompt || '', role, createdAt: now };
       const status = { agentId: id, state: 'starting', counts: { tools: 0, turns: 0, errors: 0, subagents: 0 }, files: [], history: [[now, 'starting']], usage: { total: 0, context: 0, contextPct: 0, model: p.model || '' }, updatedAt: now };
       const e = { agent, status, running: true, screen: banner(agent.name, agent.cwd) + NL, line: '' };
       state.agents.set(id, e);

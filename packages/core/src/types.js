@@ -44,6 +44,7 @@
  *
  * @typedef {Object} Usage          (v4) see protocol.js
  * @property {{fiveHour?: UsageLimit, sevenDay?: UsageLimit, updatedAt: number, fromAgentId?: string}} limits
+ * @property {{fiveHour?: UsageLimit, sevenDay?: UsageLimit, updatedAt: number, fromAgentId?: string}} [codexLimits]  (v8)
  * @property {Record<string, UsageTotals>} byAgent
  * @property {Record<string, UsageTotals>} bySpace
  * @property {Record<string, UsageTotals>} byDay

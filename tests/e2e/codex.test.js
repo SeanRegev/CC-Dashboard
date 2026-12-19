@@ -55,8 +55,26 @@ test('pick Codex in the dialog, see its icon beside the Claude one, allow its co
   await app.evaluate(`[...document.querySelectorAll('button')].find((b) => /^Allow/.test(b.textContent.trim()) && b.offsetParent).click()`);
   for (let i = 0; i < 80; i++) {
     const row = (await rpc.call('agents.list')).find((/** @type {any} */ r) => r.agent.id === made.id);
-    if (row.status.state === 'idle') return;
+    if (row.status.state === 'idle') break;
+    assert.ok(i < 79, 'the Codex agent did not finish after Allow');
     await new Promise((r) => setTimeout(r, 250));
   }
-  assert.fail('the Codex agent did not finish after Allow');
+  // The ChatGPT plan's limits in the top bar, after the Codex icon; the context in the pane footer.
+  await app.waitFor(`document.querySelector('#usage-meter [data-plan="codex"]')`, 10000);
+  assert.match(String(await app.evaluate(`document.querySelector('#usage-meter [data-plan="codex"]').textContent`)), /CX5h 42%Week 17%/);
+  assert.match(String(await app.evaluate(`document.querySelector('.foot-item.gauge').textContent`)), /65k \/ 258k \(25%\)/);
+
+  // Any other program: only a command to type, and its own icon.
+  await app.press('t', { ctrl: true });
+  await app.waitFor(`document.querySelector('[data-modal="new-agent"]')`, 5000);
+  await app.click('[data-name="provider"] [data-value="custom"]');
+  assert.equal(await app.evaluate(`[...document.querySelectorAll('#na-prompt, [data-name="model"], [data-name="mode"]')].filter((x) => x.offsetParent).length`), 0);
+  await app.evaluate(`document.getElementById('na-create').click()`);
+  assert.match(String(await app.evaluate(`document.querySelector('.form-error').textContent`)), /Type the command/);
+  await app.evaluate(`document.getElementById('na-name').value = 'other'; document.getElementById('na-command').value = 'node -i'`);
+  await app.evaluate(`document.getElementById('na-create').click()`);
+  await app.waitFor(`document.querySelectorAll('.tab').length === 2`, 15000);
+  const other = (await rpc.call('agents.list')).find((/** @type {any} */ r) => r.agent.name === 'other').agent;
+  assert.equal(other.command, 'node -i');
+  await app.waitFor(`document.querySelector('.prov-badge[aria-label="Other: node -i"]')`, 5000);
 });

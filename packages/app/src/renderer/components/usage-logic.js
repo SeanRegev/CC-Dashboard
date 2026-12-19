@@ -86,10 +86,9 @@ function gaugeOf(key, label, w, withReset) {
  * @returns {number|null}
  */
 export function nextResetDelay(usage, now) {
-  const lim = usage && usage.limits;
-  if (!lim || !lim.updatedAt) return null;
+  const all = [usage && usage.limits, usage && usage.codexLimits].filter((l) => l && l.updatedAt);
   let best = Infinity;
-  for (const win of [lim.fiveHour, lim.sevenDay]) {
+  for (const win of all.flatMap((l) => [l.fiveHour, l.sevenDay])) {
     if (!win || typeof win.usedPct !== 'number' || typeof win.resetsAt !== 'number' || !(win.resetsAt > now)) continue;
     best = Math.min(best, win.resetsAt - now);
   }
@@ -101,9 +100,10 @@ export function nextResetDelay(usage, now) {
  * @param {any} usage Usage
  * @param {number} now
  * @param {(agentId:string)=>string|undefined} [nameOf]
+ * @param {string} [plan] whose limits these are
  * @returns {{text:string, short:string, shortFive:string, shortWeek:string, level:'low'|'mid'|'high', title:string, five:ReturnType<typeof windowView>, week:ReturnType<typeof windowView>, gauges:Array<{key:'five'|'week', label:string, pct:number, level:'green'|'yellow'|'orange'|'red', reset:boolean, resetText:string, text:string}>}|null}
  */
-export function meterModel(usage, now, nameOf) {
+export function meterModel(usage, now, nameOf, plan = 'Claude') {
   const lim = usage && usage.limits;
   if (!lim || !lim.updatedAt) return null;
   const five = windowView(lim.fiveHour, now);
@@ -116,7 +116,7 @@ export function meterModel(usage, now, nameOf) {
   const levels = ['low', 'mid', 'high'];
   const level = /** @type {'low'|'mid'|'high'} */ (levels[Math.max(levels.indexOf(five ? five.level : 'low'), levels.indexOf(week ? week.level : 'low'))]);
   const who = lim.fromAgentId && nameOf ? nameOf(lim.fromAgentId) : '';
-  const title = `Claude usage limits, as of ${clock(lim.updatedAt)}${who ? ` (reported by ${who})` : ''}`;
+  const title = `${plan} usage limits, as of ${clock(lim.updatedAt)}${who ? ` (reported by ${who})` : ''}`;
   const shortFive = five ? (five.reset ? '5h reset' : `5h ${five.pct}%`) : '';
   const shortWeek = week ? (week.reset ? 'wk reset' : `wk ${week.pct}%`) : '';
   const short = [shortFive, shortWeek].filter(Boolean).join(' / ');
@@ -137,7 +137,7 @@ export function limitWarningText(usage, now) {
   const lim = usage && usage.limits;
   const five = lim && lim.updatedAt ? windowView(lim.fiveHour, now) : null;
   if (!five || five.reset || five.pct < DANGER_PCT) return null;
-  return `The 5-hour limit is ${five.pct}% used${five.resetsAt ? ` (resets ${clock(five.resetsAt)})` : ''}. A new agent may be rate limited.`;
+  return `Claude's 5-hour limit is ${five.pct}% used${five.resetsAt ? ` (resets ${clock(five.resetsAt)})` : ''}. A new agent may be rate limited.`;
 }
 
 /**

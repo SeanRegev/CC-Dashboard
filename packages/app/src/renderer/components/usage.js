@@ -11,6 +11,7 @@
  */
 import { h } from '../dom.js';
 import { gaugeLevel } from '../logic.js';
+import { providerBadge } from '../providers.js';
 import { openUsageSection } from '../views/usage.js';
 import { contextInfo, meterModel, limitWarningText, nextResetDelay } from './usage-logic.js';
 
@@ -42,7 +43,10 @@ export function usageMeter(ctx) {
       else if (old) old.remove();
     }, delay);
   }
-  const m = meterModel(ctx.usage(), Date.now(), nameLookup(ctx));
+  const u = ctx.usage();
+  const m = meterModel(u, Date.now(), nameLookup(ctx));
+  const cx = meterModel(u && u.codexLimits ? { limits: u.codexLimits } : null, Date.now(), nameLookup(ctx), 'Codex');
+  if (cx) return bothPlans(ctx, m, cx);
   if (!m) return null;
   return h('button', {
     type: 'button', class: `usage-meter lvl-${m.level}`, id: 'usage-meter', title: m.title, 'aria-label': `${m.title}: ${m.text}`,
@@ -53,6 +57,20 @@ export function usageMeter(ctx) {
     h('span', { class: 'ug-bar', 'aria-hidden': 'true' }, h('span', { class: 'ug-fill', style: { width: `${g.pct}%` } })),
     h('span', { class: 'ug-pct' }, g.text),
     g.resetText ? h('span', { class: 'ug-reset' }, ` · ${g.resetText}`) : null)));
+}
+
+/**
+ * Codex limits are known too: both plans, each after its tool's icon. Percentages without bars, to fit the top bar.
+ * @param {import('../context.js').ViewContext} ctx @param {ReturnType<typeof meterModel>} claude @param {NonNullable<ReturnType<typeof meterModel>>} codex
+ */
+function bothPlans(ctx, claude, codex) {
+  const part = (/** @type {string} */ provider, /** @type {NonNullable<ReturnType<typeof meterModel>>} */ m) => h('span', { class: 'ug-plan', title: `${m.title}: ${m.text}`, dataset: { plan: provider } },
+    providerBadge({ provider }),
+    ...m.gauges.map((g) => h('span', { class: `ug ug-${g.level}`, dataset: { win: g.key, level: g.level } },
+      h('span', { class: 'ug-label' }, g.label), ' ', h('span', { class: 'ug-dot', 'aria-hidden': 'true' }), h('span', { class: 'ug-pct' }, g.text))));
+  const label = [claude, codex].flatMap((m) => (m ? [`${m.title}: ${m.text}`] : [])).join('. ');
+  return h('button', { type: 'button', class: 'usage-meter', id: 'usage-meter', 'aria-label': label, onclick: () => openUsageSection(ctx) },
+    claude ? part('claude', claude) : null, part('codex', codex));
 }
 
 /**

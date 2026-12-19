@@ -101,21 +101,36 @@ export function openNewAgentDialog(s, onCreate) {
   const sub = h('div', { class: 'modal-sub' }, 'Starts a fresh Claude Code session in the space folder.');
   const provider = segmented('provider', PROVIDERS.map((p) => /** @type {[string, string]} */ ([p.id, p.label])), 'claude');
   let shownFor = 'claude';
+  const HINTS = {
+    claude: 'Ask: approve each tool. Accept edits: file edits go through. Plan: read-only planning.',
+    codex: 'Ask: approve everything that changes something. Accept edits: edits and commands inside the folder go through. Plan: read-only.',
+  };
+  const modeHint = h('span', { class: 'hint' }, HINTS.claude);
+  const command = /** @type {HTMLInputElement} */ (h('input', { id: 'na-command', class: 'input', placeholder: 'e.g. gemini, or aider --model sonnet', autocomplete: 'off', spellcheck: 'false' }));
+  const commandField = h('label', { class: 'field', hidden: true }, h('span', { class: 'label' }, 'Command'), command,
+    h('span', { class: 'hint' }, 'Runs in its own terminal. Helmio shows when it works and when it is quiet; Allow buttons and usage are for Claude and Codex only.'));
   // Each tool has its own models; the choice is made by a click or with the keyboard, both end in a click event.
   provider.addEventListener('click', () => {
     const p = providerOf({ provider: provider.dataset.value });
     if (p.id === shownFor) return;
     shownFor = p.id;
+    const other = p.id === 'custom';
+    commandField.hidden = !other;
+    for (const f of [promptField, modelSlot, modeField]) f.hidden = other;
+    modeHint.textContent = p.id === 'codex' ? HINTS.codex : HINTS.claude;
     const next = segmented('model', p.models, '');
     model.replaceWith(next);
     model = next;
-    sub.textContent = p.id === 'codex' ? 'Starts a fresh Codex session. The first time, it asks you to trust the Helmio hooks.' : `Starts a fresh ${p.label} session in the space folder.`;
+    sub.textContent = p.id === 'codex' ? 'Starts a fresh Codex session. The first time, it asks you to trust the Helmio hooks.'
+      : other ? 'Starts any terminal program in the space folder.' : `Starts a fresh ${p.label} session in the space folder.`;
   });
   const mode = segmented('mode', [['', 'Ask'], ['acceptEdits', 'Accept edits'], ['plan', 'Plan']], '');
   const worktree = /** @type {HTMLInputElement} */ (h('input', { type: 'checkbox', id: 'na-worktree' }));
   const err = h('div', { class: 'form-error', role: 'alert' });
   const createBtn = /** @type {HTMLButtonElement} */ (h('button', { type: 'submit', class: 'btn primary', id: 'na-create' }, 'Start agent', kbd(s.mod, '↵')));
 
+  const promptField = h('label', { class: 'field' }, h('span', { class: 'label' }, 'First prompt'), prompt);
+  const modeField = h('div', { class: 'field' }, h('span', { class: 'label' }, 'Permissions'), mode, modeHint);
   const form = /** @type {HTMLFormElement} */ (h('form', { class: 'modal new-agent-modal', role: 'dialog', 'aria-label': 'New agent' },
     h('div', { class: 'modal-head' },
       h('span', { class: 'modal-icon' }, icon('bolt')),
@@ -125,12 +140,12 @@ export function openNewAgentDialog(s, onCreate) {
       h('div', { class: 'field-row' },
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Space'), spaceSel),
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Name'), name)),
-      h('label', { class: 'field' }, h('span', { class: 'label' }, 'First prompt'), prompt),
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Role'), rolePicker.el),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Tool'), provider),
+      commandField,
+      promptField,
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Role'), rolePicker.el),
       modelSlot,
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Permissions'), mode,
-        h('span', { class: 'hint' }, 'Ask: approve each tool. Accept edits: file edits go through. Plan: read-only planning.')),
+      modeField,
       h('label', { class: 'check', title: 'The agent works on its own branch in .cc-dashboard/worktrees, so parallel agents never edit the same files. The space must be a git repository.' }, worktree,
         h('span', null, 'Own git worktree'), h('span', { class: 'hint' }, 'own branch, merged by you later')),
       s.warning || null, // v4: e.g. the 5-hour limit is nearly used up (components/usage.js limitWarning)
@@ -143,6 +158,8 @@ export function openNewAgentDialog(s, onCreate) {
   const submit = async () => {
     if (busy) return; // a create is already running: Ctrl+Enter again must not start a second agent
     if (!spaceSel.value) { err.textContent = 'Add a space first.'; return; }
+    const tool = provider.dataset.value;
+    if (tool === 'custom' && !command.value.trim()) { err.textContent = 'Type the command to run.'; command.focus(); return; }
     const role = rolePicker.get();
     if (!role) { err.textContent = 'Give the custom role a label.'; return; }
     err.textContent = '';
@@ -151,10 +168,11 @@ export function openNewAgentDialog(s, onCreate) {
       ...(role.id !== defaultRole(spaceSel.value) ? { role } : {}),
       spaceId: spaceSel.value,
       name: name.value.trim() || name.placeholder,
-      prompt: prompt.value.trim(),
-      ...(provider.dataset.value === 'codex' ? { provider: 'codex' } : {}),
-      model: model.dataset.value || '',
-      mode: mode.dataset.value || '',
+      prompt: tool === 'custom' ? '' : prompt.value.trim(),
+      ...(tool !== 'claude' ? { provider: tool } : {}),
+      ...(tool === 'custom' ? { command: command.value.trim() } : {}),
+      model: tool === 'custom' ? '' : model.dataset.value || '',
+      mode: tool === 'custom' ? '' : mode.dataset.value || '',
       worktree: worktree.checked,
     };
     busy = true;

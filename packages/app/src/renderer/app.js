@@ -12,7 +12,7 @@ import {
 import { TerminalView } from './terminal.js';
 import { renderSidebar } from './views/sidebar.js';
 import { openNewAgentDialog, openQuickSwitcher, isModalOpen, foreignModalOpen, modalKind, closeModal, toast } from './dialogs.js';
-import { providerBadge } from './providers.js';
+import { providerBadge, providerOf } from './providers.js';
 import { roleBadge } from './roles.js';
 import { approvalButtons, updateAttention } from './components/approval.js';
 import { createActivityDrawer } from './components/activity.js';
@@ -759,8 +759,8 @@ function renderPaneChrome(i, id) {
     h('span', { class: 'grow' }),
     approvalButtons(ctx, e),
     running
-      ? h('button', { class: 'btn ghost small', title: 'Stop the Claude process (the chat is kept)', onclick: () => rpc('agents.stop', { id: e.agent.id }) }, icon('stop'), 'Stop')
-      : h('button', { class: 'btn primary small', title: 'Resume this session', onclick: () => rpc('agents.resume', { id: e.agent.id }) }, icon('play'), 'Resume'),
+      ? h('button', { class: 'btn ghost small', title: e.agent.provider === 'custom' ? 'Stop this program' : `Stop the ${providerOf(e.agent).label} process (the chat is kept)`, onclick: () => rpc('agents.stop', { id: e.agent.id }) }, icon('stop'), 'Stop')
+      : h('button', { class: 'btn primary small', title: e.agent.provider === 'custom' ? 'Start this program again' : 'Resume this session', onclick: () => rpc('agents.resume', { id: e.agent.id }) }, icon('play'), 'Resume'),
     closePane);
 
   mount(p.sub, paneSubagentBar(ctx, e.agent.id)); // M4 track C
@@ -771,9 +771,9 @@ function renderPaneChrome(i, id) {
     h('span', { class: 'foot-activity', title: describeActivity(e.status) }, describeActivity(e.status).replace(/^Done · /, '')),
     h('span', { class: 'grow' }),
     mode ? h('span', { class: 'foot-item mode' }, mode) : null,
-    contextGauge(usage), // M4 track B
-    h('span', { class: 'foot-item foot-total', title: `${usage.total || 0} tokens used in this whole session (input + output + cache writes), not the context size${usage.costUsd ? `. API-equivalent estimate: ${formatCost(usage.costUsd)}` : ''}` }, h('span', { class: 'foot-num' }, formatTokens(usage.total)), ' session total'),
-    h('span', { class: 'foot-item model' }, modelLabel(usage.model || e.agent.model)));
+    e.agent.provider && !usage.contextWindow ? null : contextGauge(usage), // M4 track B; another tool's is shown once known
+    e.agent.provider && !usage.contextWindow ? null : h('span', { class: 'foot-item foot-total', title: `${usage.total || 0} tokens used in this whole session (input + output + cache writes), not the context size${usage.costUsd ? `. API-equivalent estimate: ${formatCost(usage.costUsd)}` : ''}` }, h('span', { class: 'foot-num' }, formatTokens(usage.total)), ' session total'),
+    h('span', { class: 'foot-item model' }, e.agent.provider === 'custom' ? e.agent.command : modelLabel(usage.model || e.agent.model)));
 }
 
 function renderBanner() {
@@ -809,6 +809,7 @@ function newAgent(preset = {}) {
     if (p.worktree) params.worktree = true;
     if (p.role) params.role = p.role;
     if (p.provider) params.provider = p.provider;
+    if (p.command) params.command = p.command;
     await createAgent(params);
   });
 }

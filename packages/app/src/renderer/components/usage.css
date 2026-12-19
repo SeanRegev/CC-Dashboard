@@ -26,6 +26,12 @@
 .ug-red .ug-fill { background: var(--lvl-red); }
 .ug-pct { color: var(--text); font-weight: 600; min-width: 3ch; text-align: right; }
 .ug-reset { color: var(--muted); }
+.ug-plan { display: inline-flex; align-items: center; gap: 8px; }
+.ug-dot { display: inline-block; width: 6px; height: 6px; margin: 0 4px 1px 2px; border-radius: 50%; background: var(--lvl-green); }
+.ug-yellow .ug-dot { background: var(--lvl-yellow); }
+.ug-orange .ug-dot { background: var(--lvl-orange); }
+.ug-red .ug-dot { background: var(--lvl-red); }
+@media (max-width: 1100px) { .ug-plan .ug-label { display: none; } }
 @media (max-width: 1240px) { .ug-reset { display: none; } }
 @media (max-width: 1100px) { .ug-bar { width: 28px; } .usage-meter { gap: 8px; padding: 0 4px; }  }
 @media (max-width: 900px) { .ug-bar { display: none; } }

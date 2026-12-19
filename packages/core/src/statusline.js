@@ -242,7 +242,9 @@ class StatusLine {
     if (five) limits.fiveHour = five;
     if (seven) limits.sevenDay = seven;
     if (typeof lim.fromAgentId === 'string') limits.fromAgentId = lim.fromAgentId;
+    const cx = obj(d.codexLimits);
     this.usage = {
+      ...(num(cx.updatedAt) ? { codexLimits: cx } : {}),
       limits, byAgent: totalsMap(d.byAgent), bySpace: totalsMap(d.bySpace), byDay: totalsMap(d.byDay), updatedAt: num(d.updatedAt) || 0,
     };
     for (const [k, v] of Object.entries(obj(d.windows))) {
@@ -419,6 +421,19 @@ class StatusLine {
     if (a && a.contextWindow) return a.contextWindow;
     if (model && this.windows[model]) return this.windows[model];
     return undefined;
+  }
+
+  /**
+   * v8: the ChatGPT plan's limits, read from a Codex agent's session file. Only a newer reading replaces the last one.
+   * @param {string} id @param {NonNullable<Usage['codexLimits']>} limits
+   */
+  codexLimits(id, limits) {
+    const old = this.usage.codexLimits;
+    if (old && old.updatedAt >= limits.updatedAt) return;
+    this.usage.codexLimits = { ...limits, fromAgentId: id };
+    this.usage.updatedAt = Date.now();
+    this.saveSoon();
+    this.broadcastSoon();
   }
 
   /** usage.get @param {any} [params] @returns {Usage} */

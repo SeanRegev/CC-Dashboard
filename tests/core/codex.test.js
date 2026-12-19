@@ -49,6 +49,12 @@ test('a Codex agent: status and activity from its hooks, its own session id, and
   const sid = (await agentOf(core, a.id)).sessionId;
   assert.match(sid, /^[0-9a-f-]{36}$/);
   assert.match(await core.replay(a.id), new RegExp(sid));
+  assert.equal(s.usage.contextPct, 25);
+  assert.equal(s.usage.contextWindow, 258400);
+  const u = await core.client.call('usage.get');
+  assert.equal(u.codexLimits.fiveHour.usedPct, 42);
+  assert.equal(u.codexLimits.sevenDay.usedPct, 17);
+  assert.equal(u.limits.updatedAt, 0, "Claude's limits are separate");
   const first = log(core)[0];
   assert.ok(!first.includes('--agents') && !first.includes('--settings'), 'no Claude flags');
 
