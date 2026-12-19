@@ -6,6 +6,9 @@
  *   subagents.png      the cc-dashboard grid with subagent tiles after their parents, and subagent cards in the sidebar
  *   subagent-view.png  a subagent opened in its own tab: its read-only conversation
  *   codeburn.png       the CodeBurn suggestions card, with made-up tips
+ *   library.png, dashboards.png   the Library's Plugins tab and the Dashboards view, with example plugins
+ *   activity.png   the activity drawer: a session and its subagents
+ *   claude-or-codex.png, agents-start-agents.png   the difficulty table with both tools; a Claude agent and the Codex agent it started
  *   usage.png      the Usage view, with the 5-hour / weekly meter in the top bar
  *
  *   Linux:   xvfb-run -a -s "-screen 0 1920x1080x24" node scripts/readme-screenshots-m4.js [outDir]
@@ -74,6 +77,57 @@ async function main() {
     await sleep(600);
     await app.screenshot(path.join(OUT, 'review.png'));
     console.log(path.join(OUT, 'review.png'));
+    await app.press('Escape');
+    await app.click('#page-library');
+    await app.click('.lib-tab[data-tab="plugins"]');
+    await app.waitFor(`document.querySelectorAll('.view-library [data-plugin]').length > 0`);
+    await sleep(600);
+    await app.screenshot(path.join(OUT, 'library.png'));
+    console.log(path.join(OUT, 'library.png'));
+  } finally {
+    await app.close();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+  await bothTools();
+}
+
+/** 0.9: with Claude and Codex marked in Tools. */
+async function bothTools() {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-shots-m4-'));
+  fs.writeFileSync(path.join(home, 'ui-settings.json'), JSON.stringify({ tools: { claude: true, codex: true, custom: false } }));
+  const mock = await startMockCore({ home, static: true, version });
+  const agent = (/** @type {string} */ id) => { const e = /** @type {any} */ (mock.state.agents.get(id)); return e.agent || e; };
+  Object.assign(agent('api-client'), { provider: 'codex', model: 'gpt-6.2-sol', createdBy: 'fix-flaky-tests', picked: { difficulty: 3, why: 'Codex: score 3.1, Claude 5.0' } });
+  const app = await launchApp({ env: { CC_HOME: home }, size: '1440x900' });
+  try {
+    await app.waitFor(`document.querySelectorAll('.agent-card').length > 0`);
+    await app.evaluate(FREEZE);
+    await app.view('dashboards');
+    await app.waitFor(`document.querySelectorAll('.dash-grid .dash-name').length > 0`);
+    await app.evaluate(`document.querySelector('.dash-grid').closest('.dash-main').querySelector('.dash-head').scrollIntoView()`);
+    await sleep(600);
+    await app.screenshot(path.join(OUT, 'dashboards.png'));
+    console.log(path.join(OUT, 'dashboards.png'));
+    await app.view('grid');
+    await app.evaluate(`window.__cc.openActivity('refactor-auth')`);
+    await app.waitFor(`!!document.querySelector('#activity-drawer:not([hidden])')`);
+    await sleep(900);
+    await app.screenshot(path.join(OUT, 'activity.png'));
+    console.log(path.join(OUT, 'activity.png'));
+    await app.press('Escape');
+    await app.view('board');
+    await app.waitFor(`document.querySelectorAll('.view-board .board-card').length > 3`);
+    await sleep(600);
+    await app.screenshot(path.join(OUT, 'agents-start-agents.png'));
+    console.log(path.join(OUT, 'agents-start-agents.png'));
+    await app.view('tasks');
+    await app.click('#tasks-settings');
+    await app.waitFor(`!!document.querySelector('.ss-math')`);
+    await app.evaluate(`document.querySelector('.ss-math').open = true`);
+    await sleep(600);
+    await app.screenshot(path.join(OUT, 'claude-or-codex.png'));
+    console.log(path.join(OUT, 'claude-or-codex.png'));
   } finally {
     await app.close();
     await mock.close();

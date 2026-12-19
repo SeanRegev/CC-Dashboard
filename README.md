@@ -19,10 +19,10 @@ and jump straight to it. Every agent is the real `claude` or `codex` in a real t
 
 ![Helmio with three Claude Code agents in the weather-cli project: fix-tests is asking for permission to run npm test, its terminal is open on the right](docs/images/main-window.png)
 
-<sub>The pictures are screenshots of the real app. Most show real Claude Code sessions (Haiku) working on two small demo
-projects ([`scripts/readme-screenshots.js`](scripts/readme-screenshots.js)). The ones with a `cc-dashboard` project, and
-the CodeBurn card, show made-up demo data ([`scripts/readme-screenshots-m4.js`](scripts/readme-screenshots-m4.js)).
-The Codex picture shows the real Codex program with scripted answers. Some pictures still show the look before 0.8.</sub>
+<sub>The pictures are screenshots of the real app. Those with the `weather-cli` and `landing-page` projects show real Claude Code
+sessions (Haiku) ([`scripts/readme-screenshots.js`](scripts/readme-screenshots.js)). Those with a `cc-dashboard` project show made-up
+demo data ([`scripts/readme-screenshots-m4.js`](scripts/readme-screenshots-m4.js)). The Codex picture shows the real Codex program
+with scripted answers.</sub>
 
 ---
 
@@ -276,6 +276,8 @@ An idle Codex agent takes a task only if it runs the row's exact model.
 
 With both tools marked in **Tools**, ◆1 to ◆4 are on **Auto**: Helmio picks the tool that costs your plans less at that moment.
 
+![Space settings with the difficulty table: for each level who gets it, the Claude model and the Codex model with their effort, the worktree and the reviewer, and below it the numbers Auto uses](docs/images/claude-or-codex.png)
+
 > score = usage per try ÷ chance it passes × (100 ÷ % of the plan left). The lower score wins.
 
 - **% of the plan left** is live, from the tighter of the plan's 5-hour and weekly limits. A plan that has not reported its limits yet counts as unused.
@@ -314,6 +316,8 @@ setting applies from the next start.
 ![Main in the landing-page project handed out three jobs: Worker ◆1 changes a button text, Docs writes a help page and Research looks for screen reader problems, each as its own tile and sidebar card](docs/images/main-subagents.png)
 
 ### Agents that start agents
+
+![The board: fix-flaky-tests, a Claude agent, started api-client, a Codex agent. The card shows the OpenAI logo, "by fix-flaky-tests" and why Codex was picked: score 3.1, Claude 5.0](docs/images/agents-start-agents.png)
 
 Claude can start a Codex agent, and Codex can start a Claude agent. With both marked in **Tools**, you only give the job:
 your agent splits it, rates each part ◆1 to ◆5, and Helmio [picks the tool and model](#claude-or-codex). You can also ask for one by name:
@@ -362,7 +366,7 @@ It is off by default. The trial behind it is in [docs/INDEXER.md](docs/INDEXER.m
 - Plugins your organization manages, and the ones built into Claude Code, can be turned on and off, but not updated or removed here.
 - After a change, **Restart** the agents that use the old plugins. The bar at the top says which ones.
 
-![The Library's Plugins tab with the plugins installed on this computer, each with its on or off switch](docs/images/library.png)
+![The Library's Plugins tab with four example plugins, each with its on or off switch](docs/images/library.png)
 
 ### Dashboards
 

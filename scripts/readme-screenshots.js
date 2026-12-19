@@ -24,6 +24,8 @@ const SIZE = { width: 1440, height: 900 };
 const SCALE = 2;
 /** The real `claude` on PATH, with the user's own Claude config (login), not the tests' temp one. */
 const REAL_CLAUDE_ENV = { CC_CLAUDE: '', CLAUDE_CONFIG_DIR: undefined };
+/** The same for the core, which then lists only the demo projects' sessions, not your own. */
+const CORE_ENV = { ...REAL_CLAUDE_ENV, CC_DEMO_DIR: DEMO, NODE_OPTIONS: `--require "${path.join(__dirname, 'readme-only-demo.js').replace(/\\/g, '/')}"` };
 
 /** Two small, believable projects. A failing test gives Claude something to ask permission for. */
 const PROJECTS = {
@@ -66,7 +68,8 @@ function makeProjects() {
 
 /**
  * The rest of the README pictures, from the same run: the project grid, the role dialog (F2), the
- * Inbox, the Board, the Library's Plugins tab, Dashboards and Settings in the light theme.
+ * Inbox, the Board and Settings in the light theme. (The Library and Dashboards show your own plugins, so
+ * readme-screenshots-m4.js takes those with example data.)
  * `d` drives the window: click(selector), press(key, mods), waitFor(JS expression), sleep(ms).
  * `shot(name)` saves <name>.png. Used by main() (Playwright) and by the mock-core check (CDP).
  * @param {{click:(sel:string)=>Promise<any>, press:(key:string, mods?:{ctrl?:boolean, shift?:boolean, code?:string})=>Promise<any>, waitFor:(expr:string)=>Promise<any>, sleep:(ms:number)=>Promise<any>}} d
@@ -105,16 +108,6 @@ async function captureViews(d, shot, o) {
   await ready(`document.querySelectorAll('.view-board .board-card').length >= 3`);
   await shot('board');
 
-  // The Library: the plugins installed on this machine.
-  await open('library');
-  await d.click('.lib-tab[data-tab="plugins"]');
-  await ready(`document.querySelectorAll('.view-library [data-plugin]').length > 0`);
-  await shot('library');
-
-  await open('dashboards');
-  await ready(`!!document.querySelector('.view-dashboards [data-dash]')`);
-  await shot('dashboards');
-
   // Settings, with the light theme chosen (it applies at once).
   await d.press(',', { ctrl: true, code: 'Comma' });
   await ready(`!!document.querySelector('[data-modal="settings"]')`);
@@ -128,7 +121,7 @@ async function main() {
   makeProjects();
   const ccHome = h.makeCcHome();
   // CC_CLAUDE='' means: the real `claude` on PATH.
-  const core = await h.startCore({ ccHome, name: 'readme', env: REAL_CLAUDE_ENV });
+  const core = await h.startCore({ ccHome, name: 'readme', env: CORE_ENV });
   const rpc = await h.connectRpc(core.info);
   /** @type {any} */ let launched;
   const ids = /** @type {Record<string, string>} */ ({});
@@ -210,6 +203,7 @@ async function main() {
     // 4. Ctrl+T: a new agent.
     await page.keyboard.press('Control+t');
     await page.waitForSelector('[data-modal="new-agent"]');
+    await page.click('#na-more > summary'); // the name is under More options
     await page.fill('#na-name', 'write-docs');
     await page.fill('#na-prompt', 'Write a short usage section for README.md with two examples.');
     await shot('new-agent');
@@ -249,4 +243,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { captureViews, makeProjects, PROJECTS, DEMO, FREEZE, SIZE, SCALE, REAL_CLAUDE_ENV };
+module.exports = { captureViews, makeProjects, PROJECTS, DEMO, FREEZE, SIZE, SCALE, REAL_CLAUDE_ENV, CORE_ENV };

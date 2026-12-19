@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.9.0 (not released yet)
+## 0.9.0
+
+Includes everything listed under 0.8.0, which had no download of its own.
 
 - **Agents that start agents.** Claude can start a Codex agent, give it a task and get its answer, and Codex can do the same
   with Claude. **Ask me before each one** in Space settings makes them ask first. At most 3 run at once in a space, they never get more permissions than the agent
@@ -10,6 +12,7 @@
   lock a level to one tool and change the estimates. A full Claude plan no longer stops the tasks Codex can do.
 - **Fix:** Allow and Deny work again for MCP tools in Claude Code 2.1.35x, and now also in Codex.
 - **Fix:** the red **End it and take over** button stays readable when you point at it.
+- **Fix:** a subagent's report no longer shows up as something you typed (Claude Code 2.1.35x).
 - **Fix:** Helmio pinned to the Windows taskbar opens under its own icon, not as a second one. Unpin the old CC-Dashboard icon
   and pin Helmio once.
 - The project on GitHub is now **SeanRegev/Helmio**. Old links still work.

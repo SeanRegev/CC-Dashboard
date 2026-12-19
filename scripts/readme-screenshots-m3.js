@@ -2,9 +2,7 @@
 // @ts-check
 'use strict';
 /**
- * The two M3 README pictures, with the real core, the real app and REAL Claude Code (Haiku):
- *   activity.png  a session whose two subagents run (one asks for permission), the grid strip and the
- *                 activity drawer
+ * The README picture of an outside session, with the real core, the real app and REAL Claude Code (Haiku):
  *   outside.png   a Claude session started outside the app (in a terminal): its view-only tile and sidebar entry
  *                 (outside-dialog.png, the Take over dialog, is saved too but not used by the README)
  *
@@ -34,7 +32,7 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   base.makeProjects();
   const ccHome = h.makeCcHome();
-  const core = await h.startCore({ ccHome, name: 'readme-m3', env: base.REAL_CLAUDE_ENV });
+  const core = await h.startCore({ ccHome, name: 'readme-m3', env: base.CORE_ENV });
   const rpc = await h.connectRpc(core.info);
   /** @type {any} */ let launched;
   /** @type {any} */ let term;
@@ -128,16 +126,7 @@ async function main() {
       console.log(file);
     };
 
-    // 1. activity.png: weather-cli in the grid, the drawer open on triage.
-    await page.click(`[data-space="${weather.id}"]`);
-    await page.keyboard.press('Control+Shift+G');
-    await page.waitForSelector(`.tile[data-agent="${triage.id}"]`);
-    await page.evaluate((id) => /** @type {any} */ (window).__cc.openActivity(id), triage.id);
-    await page.waitForSelector('#activity-drawer:not([hidden])', { timeout: 15000 });
-    await shot('activity');
-    await page.keyboard.press('Escape');
-
-    // 2. outside.png: landing-page with its outside session (tile + sidebar), view only, with Take over.
+    // outside.png: landing-page with its outside session (tile + sidebar), view only, with Take over.
     await page.click(`[data-space="${landing.id}"]`);
     await page.waitForSelector(`.ext-tile[data-ext="${ext.id}"]`, { timeout: 15000 });
     await shot('outside');
